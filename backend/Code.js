@@ -32,13 +32,13 @@
 
 // ===================== À REMPLIR POUR CHAQUE CLIENT =====================
 // Les 4 lignes suivantes sont les SEULES à changer dans le code pour un nouveau client. Tout le reste se règle dans le Portail.
-const FESTIVAL = 'Mon Festival 2027';                 // nom par défaut (remplacé par « Nom de l'édition » dans le Portail)
+const FESTIVAL = 'Mon Festival 2027';
 
-const ACCESS_CODE = 'CODE-A-CHANGER';                // vérifié par le script seulement (il n'est plus écrit dans index.html)
+const ACCESS_CODE = 'CODE-A-CHANGER';
 
-const ROOT_FOLDER_ID = 'ID-DU-DOSSIER-DRIVE';         // l'identifiant du dossier Drive principal du client
+const ROOT_FOLDER_ID = 'ID-DU-DOSSIER-DRIVE';
 
-const SHEET_ID = 'ID-DU-SHEET';                      // l'identifiant du Sheet de la 1re édition (les éditions suivantes sont dans la liste des éditions)
+const SHEET_ID = 'ID-DU-SHEET';
 // ========================================================================
 
 // ---- Éditions : chaque édition a son Sheet et son dossier Drive. Le script, les comptes, le mot de passe administrateur et les options sont ceux du CLIENT.
