@@ -1,0 +1,134 @@
+/* ================================================================
+   HABILLAGE du Portail Festival (formulaire, Portail, manuel)
+   - Les 3 couleurs, le logo et les noms viennent des réglages du client
+     (Administration > Habillage), envoyés par le script dans config.habillage.
+   - Les nuances (clair, foncé, pastel) sont calculées ici, avec un contrôle
+     de contraste : un texte ou un bouton reste toujours lisible.
+   - La dernière version est gardée dans le navigateur, pour que la page
+     s'affiche tout de suite aux bonnes couleurs (et pour le manuel, qui
+     n'appelle pas le script).
+   - Couleurs du Portail par défaut : rien n'est changé, la feuille de style
+     de la page s'applique telle quelle.
+   ================================================================ */
+(function () {
+  'use strict';
+  var DEFAUT = { principale: '#6B2C91', secondaire: '#0A7A8F', accent: '#E0A93B' };
+  var CLE = 'portail_habillage_v1';
+
+  /* ---------- Petits outils de couleur ---------- */
+  function hexSur(v, d) { v = String(v || '').trim(); return /^#[0-9a-f]{6}$/i.test(v) ? v.toUpperCase() : d; }
+  function enRvb(h) { return [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]; }
+  function enHex(c) { return '#' + c.map(function (x) { x = Math.max(0, Math.min(255, Math.round(x))); return (x < 16 ? '0' : '') + x.toString(16); }).join('').toUpperCase(); }
+  // Mélange une couleur avec une autre (t = part de la seconde, de 0 à 1).
+  function melange(a, b, t) { var x = enRvb(a), y = enRvb(b); return enHex([0, 1, 2].map(function (i) { return x[i] + (y[i] - x[i]) * t; })); }
+  // Luminance et contraste (règles WCAG).
+  function lum(h) { return enRvb(h).map(function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }).reduce(function (s, v, i) { return s + v * [0.2126, 0.7152, 0.0722][i]; }, 0); }
+  function contraste(a, b) { var l1 = lum(a), l2 = lum(b); return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05); }
+  // Fonce la couleur juste assez pour atteindre le contraste demandé contre le fond.
+  function lisible(c, fond, mini) { var x = c, n = 0; while (contraste(x, fond) < mini && n < 40) { x = melange(x, '#000000', 0.06); n++; } return x; }
+  function rgba(h, a) { var c = enRvb(h); return 'rgba(' + c[0] + ', ' + c[1] + ', ' + c[2] + ', ' + a + ')'; }
+
+  /* ---------- Les variables de chaque page ---------- */
+  function variables(page, c) {
+    var P = c.principale, S = c.secondaire, A = c.accent, B = '#FFFFFF';
+    var pastel = function (x, t) { return melange(x, B, t); };
+    if (page === 'formulaire') {
+      // Formulaire public : boutons en couleur principale, détails en secondaire et accent.
+      return {
+        '--magenta': lisible(P, B, 4.5), '--violet': lisible(melange(P, S, 0.35), B, 4.5),
+        '--turquoise': S, '--or': A, '--corail': melange(A, P, 0.35)
+      };
+    }
+    // Portail et manuel : même décor.
+    var pv = pastel(P, 0.88), ps = pastel(S, 0.85), pa = pastel(A, 0.82), pr = pastel(A, 0.88);
+    return {
+      '--violet': lisible(P, B, 4.5), '--magenta': lisible(A, B, 4.5),
+      '--turquoise': lisible(S, B, 4.5), '--turquoise-vif': S, '--turquoise-clair': pastel(S, 0.55),
+      '--rose-clair': pastel(A, 0.75), '--or': A,
+      '--p-violet': pv, '--p-violet-t': lisible(P, pv, 7),
+      '--p-turq': ps, '--p-turq-t': lisible(S, ps, 7),
+      '--p-or': pa, '--p-or-t': lisible(A, pa, 7),
+      '--p-rose': pr, '--p-rose-t': lisible(A, pr, 7)
+    };
+  }
+
+  /* ---------- Toutes les autres couleurs de la feuille de style ----------
+     Les couleurs vives écrites dans le CSS sont devenues var(--hc-xxxxxx, #xxxxxx) (et rgba(var(--hcr-xxxxxx, r, g, b), a)).
+     Chacune est rangée dans une famille (violet-rose : principale, bleu-turquoise : secondaire, or-orange : accent)
+     et prend la teinte de la couleur du client, en gardant sa clarté : un pastel reste un pastel, un foncé reste foncé.
+     Les gris, le bleu nuit du texte, le rouge des erreurs et le vert des statuts ne bougent pas. */
+  function enTsl(h) { var c = enRvb(h).map(function (v) { return v / 255; }), mx = Math.max.apply(null, c), mn = Math.min.apply(null, c), l = (mx + mn) / 2, s = 0, t = 0, d = mx - mn;
+    if (d) { s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn); t = mx === c[0] ? (c[1] - c[2]) / d + (c[1] < c[2] ? 6 : 0) : mx === c[1] ? (c[2] - c[0]) / d + 2 : (c[0] - c[1]) / d + 4; t *= 60; }
+    return [t, s, l]; }
+  function deTsl(t, s, l) { t = ((t % 360) + 360) % 360 / 360; function f(p, q, x) { if (x < 0) x += 1; if (x > 1) x -= 1; return x < 1 / 6 ? p + (q - p) * 6 * x : x < 1 / 2 ? q : x < 2 / 3 ? p + (q - p) * (2 / 3 - x) * 6 : p; }
+    if (!s) return enHex([l * 255, l * 255, l * 255]); var q = l < 0.5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q; return enHex([f(p, q, t + 1 / 3) * 255, f(p, q, t) * 255, f(p, q, t - 1 / 3) * 255]); }
+  function famille(h) { var x = enTsl(h); if (x[1] < 0.18 || x[2] < 0.22 || x[2] > 0.97) return null; if (x[0] >= 250 && x[0] < 350) return 'principale'; if (x[0] >= 160 && x[0] < 250) return 'secondaire'; if (x[0] >= 20 && x[0] < 70) return 'accent'; return null; }
+  function recolorer(orig, c) {
+    var f = famille(orig); if (!f) return orig;
+    var o = enTsl(orig), base = enTsl(DEFAUT[f]), cl = enTsl(c[f]);
+    var dt = ((o[0] - base[0] + 540) % 360) - 180;                    // petit écart de teinte d'origine, gardé au tiers
+    var s = Math.max(0, Math.min(1, base[1] ? o[1] * cl[1] / base[1] : cl[1]));
+    return deTsl(cl[0] + dt * 0.3, s, o[2]);
+  }
+  var JETONS = null;
+  function jetons() {
+    if (JETONS) return JETONS;
+    var vus = {}; JETONS = [];
+    Array.prototype.forEach.call(document.querySelectorAll('style'), function (st) {
+      var re = /--hc(r?)-([0-9a-f]{6})/g, m;
+      while ((m = re.exec(st.textContent || ''))) { var k = m[1] + m[2]; if (!vus[k]) { vus[k] = 1; JETONS.push({ rgb: !!m[1], hex: '#' + m[2].toUpperCase() }); } }
+    });
+    return JETONS;
+  }
+
+  function estDefaut(c) { return c.principale === DEFAUT.principale && c.secondaire === DEFAUT.secondaire && c.accent === DEFAUT.accent; }
+
+  function nettoyer(h) {
+    h = h || {};
+    var c = h.couleurs || {};
+    return {
+      couleurs: { principale: hexSur(c.principale, DEFAUT.principale), secondaire: hexSur(c.secondaire, DEFAUT.secondaire), accent: hexSur(c.accent, DEFAUT.accent) },
+      logo: String(h.logo || ''), image: String(h.image || ''),
+      nom_festival: String(h.nom_festival || ''), nom_edition: String(h.nom_edition || ''), nom_app: String(h.nom_app || '')
+    };
+  }
+
+  // Applique l'habillage à la page. page : 'formulaire', 'portail' ou 'manuel'.
+  function appliquer(h, page) {
+    h = nettoyer(h);
+    var racine = document.documentElement, vars = variables(page, h.couleurs);
+    jetons().forEach(function (j) {
+      var k = (j.rgb ? '--hcr-' : '--hc-') + j.hex.slice(1).toLowerCase();
+      var v = recolorer(j.hex, h.couleurs);
+      vars[k] = j.rgb ? enRvb(v).join(', ') : v;
+    });
+    Object.keys(vars).forEach(function (k) {
+      if (estDefaut(h.couleurs)) racine.style.removeProperty(k); else racine.style.setProperty(k, vars[k]);
+    });
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', estDefaut(h.couleurs) ? (meta.getAttribute('data-defaut') || meta.getAttribute('content')) : lisible(h.couleurs.principale, '#FFFFFF', 4.5));
+    if (meta && !meta.getAttribute('data-defaut')) meta.setAttribute('data-defaut', meta.getAttribute('content'));
+    // Les éléments marqués data-habillage reçoivent un nom (texte) ou le logo (image).
+    document.querySelectorAll('[data-habillage]').forEach(function (el) {
+      var k = el.getAttribute('data-habillage'), v = h[k];
+      if (k === 'logo') { if (v) { el.src = v; el.hidden = false; } return; }
+      if (v) el.textContent = v;
+    });
+    return h;
+  }
+
+  function memoriser(h) { try { localStorage.setItem(CLE, JSON.stringify(nettoyer(h))); } catch (e) { /* navigateur sans stockage : pas grave */ } }
+  function memorise() { try { var t = localStorage.getItem(CLE); return t ? JSON.parse(t) : null; } catch (e) { return null; } }
+
+  window.Habillage = {
+    DEFAUT: DEFAUT,
+    appliquer: appliquer,
+    // À appeler quand le script a répondu : applique et garde pour la prochaine fois.
+    recu: function (h, page) { if (!h) return null; memoriser(h); return appliquer(h, page); },
+    // Au chargement : la dernière version connue, avant même la réponse du script.
+    depuisMemoire: function (page) { var h = memorise(); return h ? appliquer(h, page) : null; },
+    // Pour l'aperçu de l'Administration : rien n'est gardé.
+    apercu: function (h, page) { return appliquer(h, page); },
+    outils: { melange: melange, contraste: contraste, lisible: lisible, rgba: rgba, recolorer: recolorer, famille: famille }
+  };
+})();
