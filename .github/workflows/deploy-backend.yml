@@ -1,0 +1,116 @@
+# Outil de déploiement du Portail Festival (m2.10) : le même fichier pour chaque client, rien à y changer.
+# Tourne sur GitHub, pas dans une conversation : fermer un chat ne l'arrête pas.
+# Se lance :
+#   - à chaque envoi sur main qui change backend/, index.html ou equipe.html  -> déploie
+#   - onglet Actions > Deploy backend > Run workflow (mode deploy ou pull)
+# Réglages du client, une seule fois (Settings > Secrets and variables > Actions) :
+#   - Variables : SCRIPT_ID (identifiant du projet Apps Script) et DEPLOYMENT_ID (le déploiement « application web » existant)
+#   - Secret    : CLASPRC_JSON (l'autorisation Google du compte PROPRIÉTAIRE du script)
+#   Tant qu'ils manquent, l'outil ne fait rien (il l'écrit et s'arrête sans erreur).
+# Les 5 lignes du client (FESTIVAL, ACCESS_CODE, ROOT_FOLDER_ID, SHEET_ID, DOC_ASSETS_FOLDER_ID) ne sont JAMAIS dans GitHub (dépôt public) :
+# elles sont lues dans le script en ligne au moment du déploiement et remises en place.
+# L'adresse /exec ne change jamais (même DEPLOYMENT_ID).
+name: Deploy backend
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "deploy = publier backend/, pull = copier le code en ligne dans backend/ (lignes du client cachées)"
+        required: true
+        default: deploy
+        type: choice
+        options: [deploy, pull]
+  push:
+    branches: [main]
+    paths: ["backend/**", "index.html", "equipe.html"]
+permissions:
+  contents: write
+concurrency: deploy-backend
+env:
+  DEPLOYMENT_ID: ${{ vars.DEPLOYMENT_ID }}
+  SCRIPT_ID: ${{ vars.SCRIPT_ID }}
+  CLIENT_LINES: "^const (FESTIVAL|ACCESS_CODE|ROOT_FOLDER_ID|SHEET_ID|DOC_ASSETS_FOLDER_ID) "
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Outil réglé pour ce client ?
+        id: pret
+        env: { CLASPRC: "${{ secrets.CLASPRC_JSON }}" }
+        run: |
+          if [ -n "$SCRIPT_ID" ]; then printf '::add-mask::%s\n' "$SCRIPT_ID"; fi
+          if [ -n "$DEPLOYMENT_ID" ] && [ -n "$SCRIPT_ID" ] && [ -n "$CLASPRC" ]; then echo "ok=oui" >> "$GITHUB_OUTPUT"
+          else echo "Pas encore réglé : variables SCRIPT_ID, DEPLOYMENT_ID et secret CLASPRC_JSON (voir 3-Deploiement). Rien n'est fait."; echo "ok=non" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/checkout@v4
+        if: steps.pret.outputs.ok == 'oui'
+      - name: Ranger les envois (.gs -> .js, adresse du script dans les pages)
+        if: steps.pret.outputs.ok == 'oui'
+        run: |
+          EXEC="https://script.google.com/macros/s/$DEPLOYMENT_ID/exec"
+          mkdir -p backend
+          for f in backend/*.gs; do [ -e "$f" ] && mv -f "$f" "${f%.gs}.js"; done
+          for f in index.html equipe.html; do [ -e "$f" ] && sed -i "s#https://script.google.com/macros/s/A-REMPLIR-ADRESSE-DU-SCRIPT/exec#$EXEC#g" "$f"; done
+          echo "{\"scriptId\":\"$SCRIPT_ID\",\"rootDir\":\"backend\"}" > .clasp.json
+          git config user.name "deploy-bot"; git config user.email "deploy-bot@users.noreply.github.com"
+          # Keep the Apps Script project identifier on the runner only.
+          git add -A backend index.html equipe.html
+          git commit -m "Rangement : .gs renommés, adresse du script remplie" && git push || echo "rien à ranger"
+      - uses: actions/setup-node@v4
+        if: steps.pret.outputs.ok == 'oui'
+        with: { node-version: 20 }
+      - run: npm i -g @google/clasp@2.4.2
+        if: steps.pret.outputs.ok == 'oui'
+      - name: Connexion Google (secret CLASPRC_JSON)
+        if: steps.pret.outputs.ok == 'oui'
+        env: { CLASPRC: "${{ secrets.CLASPRC_JSON }}" }
+        run: printf '%s' "$CLASPRC" > ~/.clasprc.json
+      - name: Lire le script en ligne (copie + lignes du client)
+        if: steps.pret.outputs.ok == 'oui'
+        run: |
+          mkdir -p /tmp/live && cd /tmp/live
+          echo "{\"scriptId\":\"$SCRIPT_ID\"}" > .clasp.json
+          clasp pull
+          grep -E "$CLIENT_LINES" Code.js > /tmp/client-lines.txt
+          test "$(wc -l < /tmp/client-lines.txt)" = "5" || { echo "Les 5 lignes du client sont introuvables dans le script en ligne : arrêt"; exit 1; }
+          echo "Script en ligne lu, 5 lignes du client trouvées (non affichées)."
+      # Le dépôt est public : aucune vraie adresse email ne doit y entrer (référentes, contacts…).
+      # Mode pull : le code en ligne est vérifié AVANT d'être copié. Mode deploy : backend/ est vérifié avant publication.
+      - name: Aucune vraie adresse email dans ce qui va sur GitHub
+        if: steps.pret.outputs.ok == 'oui'
+        run: |
+          OK='@(exemple\.(fr|org)|example\.(org|com)|ton-festival\.fr|users\.noreply\.github\.com)$'
+          if [ "${{ inputs.mode }}" = "pull" ]; then CIBLE=/tmp/live; else CIBLE=backend; fi
+          TROUVE=$(grep -rhoE "[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[a-z]{2,}" "$CIBLE"/*.js 2>/dev/null | grep -viE "$OK" | sort -u | wc -l)
+          if [ "$TROUVE" != "0" ]; then echo "$TROUVE adresse(s) email réelle(s) dans le code ($CIBLE) : arrêt. Rien n'est copié ni publié. Les retirer du code (elles vont dans les Réglages du Portail)."; exit 1; fi
+          echo "Aucune vraie adresse email dans le code."
+      - name: Mode pull (copier le code en ligne, lignes du client cachées)
+        if: steps.pret.outputs.ok == 'oui' && inputs.mode == 'pull'
+        run: |
+          cp /tmp/live/*.js /tmp/live/appsscript.json backend/
+          sed -i -E "s#^const FESTIVAL = .*#const FESTIVAL = 'Mon Festival 2027';#; s#^const ACCESS_CODE = .*#const ACCESS_CODE = 'CODE-A-CHANGER';#; s#^const ROOT_FOLDER_ID = .*#const ROOT_FOLDER_ID = 'ID-DU-DOSSIER-DRIVE';#; s#^const SHEET_ID = .*#const SHEET_ID = 'ID-DU-SHEET';#; s#^const DOC_ASSETS_FOLDER_ID = .*#const DOC_ASSETS_FOLDER_ID = 'ID-DU-DOSSIER-ASSETS-PRIVE';#" backend/Code.js
+          grep -Fxq "const DOC_ASSETS_FOLDER_ID = 'ID-DU-DOSSIER-ASSETS-PRIVE';" backend/Code.js
+          git config user.name "deploy-bot"; git config user.email "deploy-bot@users.noreply.github.com"
+          git add backend && git commit -m "Copie du backend en ligne (lignes du client cachées)" || echo "rien de nouveau"
+          git push
+      - name: Mode deploy (lignes du client remises, publication, même adresse)
+        if: steps.pret.outputs.ok == 'oui' && inputs.mode != 'pull'
+        run: |
+          [ -f backend/appsscript.json ] || cp /tmp/live/appsscript.json backend/
+          python3 - <<'PY'
+          import re
+          lines = open('/tmp/client-lines.txt').read().splitlines()
+          live = {re.match(r'const (\w+) ', l).group(1): l for l in lines}
+          p = 'backend/Code.js'
+          out = []
+          for l in open(p).read().split('\n'):
+              m = re.match(r'const (FESTIVAL|ACCESS_CODE|ROOT_FOLDER_ID|SHEET_ID|DOC_ASSETS_FOLDER_ID) ', l)
+              out.append(live[m.group(1)] if m else l)
+          open(p, 'w').write('\n'.join(out))
+          PY
+          clasp push -f
+          clasp deploy -i "$DEPLOYMENT_ID" -d "deploy ${GITHUB_SHA::7}"
+          clasp deployments | grep "$DEPLOYMENT_ID" | tee deploy-result.txt
+      - name: Garder le résultat
+        if: always() && steps.pret.outputs.ok == 'oui'
+        uses: actions/upload-artifact@v4
+        with: { name: deploy-record, path: deploy-result.txt, if-no-files-found: ignore }
