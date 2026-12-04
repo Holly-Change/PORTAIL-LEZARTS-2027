@@ -182,6 +182,11 @@ main { padding: 0 0 40px; min-width: 0; }
 .dest-plus { border: 1.5px dashed var(--ligne); background: transparent; border-radius: 999px; padding: 3px 11px; font: inherit; font-size: .88rem; cursor: pointer; }
 .dest-total { color: var(--doux); font-size: .88rem; margin-left: 4px; }
 .mail-groupe-actions .btn { margin-right: 6px; }
+/* m2.15 : grande case à cocher sur chaque ligne, avec une large zone de clic qui n'ouvre pas la fiche (v3.94) */
+.case-ligne { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; margin: -10px 4px -10px -10px; vertical-align: middle; cursor: pointer; border-radius: 10px; }
+.case-ligne:hover { background: rgba(0,0,0,.05); }
+.case-ligne input { width: 22px; height: 22px; margin: 0; cursor: pointer; }
+.statut-groupe select { display: block; margin: 6px 0 10px; min-height: 44px; }
 @media (max-width: 700px) {
   /* téléphone : le panneau des filtres monte du bas de l'écran */
   /* fond blanc plein ; l'ombre géante voile la page derrière */
@@ -1824,6 +1829,10 @@ fieldset.gestion-pole .ligne-case { min-height: 44px; display: inline-flex; alig
 .gestion-col-nom { display: block; margin-bottom: 4px; }
 .gestion-grille input[type="checkbox"] { width: 22px; height: 22px; }
 .btn-petit { min-height: 36px; padding: 4px 12px; font-size: 14px; }
+/* m2.15 : le nom du festival pas encore connu (première visite) : une barre douce plutôt que « Portail Festival » qui change ensuite */
+.nom-en-attente { min-height: 1.3em; width: 60%; margin-left: auto; margin-right: auto; border-radius: 10px; background: linear-gradient(90deg, rgba(0,0,0,.05), rgba(0,0,0,.1), rgba(0,0,0,.05)); background-size: 200% 100%; animation: nom-attente 1.4s ease-in-out infinite; }
+@keyframes nom-attente { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+@media (prefers-reduced-motion: reduce) { .nom-en-attente { animation: none; } }
 /* m2.14 : listes dorée et noire, une ligne par personne */
 .liste-personnes { margin: 12px 0; padding: 12px; border-radius: 12px; background: var(--hc-f6f4fd, #F6F4FD); }
 .liste-personnes h4 { margin: 0 0 8px; }
@@ -1894,7 +1903,7 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
 <section id="ecran-connexion">
   <form class="connexion" id="form-connexion" action="#" method="post">
     <div class="logo-evenement-anneau" id="logo-connexion-anneau" hidden><img class="logo-evenement" id="logo-connexion" data-habillage="logo" alt="Logo du festival" hidden></div>
-    <h1 data-habillage="nom_edition">Portail Festival</h1>
+    <h1 data-habillage="nom_edition" id="titre-connexion" class="nom-en-attente" aria-busy="true"></h1>
     <p><span data-habillage="nom_edition"></span> Entre ton code pour voir les candidatures.</p>
     <p class="aide-connexion">Besoin d’aide ? <a href="manual.html" target="_blank" rel="noopener">Ouvrir le manuel</a></p>
     <!-- Pour que Chrome (et les autres) proposent d'enregistrer puis de remplir le mot de passe : un identifiant est nécessaire, même caché.
@@ -2006,7 +2015,6 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
         </div>
         <div id="ajout-personne" class="carte-ajout" hidden></div>
       </div>
-      <div class="bloc carte-ajouter" id="carte-invitation" hidden></div>
       <div class="bloc">
         <div class="entete"><h2>Dernières candidatures</h2><button class="lien-bouton" type="button" id="voir-toutes">Voir toutes les inscriptions</button></div>
         <div id="recentes"></div>
@@ -2028,6 +2036,7 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
           <button type="button" class="btn btn-doux-clair fermer-filtres">Voir les résultats</button>
         </div>
         <div class="outils-actions"><button class="btn btn-doux-clair" id="btn-export-csv" type="button">Exporter la liste (CSV)</button><button class="btn btn-doux-clair" id="btn-export-tout" type="button" hidden>Exporter tout (CSV)</button><span class="meta" id="export-etat" role="status"></span></div>
+        <div id="outils-c-groupe"></div>
         <div class="liste" id="liste"></div>
       </div>
     </section>
@@ -2045,6 +2054,7 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
         <div class="groupe-filtres"><span class="etiquette">Dossier final</span><div class="filtres" id="filtres-p-final" role="group" aria-label="Filtrer par dossier final"></div></div>
           <button type="button" class="btn btn-doux-clair fermer-filtres">Voir les résultats</button>
         </div>
+        <div id="outils-p-groupe"></div>
         <div class="liste" id="liste-p"></div>
       </div>
     </section>
@@ -2075,16 +2085,18 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
         <div class="outils-actions" id="outils-b-groupe">
           <button type="button" class="btn btn-doux-clair" id="btn-b-tout">Tout sélectionner</button>
           <button type="button" class="btn btn-doux-clair" id="btn-b-mail" disabled>Écrire aux sélectionné·es</button>
+          <button type="button" class="btn btn-doux-clair" id="btn-b-statut" disabled>Changer la sélection</button>
           <button type="button" class="btn btn-doux-clair" id="btn-b-csv">Exporter la liste (CSV)</button>
 
         </div>
+        <div id="outils-b-statut"></div>
         <div class="carte libre-zone mail-groupe" id="panneau-mail-b" hidden>
           <h2>Email aux bénévoles sélectionné·es</h2>
           <p class="mail-groupe-mode" id="mail-b-mode"></p>
           <span class="etiquette-dest">À</span><div class="dest-pastilles" id="mail-b-dest" aria-live="polite"></div>
           <label for="mail-b-objet">Objet</label><input id="mail-b-objet" type="text" maxlength="200" autocomplete="off">
           <label for="mail-b-corps">Texte</label><textarea id="mail-b-corps" rows="8" maxlength="20000"></textarea>
-          <p class="aide-statut">Chaque personne reçoit son propre email (les adresses ne sont pas visibles des autres). Il apparaît dans l'historique de chaque fiche, avec son texte. Une personne sans ligne de suivi est ignorée.</p>
+          <p class="aide-statut">Écris <b>{prenom}</b> pour le prénom de chaque personne. Chaque personne reçoit son propre email (les adresses ne sont pas visibles des autres). Il apparaît dans l'historique de chaque fiche, avec son texte. Une personne sans ligne de suivi est ignorée.</p>
           <div class="mail-groupe-actions"><button type="button" class="btn btn-envoi" id="btn-b-envoyer">Envoyer</button> <button type="button" class="btn btn-doux-clair" id="btn-b-annuler">Annuler</button></div>
           <div class="message" id="mail-b-resultat" role="status"></div>
         </div>
@@ -2124,8 +2136,8 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
 </div>
 
 <script>
-const VERSION_PAGE = 'm2.14';   // version de CETTE page : comparée à celle du serveur pour repérer une page restée en mémoire
-const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxrA8B-fuNFLxkKU83vylKfuApGe05800XXqlum_I7mIRzL9VUfgC4WC9v55FTlSj12qA/exec';
+const VERSION_PAGE = 'm2.15';   // version de CETTE page : comparée à celle du serveur pour repérer une page restée en mémoire
+const SCRIPT_URL = 'https://script.google.com/macros/s/A-REMPLIR-ADRESSE-DU-SCRIPT/exec';
 const STATUTS = ['À étudier', 'Accepté', "Liste d'attente", 'Refusé'];
 const STATUTS_BENEVOLES = STATUTS.concat(['Confirmé', 'Désistement']);   // un bénévole peut aussi être confirmé, ou se désister
 // Une icône aquarelle par pôle (dossier assets/ du dépôt GitHub, noms exacts des fichiers du Drive).
@@ -2833,15 +2845,24 @@ function majDecompte() {
   const badge = $('badge-inscriptions'); if (badge) { badge.hidden = !aFaire; badge.textContent = String(aFaire); }
   c.hidden = false;
 }
-// Le logo de l'événement sur l'écran de connexion : connu de la dernière visite, sinon demandé au script (configuration publique).
+// Le nom et le logo de l'événement sur l'écran de connexion.
+// m2.15 : la dernière version connue s'affiche tout de suite (la page est déjà construite ici, ce qui n'était pas le cas
+// au tout premier appel dans <head>), puis le script est TOUJOURS redemandé pour rester à jour.
 function logoConnexion() {
-  const img = $('logo-connexion'), anneau = $('logo-connexion-anneau'); if (!img || !anneau) return;
+  const img = $('logo-connexion'), anneau = $('logo-connexion-anneau'), titre = $('titre-connexion'); if (!img || !anneau) return;
   const montrer = () => { anneau.hidden = !(img.getAttribute('src') && !img.hidden); };
+  const nomConnu = () => { if (titre && titre.textContent.trim()) { titre.classList.remove('nom-en-attente'); titre.removeAttribute('aria-busy'); return true; } return false; };
+  const nomParDefaut = () => { if (titre && !nomConnu()) { titre.textContent = 'Portail Festival'; nomConnu(); } };
   img.addEventListener('load', montrer); img.addEventListener('error', () => { anneau.hidden = true; });
-  montrer();
-  if (!img.getAttribute('src') && /^https:\/\/script\.google\.com\/macros\/s\/[\w-]{20,}\/exec$/.test(SCRIPT_URL)) {
-    fetch(SCRIPT_URL + '?action=config').then((r) => r.json()).then((c) => { if (c && c.ok && c.habillage && window.Habillage) { Habillage.recu(c.habillage, 'portail'); montrer(); } }).catch(() => {});
-  }
+  try { if (window.Habillage) Habillage.depuisMemoire('portail'); } catch (e) { /* habillage facultatif */ }
+  montrer(); nomConnu();
+  if (/^https:\/\/script\.google\.com\/macros\/s\/[\w-]{20,}\/exec$/.test(SCRIPT_URL)) {
+    setTimeout(nomParDefaut, 6000);   // le script ne répond pas : le nom du Portail plutôt qu'un titre vide
+    fetch(SCRIPT_URL + '?action=config').then((r) => r.json()).then((c) => {
+      if (c && c.ok && c.habillage && window.Habillage) { Habillage.recu(c.habillage, 'portail'); montrer(); }
+      nomParDefaut();
+    }).catch(nomParDefaut);
+  } else nomParDefaut();
 }
 // m2.6 : les menus des modules suivent les interrupteurs de l'administration
 function majMenusModules() { majMenuProgramme(); if (typeof majMenuBenevolesPlanning === 'function') majMenuBenevolesPlanning(); }
@@ -3302,7 +3323,7 @@ function ouvrirVisionneuse(adresse, mime, nom, lienDrive, blobUrl) {
   else if (mime === 'application/pdf') { const f = document.createElement('iframe'); f.src = adresse; f.title = nom || 'Document'; corps.appendChild(f); }
   else { corps.appendChild(el('p', 'meta', "Ce type de fichier ne s'affiche pas ici. Utilise « Télécharger ».")); }
   v.appendChild(barre); v.appendChild(corps);
-  v.addEventListener('click', (e) => { if (e.target === v) fermerVisionneuse(); });
+  fermerSurFond(v, fermerVisionneuse);   // m2.15 : sélectionner du texte et relâcher dehors ne ferme plus
   document.addEventListener('keydown', toucheVisionneuse);
   document.body.appendChild(v);
   x.focus();
@@ -4108,12 +4129,14 @@ function merC1(z, r, f, vis) {
     z.appendChild(el('p', '', 'Les dates du festival remplissent les emails et le planning, et servent à l’âge minimum des bénévoles.'));
     const d1 = merChamp(z, 'Premier jour du festival', f.premier_jour, { type: 'date', nom: 'as-premier' }), d2 = merChamp(z, 'Dernier jour du festival', f.dernier_jour, { type: 'date', nom: 'as-dernier' });
     const p1 = merChamp(z, 'Bénévoles présents à partir du (installation, facultatif)', f.presence_debut, { type: 'date', nom: 'as-pres1' }), p2 = merChamp(z, 'Bénévoles présents jusqu’au (rangement, facultatif)', f.presence_fin, { type: 'date', nom: 'as-pres2' });
+    // m2.15 : une ligne libre sous le logo du formulaire (dates, lieu, association), au lieu de l'écrire dans la page
+    const ligneF = merChamp(z, 'Une ligne sous le logo du formulaire (facultatif)', f.ligne_festival, { nom: 'as-ligne-festival', placeholder: 'ex. 12 au 15 juillet 2027 · Ton village · Ton association' });
     const nomBloc = el('div', ''); z.appendChild(nomBloc);
     let nomEd = null;
     blocAdmin(nomBloc, () => { const c = champReglage('Nom du festival (dans les emails et en haut des pages)', (adminDonnees && adminDonnees.edition) || f.edition || '', { nom: 'as-edition' }); nomBloc.appendChild(c.boite); nomEd = c.saisie; });
     return async () => {
       const fe = reglagesDonnees.festival || {};
-      const v = { premier_jour: d1.value, dernier_jour: d2.value, presence_debut: p1.value, presence_fin: p2.value };
+      const v = { premier_jour: d1.value, dernier_jour: d2.value, presence_debut: p1.value, presence_fin: p2.value, ligne_festival: ligneF.value.trim() };
       if (Object.keys(v).some((k) => merChange(v[k], fe[k]))) { const r1 = await merReglagesEcrire(v); if (!r1.ok) return r1; }
       if (nomEd && nomEd.value.trim() && nomEd.value.trim() !== (reglagesDonnees.festival || {}).edition) {
         const r2 = await appelAdmin({ op: 'admin_ecrire', cle: 'edition', valeur: nomEd.value.trim() });
@@ -4294,8 +4317,7 @@ function merContenu(id, z, st, majStatut) {
   if (id === 'emails') return merEmails(z, vis);
   if (id === 'benevoles') return merC7(z, r, f, vis);
   if (id === 'ouvrir') {
-    merTitre(z, 'Le lien d’invitation', 'Facultatif : pour les personnes que tu invites toi-même, sans candidature.');
-    const ci = el('div', 'carte-ajouter mer-invitation mer-sans-auto'); z.appendChild(ci); carteLienInvitation(ci);
+    // m2.15 : le lien d'invitation est retiré (chaque contrat est différent : on passe par « Ajouter une personne »)
     merTitre(z, 'L’email d’essai et les vrais envois');
     const a = merC10(z, r, f, vis);
     merTitre(z, 'Les accès au Portail');
@@ -4363,6 +4385,13 @@ function merFormulaires(z, nom) {
       zone.appendChild(el('p', 'aide-statut', 'Le dossier final arrive après l’acceptation. Ici : ce que la personne doit préparer (écrit dans l’email d’acceptation).'));
       zone.appendChild(boutonVoirFormulaire(p, 'dossier'));
       zone.appendChild(blocAFournir(p, true));
+      // m2.15 : les musiciens volants sont demandés dans le dossier final des artistes : leur liste se remplit ici
+      if (nom === 'Artiste') { const sV = el('div', 'mer-listes'); sV.appendChild(el('p', 'aide-statut', 'Dans le dossier final, chaque artiste dit avec quels musiciens volants elle aimerait jouer (ou « Aucun »). Liste vide : la question n’est pas posée.')); sV.appendChild(merEditeurListe('musiciens_volants')); zone.appendChild(sV); }
+      // m2.15 : le contrat obligatoire se règle aussi ici (règle : tout ce qui se règle est dans la Mise en route). Il vaut pour tous les pôles.
+      const rc = reglagesDonnees || {}, ct = el('div', 'mer-sans-auto mer-contrat');
+      ct.appendChild(simpleOuiNon('Contrat obligatoire (tous les pôles)', "Quand c'est activé, l'email d'acceptation ne part pas sans le contrat de la personne. Tu l'ajoutes sur sa fiche, dans la carte « Contrat à envoyer ».", !!(rc.contrat && rc.contrat.obligatoire),
+        async (v) => gardeReglages(await appelReglages({ op: 'reglages_ecrire', valeurs: { contrat_obligatoire: v ? 'OUI' : 'NON' } })), 'mer-contrat_obligatoire'));
+      zone.appendChild(ct);
       return;
     }
     const grille = el('div', 'mer-form-grille');
@@ -4393,9 +4422,11 @@ const MER_TACHE_DU_CHAMP = { montant: 'Tarif et conditions', lien_hello_asso: 'T
 function merEmails(z, vis) {
   merTitre(z, 'Ce qui manque pour que les emails partent', 'Le Portail prépare chaque email de chaque pôle avec un prénom d’exemple. Rien n’est envoyé.');
   const em = merSectionEmails(z, '');
+  merRelances(z);   // m2.15
   merTitre(z, 'Les textes', 'Chaque email a un texte commun à tous les pôles. Le nom du pôle, le montant, les dates et la personne qui suit le pôle s’y écrivent tout seuls. Un pôle peut avoir son propre texte pour un email : il remplace le texte commun pour ce pôle seulement.');
-  const textes = (reglagesDonnees.textes || []).filter((t) => !/^benevole_/.test(t.cle));
-  textes.forEach((t) => z.appendChild(merEmailLigne(t, vis)));
+  // m2.15 : les emails des bénévoles sont aussi ici (avant : seulement dans les Réglages). Ils n'ont pas de texte « propre à un pôle ».
+  const textes = (reglagesDonnees.textes || []);
+  textes.forEach((t) => z.appendChild(merEmailLigne(t, /^benevole_/.test(t.cle) ? [] : vis)));
   if (vis.length) {
     const dv = document.createElement('details'); dv.className = 'reglage-detail';
     const sv = document.createElement('summary'); sv.textContent = 'Voir les emails comme la personne les reçoit'; dv.appendChild(sv);
@@ -4406,6 +4437,45 @@ function merEmails(z, vis) {
     z.appendChild(dv);
   }
   return () => em.sauver(false);
+}
+// m2.15 : les relances automatiques, éteintes au départ. Chacune avec son interrupteur, et « Voir qui recevra la prochaine relance ».
+function merRelances(z) {
+  const r = reglagesDonnees || {}, rel = r.relances || {};
+  merTitre(z, 'Relances automatiques', 'Le Portail peut envoyer deux rappels tout seul, une fois par jour vers 9 h. Éteints au départ. En mode test, ils partent à l’adresse de test.');
+  const bloc = el('div', 'mer-relances mer-sans-auto');
+  bloc.appendChild(simpleOuiNon('Rappel du dossier final', 'Aux personnes acceptées dont le dossier final n’est pas encore reçu, quelques jours avant la date limite (avec leur lien personnel). Une seule fois par personne.', !!rel.dossier,
+    async (v) => gardeReglages(await appelReglages({ op: 'reglages_ecrire', valeurs: { relance_dossier_active: v ? 'OUI' : 'NON' } })), 'relance_dossier_active'));
+  const j = champReglage('Combien de jours avant la date limite ?', rel.jours || '7', { nom: 'relance_dossier_jours', type: 'number', min: 1, max: 60 });
+  const sj = el('span', 'aide-statut'); sj.setAttribute('role', 'status');
+  j.saisie.addEventListener('change', async () => {
+    const v = String(Math.max(1, Math.min(60, parseInt(j.saisie.value, 10) || 7))); j.saisie.value = v;
+    try { gardeReglages(await appelReglages({ op: 'reglages_ecrire', valeurs: { relance_dossier_jours: v } })); sj.textContent = '✓ Enregistré'; } catch (e) { sj.textContent = 'Non enregistré, réessaie.'; }
+  });
+  bloc.appendChild(j.boite); bloc.appendChild(sj);
+  bloc.appendChild(simpleOuiNon('Rappel des bénévoles la veille', 'La veille de leur créneau, chaque bénévole reçoit un rappel : jour, heure, lieu, et l’adresse pour prévenir en cas d’empêchement.', !!rel.benevoles,
+    async (v) => gardeReglages(await appelReglages({ op: 'reglages_ecrire', valeurs: { rappel_benevoles_actif: v ? 'OUI' : 'NON' } })), 'rappel_benevoles_actif'));
+  const voir = el('button', 'btn btn-doux-clair', 'Voir qui recevra la prochaine relance'); voir.type = 'button'; voir.id = 'mer-relances-voir';
+  const res = el('div', 'mer-relances-res'); res.setAttribute('role', 'status');
+  voir.addEventListener('click', async () => {
+    res.textContent = 'Un instant…';
+    let rep = null; try { rep = await appelReglages({ op: 'relances_apercu' }); } catch (e) { rep = null; }
+    res.textContent = '';
+    if (!rep || !rep.ok) { res.appendChild(el('p', 'message ko', (rep && rep.error) || 'Impossible de lire les relances.')); return; }
+    const d = rep.dossier, b = rep.benevoles, jourFr = (iso) => iso ? iso.split('-').reverse().join('/') : '';
+    const p1 = el('div', 'mer-relance-carte'); p1.appendChild(el('strong', '', 'Rappel du dossier final : ' + (d.active ? 'allumé' : 'éteint')));
+    if (d.erreur) p1.appendChild(el('p', 'message ko', d.erreur));
+    else {
+      p1.appendChild(el('p', 'aide-statut', 'Date limite : ' + jourFr(d.limite) + '. Le rappel part le ' + jourFr(d.jour_envoi) + (d.mode === 'REEL' ? '.' : ' (mode test : à l’adresse de test).')));
+      p1.appendChild(el('p', '', d.personnes.length ? d.personnes.length + ' personne' + (d.personnes.length > 1 ? 's' : '') + ' aujourd’hui : ' + d.personnes.slice(0, 30).map((x) => x.prenom || x.projet).join(', ') + (d.personnes.length > 30 ? '…' : '') : 'Personne pour le moment : tous les dossiers des personnes acceptées sont reçus, ou déjà rappelés.'));
+    }
+    const p2 = el('div', 'mer-relance-carte'); p2.appendChild(el('strong', '', 'Rappel des bénévoles : ' + (b.active ? 'allumé' : 'éteint')));
+    if (b.erreur) p2.appendChild(el('p', 'aide-statut', b.erreur));
+    else p2.appendChild(el('p', '', b.personnes.length ? 'Créneaux du ' + jourFr(b.jour) + ' : ' + b.personnes.map((x) => x.prenom).join(', ') : 'Aucun bénévole n’a de créneau demain (' + jourFr(b.jour) + ').'));
+    res.appendChild(p1); res.appendChild(p2);
+  });
+  bloc.appendChild(voir); bloc.appendChild(res);
+  bloc.appendChild(el('p', 'aide-statut', 'Leurs textes sont plus bas, dans « Les textes » : « Rappel automatique : dossier final pas encore reçu » et « Bénévole : rappel la veille du créneau ».'));
+  z.appendChild(bloc);
 }
 // Un email : son nom, « Commun » et un badge par pôle qui a son propre texte ; dedans le texte commun, puis « Pour un pôle seulement ».
 function merEmailLigne(t, vis) {
@@ -6194,8 +6264,6 @@ function carteLienInvitation(z) {
 
 function dessinerAccueil() {
   const carteAjout = $('carte-ajouter'); if (carteAjout) carteAjout.hidden = !polesAjoutables().length;   // personne à qui ajouter : la carte disparaît
-  const carteInv = $('carte-invitation');   // m2.14 : le lien d'invitation, pour les organisatrices principales
-  if (carteInv) { carteInv.hidden = !(compte && compte.role === 'maitre'); if (!carteInv.hidden && !carteInv.firstChild) carteLienInvitation(carteInv); }
   const zone = $('totaux');
   zone.innerHTML = '';
   const cartes = [
@@ -6348,7 +6416,7 @@ function exporterCandidatures(source) {
   exporterCsv('candidatures-' + jour + '.csv', ['Date', 'Pôle', 'Projet', 'Formule', 'Prénom', 'Nom', 'Email', 'Téléphone', 'Sélection', 'Dossier final', 'Paiement', 'Confirmation', 'Origine'], lignes);
   $('export-etat').textContent = lignes.length + ' ligne' + (lignes.length > 1 ? 's' : '') + ' exportée' + (lignes.length > 1 ? 's' : '') + '.';
 }
-$('btn-export-csv').addEventListener('click', () => exporterCandidatures(exportFiltresActif() ? derniereListe : items));
+$('btn-export-csv').addEventListener('click', () => { const c = groupeC ? groupeC.coches() : []; exporterCandidatures(c.length ? c : (exportFiltresActif() ? derniereListe : items)); });   // m2.15 : les personnes cochées d'abord
 $('btn-export-tout').addEventListener('click', () => exporterCandidatures(items));
 
 function boutonFiltre(zone, nom, nombre, actif, classe, action) {
@@ -6390,6 +6458,7 @@ function dessinerCandidatures() {
     return normaliser([i.projet, i.prenom, i.nom, i.email, i.pole].join(' ')).indexOf(mot) >= 0;
   });
   derniereListe = visibles;
+  if (groupeC) groupeC.maj();
   $('compte').textContent = visibles.length + ' candidature' + (visibles.length > 1 ? 's' : '') + ' sur ' + items.length;
   const liste = $('liste'); liste.innerHTML = '';
   if (!visibles.length) {
@@ -6400,7 +6469,9 @@ function dessinerCandidatures() {
   visibles.forEach((i) => {
     const ligne = document.createElement('article'); ligne.className = 'ligne';
     const c1 = document.createElement('div');
-    const projet = document.createElement('div'); projet.className = 'projet'; projet.textContent = i.projet;
+    const projet = document.createElement('div'); projet.className = 'projet';
+    if (groupeC) projet.appendChild(groupeC.caseLigne(i));   // m2.15
+    projet.appendChild(document.createTextNode(i.projet));
     const qui = document.createElement('div'); qui.className = 'meta'; qui.textContent = i.prenom + ' ' + i.nom + ' - ' + i.email;
     c1.appendChild(projet); c1.appendChild(qui);
     const c2 = document.createElement('div');
@@ -6480,13 +6551,16 @@ function dessinerParticipants() {
     else if (pFinal !== 'Tous' && i.dossier_final !== pFinal) return false;
     return !mot || normaliser([i.nom, i.sous_titre, i.email, i.pole].join(' ')).indexOf(mot) >= 0;
   });
+  window.__visiblesP = visibles; if (groupeP) groupeP.maj();
   $('compte-p').textContent = visibles.length + ' participant' + (visibles.length > 1 ? 's' : '') + ' sur ' + participants.length;
   liste.innerHTML = '';
   if (!visibles.length) { const v = document.createElement('div'); v.className = 'vide'; v.textContent = participants.length ? 'Aucun participant ne correspond. Change les filtres ou la recherche.' : "Aucun dossier final reçu pour l'instant."; liste.appendChild(v); return; }
   visibles.forEach((i) => {
     const ligne = document.createElement('article'); ligne.className = 'ligne';
     const c1 = document.createElement('div');
-    const nom = document.createElement('div'); nom.className = 'projet'; nom.textContent = i.nom;
+    const nom = document.createElement('div'); nom.className = 'projet';
+    if (groupeP) nom.appendChild(groupeP.caseLigne(i));   // m2.15
+    nom.appendChild(document.createTextNode(i.nom));
     const sous = document.createElement('div'); sous.className = 'meta'; sous.textContent = (i.sous_titre ? i.sous_titre + ' - ' : '') + i.email;
     c1.appendChild(nom); c1.appendChild(sous);
     const c2 = document.createElement('div');
@@ -6555,9 +6629,7 @@ function dessinerBenevoles() {
     const ligne = document.createElement('article'); ligne.className = 'ligne';
     const c1 = document.createElement('div');
     const nom = document.createElement('div'); nom.className = 'projet';
-    const coche = document.createElement('input'); coche.type = 'checkbox'; coche.checked = bSel.has(i.id); coche.setAttribute('aria-label', 'Sélectionner ' + i.nom); coche.style.marginRight = '8px';
-    coche.addEventListener('change', () => { if (coche.checked) bSel.add(i.id); else bSel.delete(i.id); majBoutonsGroupeB(); });
-    nom.appendChild(coche); nom.appendChild(document.createTextNode(i.nom)); if (i.marque) nom.appendChild(marqueBenevole(i.marque));
+    if (groupeB) nom.appendChild(groupeB.caseLigne(i)); nom.appendChild(document.createTextNode(i.nom)); if (i.marque) nom.appendChild(marqueBenevole(i.marque));
     const sous = document.createElement('div'); sous.className = 'meta'; sous.textContent = i.email; c1.appendChild(nom); c1.appendChild(sous);
     const c2 = document.createElement('div');
     const p2 = document.createElement('div'); p2.className = 'puces'; [[i.choix1, '1er : '], [i.choix2, '2e : ']].forEach((x) => { if (x[0]) p2.appendChild(puce(x[1] + equipeCourte(x[0]), 'equipe')); });
@@ -6588,72 +6660,176 @@ $('recherche-b').addEventListener('input', dessinerBenevoles);
   });
 });
 $('filtre-b-date').addEventListener('change', () => { bDate = $('filtre-b-date').value; dessinerBenevoles(); });
-function majBoutonsGroupeB() {
-  const n = (benevoles || []).filter((i) => bSel.has(i.id)).length;
-  $('btn-b-mail').disabled = !n; $('btn-b-mail').textContent = n ? 'Écrire aux ' + n + ' sélectionné·e' + (n > 1 ? 's' : '') : 'Écrire aux sélectionné·es';
-  const vis = window.__visiblesB || [];
-  $('btn-b-tout').textContent = vis.length && vis.every((i) => bSel.has(i.id)) ? 'Tout désélectionner' : 'Tout sélectionner';
+// m2.15 : les mêmes outils dans les 3 listes (Candidatures, Participants, Bénévoles) : cases à cocher, email groupé
+// avec {prenom} et {lien_dossier}, changer la sélection des personnes cochées, CSV des personnes cochées.
+// Un seul code pour les 3 listes (avant : seulement les bénévoles). Les ids gardent la forme btn-<lettre>-… (b = bénévoles).
+function prenomDe(i) { return String(i.prenom || String(i.nom || i.projet || '').split(' ')[0] || i.email || '?'); }
+function outilsGroupe(p, cfg) {
+  const sel = cfg.sel, G = { sel: sel, confirme: false, destOuverts: false, confirmeStatut: false };
+  const idDe = cfg.idDe || ((i) => i.id);
+  const nomDe = cfg.nomDe || ((i) => i.nom || i.projet || '');
+  const coches = () => (cfg.tous() || []).filter((i) => sel.has(idDe(i)));
+  G.coches = coches;
+  // la case d'une ligne : grande, avec une large zone de clic (un clic à côté n'ouvre pas la fiche)
+  G.caseLigne = (i) => {
+    const l = document.createElement('label'); l.className = 'case-ligne'; l.title = 'Sélectionner';
+    const c = document.createElement('input'); c.type = 'checkbox'; c.checked = sel.has(idDe(i)); c.setAttribute('aria-label', 'Sélectionner ' + nomDe(i));
+    if (!idDe(i)) { c.disabled = true; l.title = "Pas encore de ligne de suivi : impossible de l'écrire ici"; }
+    c.addEventListener('change', () => { if (c.checked) sel.add(idDe(i)); else sel.delete(idDe(i)); G.maj(); });
+    l.addEventListener('click', (e) => e.stopPropagation());
+    l.appendChild(c); return l;
+  };
+  G.maj = () => {
+    const n = coches().length, vis = cfg.visibles() || [];
+    $('btn-' + p + '-mail').disabled = !n; $('btn-' + p + '-mail').textContent = n ? 'Écrire aux ' + n + ' sélectionné·e' + (n > 1 ? 's' : '') : 'Écrire aux sélectionné·es';
+    const bs = $('btn-' + p + '-statut'); if (bs) { bs.disabled = !n; bs.textContent = n ? 'Changer la sélection (' + n + ')' : 'Changer la sélection'; }
+    const avecId = vis.filter(idDe);
+    $('btn-' + p + '-tout').textContent = avecId.length && avecId.every((i) => sel.has(idDe(i))) ? 'Tout désélectionner' : 'Tout sélectionner';
+  };
+  $('btn-' + p + '-tout').addEventListener('click', () => {
+    const vis = (cfg.visibles() || []).filter(idDe), tous = vis.length && vis.every((i) => sel.has(idDe(i)));
+    vis.forEach((i) => { if (tous) sel.delete(idDe(i)); else sel.add(idDe(i)); }); cfg.redessiner();
+  });
+  // bandeau du mode d'envoi : seulement pour l'organisatrice principale (v3.94), des mots simples
+  const modeEnvoi = () => (cfg.mode ? cfg.mode() : ((config && config.mode) || 'TEST'));
+  const bandeau = () => {
+    const m = $('mail-' + p + '-mode'); if (!m) return;
+    const reel = modeEnvoi() === 'REEL';
+    m.hidden = !(compte && compte.role === 'maitre');
+    m.className = 'mail-groupe-mode ' + (reel ? 'reel' : 'test');
+    m.textContent = reel ? 'Envoi réel : chaque personne reçoit vraiment cet email.' : "Essai : les emails partent à l'adresse de test, pas aux personnes.";
+  };
+  G.dest = () => {
+    const dest = coches(), z = $('mail-' + p + '-dest'); z.innerHTML = '';
+    const MAX = 12, montres = G.destOuverts ? dest : dest.slice(0, MAX);
+    montres.forEach((i) => {
+      const pa = el('span', 'dest-pastille'); pa.title = nomDe(i) + (i.email ? ' · ' + i.email : '');
+      pa.appendChild(el('span', '', prenomDe(i)));
+      const x = el('button', 'dest-retirer', '✕'); x.type = 'button'; x.setAttribute('aria-label', 'Retirer ' + nomDe(i) + ' de cet envoi');
+      x.addEventListener('click', () => { sel.delete(idDe(i)); G.confirme = false; $('btn-' + p + '-envoyer').textContent = 'Envoyer'; cfg.redessiner(); G.dest(); if (!coches().length) $('panneau-mail-' + p).hidden = true; });
+      pa.appendChild(x); z.appendChild(pa);
+    });
+    if (dest.length > montres.length) { const plus = el('button', 'dest-plus', '+' + (dest.length - montres.length)); plus.type = 'button'; plus.setAttribute('aria-label', 'Voir les ' + dest.length + ' personnes'); plus.addEventListener('click', () => { G.destOuverts = true; G.dest(); }); z.appendChild(plus); }
+    z.appendChild(el('span', 'dest-total', dest.length + ' personne' + (dest.length > 1 ? 's' : '')));
+  };
+  $('btn-' + p + '-mail').addEventListener('click', () => {
+    G.destOuverts = false; G.dest(); bandeau();
+    $('mail-' + p + '-resultat').className = 'message'; $('mail-' + p + '-resultat').textContent = ''; $('mail-' + p + '-bilan').textContent = ''; $('btn-' + p + '-envoyer').textContent = 'Envoyer';
+    $('panneau-mail-' + p).hidden = false; $('mail-' + p + '-objet').focus();
+  });
+  $('btn-' + p + '-annuler').addEventListener('click', () => { $('panneau-mail-' + p).hidden = true; G.confirme = false; });
+  $('panneau-mail-' + p).addEventListener('keydown', (e) => { if (e.key === 'Escape') { $('panneau-mail-' + p).hidden = true; G.confirme = false; $('btn-' + p + '-mail').focus(); } });
+  ['mail-' + p + '-objet', 'mail-' + p + '-corps'].forEach((id) => $(id).addEventListener('input', () => { G.confirme = false; $('btn-' + p + '-envoyer').textContent = 'Envoyer'; }));
+  $('btn-' + p + '-envoyer').addEventListener('click', async () => {
+    const dest = coches(), objet = $('mail-' + p + '-objet').value.trim(), corps = $('mail-' + p + '-corps').value.trim(), res = $('mail-' + p + '-resultat'), bouton = $('btn-' + p + '-envoyer');
+    res.className = 'message';
+    if (!dest.length) { res.className = 'message ko'; res.textContent = 'Aucune personne sélectionnée.'; return; }
+    if (!objet || !corps) { res.className = 'message ko'; res.textContent = "Écris l'objet et le texte avant d'envoyer."; return; }
+    if (!G.confirme) { G.confirme = true; bouton.textContent = 'Envoyer à ' + dest.length + ' personne' + (dest.length > 1 ? 's' : '') + ' ?'; return; }
+    G.confirme = false; bouton.disabled = true;
+    let ok = 0; const rates = [];
+    for (let k = 0; k < dest.length; k++) {
+      res.textContent = 'Envoi ' + (k + 1) + ' sur ' + dest.length + '...';
+      try {
+        const r = await appel({ op: 'send_libre', token: jeton, id: idDe(dest[k]), objet: objet, corps: corps, groupe: dest.length });
+        if (sessionExpiree(r)) { bouton.disabled = false; return; }
+        if (r.ok) { ok++; sel.delete(idDe(dest[k])); } else rates.push(nomDe(dest[k]) + ' (' + (r.error || 'échec') + ')');
+      } catch (err) { rates.push(nomDe(dest[k]) + ' (réseau)'); }
+    }
+    bouton.disabled = false; bouton.textContent = 'Envoyer';
+    const bilan = ok + ' envoyé' + (ok > 1 ? 's' : '') + ', ' + rates.length + ' erreur' + (rates.length > 1 ? 's' : '') + (modeEnvoi() === 'REEL' ? '' : ' (essai)') + '.';
+    if (!rates.length) {
+      $('mail-' + p + '-objet').value = ''; $('mail-' + p + '-corps').value = ''; res.textContent = ''; $('panneau-mail-' + p).hidden = true;
+      $('mail-' + p + '-bilan').className = 'message ok'; $('mail-' + p + '-bilan').textContent = '✓ ' + bilan + " Ils sont dans l'historique de chaque fiche.";
+    } else { res.className = 'message ko'; res.textContent = bilan + ' Non envoyé : ' + rates.join(' ; ') + '.'; G.dest(); }
+    G.maj(); cfg.redessiner();
+  });
+  // changer la Sélection des personnes cochées en une fois (deux appuis), avec bilan. Les emails liés restent « À envoyer ».
+  const bs = $('btn-' + p + '-statut'), ch = $('choix-' + p + '-statut'), zs = $('zone-' + p + '-statut');
+  if (bs && ch && zs) {
+    (cfg.statuts || STATUTS).forEach((v) => { const o = document.createElement('option'); o.value = v; o.textContent = v; ch.appendChild(o); });
+    const ok2 = $('btn-' + p + '-statut-ok'), res2 = $('statut-' + p + '-resultat');
+    bs.addEventListener('click', () => { zs.hidden = !zs.hidden; G.confirmeStatut = false; ok2.textContent = 'Appliquer'; res2.textContent = ''; res2.className = 'message'; });
+    ch.addEventListener('change', () => { G.confirmeStatut = false; ok2.textContent = 'Appliquer'; });
+    $('btn-' + p + '-statut-annuler').addEventListener('click', () => { zs.hidden = true; G.confirmeStatut = false; });
+    ok2.addEventListener('click', async () => {
+      const dest = coches(), v = ch.value;
+      if (!dest.length) { res2.className = 'message ko'; res2.textContent = 'Aucune personne sélectionnée.'; return; }
+      if (!G.confirmeStatut) { G.confirmeStatut = true; ok2.textContent = 'Passer ' + dest.length + ' personne' + (dest.length > 1 ? 's' : '') + ' en « ' + v + ' » ?'; return; }
+      G.confirmeStatut = false; ok2.disabled = true;
+      let fait = 0; const rates = [];
+      for (let k = 0; k < dest.length; k++) {
+        res2.className = 'message'; res2.textContent = (k + 1) + ' sur ' + dest.length + '...';
+        try {
+          const r = await appel({ op: 'status', token: jeton, id: idDe(dest[k]), piste: 'Sélection', valeur: v });
+          if (sessionExpiree(r)) { ok2.disabled = false; return; }
+          if (r.ok) { fait++; if (cfg.apresStatut) cfg.apresStatut(dest[k], v); } else rates.push(nomDe(dest[k]) + ' (' + (r.error || 'échec') + ')');
+        } catch (err) { rates.push(nomDe(dest[k]) + ' (réseau)'); }
+      }
+      ok2.disabled = false; ok2.textContent = 'Appliquer';
+      res2.className = rates.length ? 'message ko' : 'message ok';
+      res2.textContent = (rates.length ? '' : '✓ ') + fait + ' changé' + (fait > 1 ? 's' : '') + ', ' + rates.length + ' erreur' + (rates.length > 1 ? 's' : '') + '.'
+        + (fait ? " Les emails liés sont « À envoyer » sur chaque fiche : rien n'est parti tout seul." : '') + (rates.length ? ' Non changé : ' + rates.join(' ; ') + '.' : '');
+      if (cfg.recharger) cfg.recharger(); else cfg.redessiner();
+    });
+  }
+  // CSV : les personnes cochées s'il y en a, sinon la liste filtrée
+  G.pourCsv = () => { const c = coches(); return c.length ? c : (cfg.visibles() || []); };
+  return G;
 }
-$('btn-b-tout').addEventListener('click', () => {
-  const vis = window.__visiblesB || [], tous = vis.length && vis.every((i) => bSel.has(i.id));
-  vis.forEach((i) => { if (tous) bSel.delete(i.id); else bSel.add(i.id); }); dessinerBenevoles();
+// La barre d'outils et le panneau d'email, construits pour Candidatures (c) et Participants (p). Bénévoles (b) : déjà dans la page.
+function barreGroupeHtml(p, titre) {
+  return '<div class="outils-actions">'
+    + '<button type="button" class="btn btn-doux-clair" id="btn-' + p + '-tout">Tout sélectionner</button>'
+    + '<button type="button" class="btn btn-doux-clair" id="btn-' + p + '-mail" disabled>Écrire aux sélectionné·es</button>'
+    + '<button type="button" class="btn btn-doux-clair" id="btn-' + p + '-statut" disabled>Changer la sélection</button>'
+    + (p === 'p' ? '<button type="button" class="btn btn-doux-clair" id="btn-p-csv">Exporter la liste (CSV)</button>' : '') + '</div>'
+    + zoneStatutHtml(p) + panneauMailHtml(p, titre);
+}
+function zoneStatutHtml(p) {
+  return '<div class="carte libre-zone statut-groupe" id="zone-' + p + '-statut" hidden><label for="choix-' + p + '-statut">Nouvelle sélection pour les personnes cochées</label>'
+    + '<select id="choix-' + p + '-statut"></select><div class="mail-groupe-actions"><button type="button" class="btn btn-envoi" id="btn-' + p + '-statut-ok">Appliquer</button> '
+    + '<button type="button" class="btn btn-doux-clair" id="btn-' + p + '-statut-annuler">Annuler</button></div><div class="message" id="statut-' + p + '-resultat" role="status"></div></div>';
+}
+function panneauMailHtml(p, titre) {
+  return '<div class="carte libre-zone mail-groupe" id="panneau-mail-' + p + '" hidden><h2>' + titre + '</h2>'
+    + '<p class="mail-groupe-mode" id="mail-' + p + '-mode"></p>'
+    + '<span class="etiquette-dest">À</span><div class="dest-pastilles" id="mail-' + p + '-dest" aria-live="polite"></div>'
+    + '<label for="mail-' + p + '-objet">Objet</label><input id="mail-' + p + '-objet" type="text" maxlength="200" autocomplete="off">'
+    + '<label for="mail-' + p + '-corps">Texte</label><textarea id="mail-' + p + '-corps" rows="8" maxlength="20000"></textarea>'
+    + '<p class="aide-statut">Écris <b>{prenom}</b> pour le prénom de chaque personne' + (p === 'b' ? '' : ', <b>{lien_dossier}</b> pour son lien personnel du dossier final') + '. Chaque personne reçoit son propre email (les adresses ne sont pas visibles des autres). Il apparaît dans l\'historique de chaque fiche, avec son texte.</p>'
+    + '<div class="mail-groupe-actions"><button type="button" class="btn btn-envoi" id="btn-' + p + '-envoyer">Envoyer</button> <button type="button" class="btn btn-doux-clair" id="btn-' + p + '-annuler">Annuler</button></div>'
+    + '<div class="message" id="mail-' + p + '-resultat" role="status"></div></div><div class="message" id="mail-' + p + '-bilan" role="status"></div>';
+}
+(function () {
+  const zc = $('outils-c-groupe'); if (zc) zc.innerHTML = barreGroupeHtml('c', 'Email aux personnes sélectionnées');
+  const zp = $('outils-p-groupe'); if (zp) zp.innerHTML = barreGroupeHtml('p', 'Email aux participants sélectionnés');
+  const zb = $('outils-b-statut'); if (zb) zb.innerHTML = zoneStatutHtml('b');
+})();
+const cSel = new Set(), pSel = new Set();
+var groupeC = outilsGroupe('c', { sel: cSel, tous: () => items, visibles: () => derniereListe, redessiner: () => dessinerCandidatures(), nomDe: (i) => i.projet || ((i.prenom || '') + ' ' + (i.nom || '')).trim(),
+  recharger: () => { if (typeof charger === 'function') charger(); else dessinerCandidatures(); } });
+var groupeP = outilsGroupe('p', { sel: pSel, tous: () => participants, visibles: () => window.__visiblesP || [], redessiner: () => dessinerParticipants(), idDe: (i) => i.suivi_id || '',
+  recharger: () => { if (typeof chargerParticipants === 'function') chargerParticipants(); else dessinerParticipants(); } });
+var groupeB = outilsGroupe('b', { sel: bSel, tous: () => benevoles, visibles: () => window.__visiblesB || [], redessiner: () => dessinerBenevoles(), mode: () => modeListeB, statuts: STATUTS_BENEVOLES,
+  recharger: () => { if (typeof chargerBenevoles === 'function') chargerBenevoles(); else dessinerBenevoles(); } });
+// m2.15 (v3.94) : une fenêtre se ferme seulement si on appuie ET relâche sur le fond.
+// Avant, sélectionner du texte puis relâcher la souris hors de la fenêtre la fermait.
+function fermerSurFond(fond, fermer) {
+  let appuiSurFond = false;
+  fond.addEventListener('mousedown', (e) => { appuiSurFond = e.target === fond; });
+  fond.addEventListener('click', (e) => { if (e.target === fond && appuiSurFond) fermer(); appuiSurFond = false; });
+}
+function majBoutonsGroupeB() { if (groupeB) groupeB.maj(); }
+if ($('btn-p-csv')) $('btn-p-csv').addEventListener('click', () => {
+  const vis = groupeP.pourCsv(), jour = new Date().toISOString().slice(0, 10);
+  exporterCsv('participants-' + jour + '.csv', ['Nom', 'Pôle', 'Email', 'Téléphone', 'Sélection', 'Dossier final', 'Paiement', 'Confirmation'],
+    vis.map((i) => [i.nom, i.pole || i.categorie || '', i.email, i.telephone || '', i.selection, i.dossier_final, i.paiement || '', i.confirmation || '']));
 });
 $('btn-b-csv').addEventListener('click', () => {
-  const vis = window.__visiblesB || [], jour = new Date().toISOString().slice(0, 10);
+  const vis = groupeB.pourCsv(), jour = new Date().toISOString().slice(0, 10);
   exporterCsv('benevoles-' + jour + '.csv', ['Date', 'Nom', 'Email', 'Téléphone', 'Premier choix', 'Deuxième choix', 'Pôle définitif', 'Sélection', 'Disponibilités', 'Déjà bénévole ici', 'Bénévole ailleurs', 'Langues', 'Hébergement'],
     vis.map((i) => [i.date, i.nom, i.email, i.telephone, i.choix1, i.choix2, i.pole_definitif, statutDe(i), i.dispo, i.deja_ici ? 'Oui' : 'Non', i.autres_festivals ? 'Oui' : 'Non', i.langues, i.hebergement]));
-});
-// Destinataires en pastilles (prénoms), « +3 » au-delà de 12 ; le ✕ retire une personne de l'envoi (et de la sélection).
-let destOuverts = false;
-function prenomDe(i) { return String(i.prenom || String(i.nom || '').split(' ')[0] || i.email || '?'); }
-function dessinerDestB() {
-  const dest = (benevoles || []).filter((i) => bSel.has(i.id)), z = $('mail-b-dest'); z.innerHTML = '';
-  const MAX = 12, montres = destOuverts ? dest : dest.slice(0, MAX);
-  montres.forEach((i) => {
-    const p = el('span', 'dest-pastille'); p.title = i.nom + (i.email ? ' · ' + i.email : '');
-    p.appendChild(el('span', '', prenomDe(i)));
-    const x = el('button', 'dest-retirer', '✕'); x.type = 'button'; x.setAttribute('aria-label', 'Retirer ' + i.nom + ' de cet envoi');
-    x.addEventListener('click', () => { bSel.delete(i.id); confirmeGroupeB = false; $('btn-b-envoyer').textContent = 'Envoyer'; dessinerBenevoles(); dessinerDestB(); if (!bSel.size) $('panneau-mail-b').hidden = true; });
-    p.appendChild(x); z.appendChild(p);
-  });
-  if (dest.length > montres.length) { const plus = el('button', 'dest-plus', '+' + (dest.length - montres.length)); plus.type = 'button'; plus.setAttribute('aria-label', 'Voir les ' + dest.length + ' personnes'); plus.addEventListener('click', () => { destOuverts = true; dessinerDestB(); }); z.appendChild(plus); }
-  z.appendChild(el('span', 'dest-total', dest.length + ' personne' + (dest.length > 1 ? 's' : '')));
-}
-$('btn-b-mail').addEventListener('click', () => {
-  destOuverts = false; dessinerDestB();
-  const m = $('mail-b-mode'); m.className = 'mail-groupe-mode ' + (modeListeB === 'REEL' ? 'reel' : 'test');
-  m.textContent = modeListeB === 'REEL' ? 'Mode REEL : chaque personne reçoit vraiment cet email.' : "Mode TEST : les emails partent à l'adresse de test, pas aux bénévoles.";
-  $('mail-b-resultat').className = 'message'; $('mail-b-resultat').textContent = ''; $('mail-b-bilan').textContent = ''; $('btn-b-envoyer').textContent = 'Envoyer';
-  $('panneau-mail-b').hidden = false; $('mail-b-objet').focus();
-});
-$('btn-b-annuler').addEventListener('click', () => { $('panneau-mail-b').hidden = true; confirmeGroupeB = false; });
-$('panneau-mail-b').addEventListener('keydown', (e) => { if (e.key === 'Escape') { $('panneau-mail-b').hidden = true; confirmeGroupeB = false; $('btn-b-mail').focus(); } });
-let confirmeGroupeB = false;
-['mail-b-objet', 'mail-b-corps'].forEach((id) => $(id).addEventListener('input', () => { confirmeGroupeB = false; $('btn-b-envoyer').textContent = 'Envoyer'; }));
-$('btn-b-envoyer').addEventListener('click', async () => {
-  const dest = (benevoles || []).filter((i) => bSel.has(i.id)), objet = $('mail-b-objet').value.trim(), corps = $('mail-b-corps').value.trim(), res = $('mail-b-resultat');
-  res.className = 'message';
-  if (!dest.length) { res.className = 'message ko'; res.textContent = 'Aucune personne sélectionnée.'; return; }
-  if (!objet || !corps) { res.className = 'message ko'; res.textContent = "Écris l'objet et le texte avant d'envoyer."; return; }
-  if (!confirmeGroupeB) { confirmeGroupeB = true; $('btn-b-envoyer').textContent = 'Envoyer à ' + dest.length + ' personne' + (dest.length > 1 ? 's' : '') + ' ?'; return; }
-  confirmeGroupeB = false; $('btn-b-envoyer').disabled = true;
-  let ok = 0; const rates = [];
-  for (let k = 0; k < dest.length; k++) {
-    res.textContent = 'Envoi ' + (k + 1) + ' sur ' + dest.length + '...';
-    try {
-      const r = await appel({ op: 'send_libre', token: jeton, id: dest[k].id, objet: objet, corps: corps, groupe: dest.length });
-      if (sessionExpiree(r)) { $('btn-b-envoyer').disabled = false; return; }
-      if (r.ok) { ok++; bSel.delete(dest[k].id); } else rates.push(dest[k].nom + ' (' + (r.error || 'échec') + ')');
-    } catch (err) { rates.push(dest[k].nom + ' (réseau)'); }
-  }
-  $('btn-b-envoyer').disabled = false; $('btn-b-envoyer').textContent = 'Envoyer';
-  // bilan : « 7 envoyés, 0 erreur » ; sans erreur le panneau se ferme et le bilan reste au-dessus de la liste
-  const bilan = ok + ' envoyé' + (ok > 1 ? 's' : '') + ', ' + rates.length + ' erreur' + (rates.length > 1 ? 's' : '') + (modeListeB === 'REEL' ? '' : ' (mode TEST)') + '.';
-  if (!rates.length) {
-    $('mail-b-objet').value = ''; $('mail-b-corps').value = ''; res.textContent = ''; $('panneau-mail-b').hidden = true;
-    $('mail-b-bilan').className = 'message ok'; $('mail-b-bilan').textContent = '✓ ' + bilan + " Ils sont dans l'historique de chaque fiche.";
-  } else { res.className = 'message ko'; res.textContent = bilan + ' Non envoyé : ' + rates.join(' ; ') + '.'; dessinerDestB(); }
-  majBoutonsGroupeB(); dessinerBenevoles();
 });
 
 /* ---------- Filtres compacts : un bouton « Filtres · 2 », un panneau, et les filtres actifs en pastilles ✕ ---------- */
@@ -7239,6 +7415,8 @@ function dessinerDetail(d, listes, mode) {
     });
     grands.appendChild(bpdf);
   }
+  // m2.15 (v3.90) : la fiche technique envoyée par l'artiste, bien visible en haut de la fiche
+  if (d.fiche_technique && /^https:\/\//.test(d.fiche_technique)) grands.appendChild(grosBouton('teal', 'doc', 'Fiche technique (PDF envoyé)', d.fiche_technique, null));
   let activerOnglet = null;
   grands.appendChild(grosBouton('rose', 'image', genre === 'benevole' ? 'Portrait' : 'Photos', null, () => { if (activerOnglet) activerOnglet('presentation'); const c = $('carte-photos'); if (c && typeof c.scrollIntoView === 'function') c.scrollIntoView({ behavior: 'smooth', block: 'start' }); }));
   // m2.5 : deux dossiers. Administratif (privé) et Médias (photos et Fiche média, partagé en lecture seule avec la personne des réseaux sociaux)

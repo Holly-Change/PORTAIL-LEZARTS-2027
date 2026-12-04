@@ -408,7 +408,7 @@ function eqPermission_(sess, op, data) {
   const interdit = function (msg) { return { ok: false, interdit: true, error: msg || "Ton compte n'a pas accès à cette partie." }; };
   if (op === 'fiche_pdf') return eqPeutPole_(sess, eqPoleDuDossier_(clean_(data.dossier))) ? null : interdit("Cette fiche n'est pas dans ton pôle.");   // v3.78 : la fiche PDF suit la règle du pôle comme le reste
   if (['list', 'list_participants', 'list_inscriptions', 'list_benevoles', 'stats', 'reglages_lire', 'mon_code_changer', 'admin_login', 'editions_lire', 'quota_lire', 'emails_manques'].indexOf(op) >= 0) return null;
-  if (['stats_detail', 'reglages_ecrire', 'invitation_lire', 'invitation_regler', 'donnees_ecrire', 'valeurs_validees_apercu', 'valeurs_validees_appliquer'].indexOf(op) >= 0) return interdit('Cette partie est réservée aux organisatrices principales.');
+  if (['stats_detail', 'reglages_ecrire', 'invitation_lire', 'invitation_regler', 'relances_apercu', 'donnees_ecrire', 'valeurs_validees_apercu', 'valeurs_validees_appliquer'].indexOf(op) >= 0) return interdit('Cette partie est réservée aux organisatrices principales.');
   if (op === 'pole_ecrire') return eqPeutPole_(sess, clean_(data.nom)) && CATEGORIES.indexOf(clean_(data.nom)) >= 0 ? null : interdit('Tu ne peux modifier que les réglages de ton pôle.');
   if (op === 'email_exemple' || op === 'email_test_moi' || op === 'pole_verifier') return eqPeutPole_(sess, clean_(data.pole)) && CATEGORIES.indexOf(clean_(data.pole)) >= 0 ? null : interdit('Tu ne peux voir que les pôles qui sont les tiens.');   // m2.8
   if (op === 'questions_lire' || op === 'questions_ecrire') return eqPeutPole_(sess, clean_(data.pole)) && CATEGORIES.indexOf(clean_(data.pole)) >= 0 ? null : interdit('Tu ne peux modifier que les questions de ton pôle.');
@@ -539,6 +539,11 @@ function equipe_(data) {
   if (op === 'photo') return eqPhoto_(clean_(data.id), clean_(data.fid), false, clean_(data.type), clean_(data.tab));
   if (op === 'photo_hd') return eqPhoto_(clean_(data.id), clean_(data.fid), true, clean_(data.type), clean_(data.tab));
   if (op === 'send_email') return eqVerrouilleSouple_(function (verrou) { return eqEnvoyer_(clean_(data.id), data.edit, clean_(data.envoi_id), verrou); });
+ if (op === 'relances_apercu') {   // m2.15 : « Voir qui recevra la prochaine relance » (organisatrice principale)
+   const d = relanceDossierCibles_(), b = rappelBenevolesCibles_();
+   return { ok: true, dossier: { active: d.active, limite: d.limite, jours: d.jours, jour_envoi: d.jour_envoi, erreur: d.erreur, mode: d.mode, personnes: d.personnes.slice(0, 200) },
+     benevoles: { active: b.active, jour: b.jour, erreur: b.erreur, mode: b.mode, personnes: b.personnes.map(function (p) { return { id: p.id, prenom: p.prenom, nom: p.nom, nb: p.creneaux.length }; }) } };
+ }
  if (op === 'send_libre') return eqVerrouille_(function () { return eqEnvoyerLibre_(clean_(data.id), data.objet, data.corps, Number(data.groupe) || 0); });
   if (op === 'reglages_lire') return eqReglagesPour_(sess);
   if (op === 'reglages_ecrire') return eqVerrouille_(function () { const r = eqAvecRelance_(eqReglagesEcrire_(data.valeurs)); if (r && r.ok) r.ouvertures_raisons = eqRaisonsGlobales_(); return r; });
@@ -702,7 +707,8 @@ function habillage_(r) {
     image: perso ? eqImageSure_(r.image_accueil) : '',
     nom_festival: String(FESTIVAL),
     nom_edition: nomEdition,
-    nom_app: (perso && String(r.nom_app || '').trim()) || nomEdition
+    nom_app: (perso && String(r.nom_app || '').trim()) || nomEdition,
+    ligne_festival: String(r.ligne_festival || '').trim()   // m2.15 : dates, lieu… sous le logo du formulaire
   };
 }
 
@@ -1085,6 +1091,14 @@ function eqEnvoyer_(id, edit, envoiId, verrou) {
 
 
 // Email libre : l'objet et le texte sont écrits à la main, la personne est celle de la fiche (jamais une adresse tapée).
+// m2.15 : les champs d'un email libre. Le lien du dossier final n'existe pas pour les bénévoles.
+function eqChampsLibres_(ligne) {
+  const prenom = String(ligne['Prénom'] || String(ligne['Projet'] || '').split(' ')[0] || '').trim();
+  if (String(ligne['Pôle']) === POLE_BENEVOLE) return { prenom: prenom, lien_dossier: '', erreur: "{lien_dossier} : les bénévoles n'ont pas de dossier final." };
+  const base = String(lireReglages_().lien_formulaire_final || '').trim();
+  if (!base || !ligne['id']) return { prenom: prenom, lien_dossier: '', erreur: "{lien_dossier} : le lien du dossier final n'est pas réglé (Mise en route, « Les emails »)." };
+  return { prenom: prenom, lien_dossier: lienFinalPour_(ligne['id'], base), erreur: '' };
+}
 function eqEnvoyerLibre_(id, objet, corps, groupe) {
  if (!eqIdValide_(id)) return { ok: false, error: 'Référence inconnue.' };
  const ligne = trouverSuivi_(id);
@@ -1094,7 +1108,11 @@ function eqEnvoyerLibre_(id, objet, corps, groupe) {
  if (!sujet || !texte) return { ok: false, error: "L'objet et le texte de l'email ne peuvent pas être vides." };
  if (sujet.length > 200) return { ok: false, error: "L'objet est trop long (200 caractères au maximum)." };
  if (texte.length > 20000) return { ok: false, error: 'Le texte est trop long (20 000 caractères au maximum).' };
- const r = envoyerLibre_(ligne, sujet, texte, null, groupe > 1 ? Math.min(groupe, 500) : 0);
+ // m2.15 (v3.92) : {prenom} et {lien_dossier} remplacés pour chaque personne (email groupé ou email libre)
+ const champs = eqChampsLibres_(ligne);
+ if (champs.erreur && /\{lien_dossier\}/.test(sujet + texte)) return { ok: false, error: champs.erreur };
+ const remplir = function (t) { return t.replace(/\{prenom\}/g, champs.prenom).replace(/\{lien_dossier\}/g, champs.lien_dossier); };
+ const r = envoyerLibre_(ligne, remplir(sujet), remplir(texte), null, groupe > 1 ? Math.min(groupe, 500) : 0);
  return { ok: r.statut === 'Envoyé', statut: r.statut, detail: r.detail, error: r.statut === 'Envoyé' ? '' : (r.detail || 'Envoi impossible.'), emails: eqHistorique_(id) };
 }
 
@@ -1210,7 +1228,7 @@ function eqDetailParticipant_(id, tab) {
     genre: 'participant', id: id, tab: tab, pole: pole, projet: String(o.name || ''),
     sous_titre: String(o.subtitle || o.title_pro || o.artist_type || ''),
     prenom: String(o.first_name || ''), nom: String(o.last_name || ''), email: String(o.email || ''), telephone: telFr_(o.phone),
-    date: eqDate_(o.timestamp), dossier: String(o.drive_folder || ''), medias: String(o.media_folder || ''), fiche: String(o.document_url || ''), fiche_pdf: lienPdfFiche_(o.document_url, o.drive_folder),
+    date: eqDate_(o.timestamp), dossier: String(o.drive_folder || ''), medias: String(o.media_folder || ''), fiche: String(o.document_url || ''), fiche_pdf: lienPdfFiche_(o.document_url, o.drive_folder), fiche_technique: String(o.technical_sheet || ''),   // m2.15
     contrat: String(o.contract_file || ''), preuve: String(o.payment_proof || ''), assurance: String(o.insurance_file || ''), assurance_requise: pole !== 'Artiste', hygiene: String(o.hygiene_file || ''), hygiene_note: String(o.hygiene_note || ''), assurance_note: String(o.insurance_note || ''), hygiene_requise: pole === 'Restauration', accueil: String(o.accueil || ''), accueil_requis: pole === 'Artiste' || pole === 'Atelier', iban_possible: IBAN_POLES.indexOf(pole) >= 0, iban_renseigne: IBAN_POLES.indexOf(pole) >= 0 && !!lireIban_(id), payant: String(lirePole_(pole).payant || '').trim().toUpperCase() === 'OUI',
     accueil: String(o.accueil || ''), accueil_data: eqJsonSur_(o.accueil_data), accueil_possible: poleAccueil_(pole),
     groupes: eqGroupes_(tab, o), suivi_id: suiviId, statuts: eqStatuts_(s),
@@ -1554,16 +1572,18 @@ function eqStatsDetail_(frais) {
 // Chaque changement est écrit dans l'onglet « Journal réglages » (jamais la valeur d'un mot de passe).
 // =====================================================================
 const EQ_ADMIN_SESSION_SECONDES = 1800;   // 30 minutes
-const EQ_TEXTES_ORDRE = ['recue', 'acceptee', 'attente', 'refusee', 'final_recu', 'confirmee', 'benevole_recue', 'benevole_acceptee', 'benevole_attente', 'benevole_refusee', 'benevole_planning'];
+const EQ_TEXTES_ORDRE = ['recue', 'acceptee', 'attente', 'refusee', 'final_recu', 'confirmee', 'benevole_recue', 'benevole_acceptee', 'benevole_attente', 'benevole_refusee', 'benevole_planning', 'relance_dossier', 'benevole_rappel'];
 const EQ_LIBELLES_TEXTES = {
   recue: 'Candidature reçue (automatique)', acceptee: 'Candidature acceptée', attente: "Liste d'attente", refusee: 'Candidature refusée',
   final_recu: 'Dossier final bien reçu', confirmee: 'Participation confirmée',
-  benevole_recue: 'Bénévole : bien reçu (automatique)', benevole_acceptee: 'Bénévole : accepté', benevole_attente: "Bénévole : liste d'attente", benevole_refusee: 'Bénévole : refusé', benevole_planning: 'Bénévole : son planning (avec le fichier agenda)'
+  benevole_recue: 'Bénévole : bien reçu (automatique)', benevole_acceptee: 'Bénévole : accepté', benevole_attente: "Bénévole : liste d'attente", benevole_refusee: 'Bénévole : refusé', benevole_planning: 'Bénévole : son planning (avec le fichier agenda)',
+  relance_dossier: 'Rappel automatique : dossier final pas encore reçu', benevole_rappel: 'Bénévole : rappel la veille du créneau (automatique)'
 };
 const EQ_REGLAGES_EQUIPE = {
   candidatures_ouvertes: 'oui_non', formulaire_final_ouvert: 'oui_non', benevoles_ouverts: 'oui_non',
   message_ferme_candidatures: 'message', message_ferme_formulaire_final: 'message', message_ferme_benevoles: 'message',
   date_reponses: 'court', date_limite_dossier: 'court', invite_jours_avant: 'court',
+  relance_dossier_active: 'oui_non', relance_dossier_jours: 'court', rappel_benevoles_actif: 'oui_non', ligne_festival: 'ligne',   // m2.15
   lien_faq: 'lien', lien_infos_pratiques: 'lien', lien_whatsapp: 'lien', lien_whatsapp_benevoles: 'lien', lien_formulaire_final: 'lien', jours_chantier: 'dates_liste',
   contrat_obligatoire: 'oui_non', code_partage_actif: 'oui_non', email_benevoles: 'email', recap_actif: 'oui_non', infos_benevoles: 'long', premier_jour: 'date_vide', dernier_jour: 'date_vide', presence_debut: 'date_vide', presence_fin: 'date_vide', demarrage_fait: 'ids', postes_benevoles: 'long', types_artistes: 'long', musiciens_volants: 'long',
   liste_doree: 'listenoms', liste_noire: 'listenoms', emails_de_test: 'listemails', iban_obligatoire: 'oui_non', lien_dossier_images: 'lien',
@@ -1603,6 +1623,7 @@ function eqValiderValeur_(type, brut) {
   if (type === 'mode') { v = v.toUpperCase(); return v === 'TEST' || v === 'REEL' ? { ok: true, valeur: v } : non('Choisis TEST ou REEL.'); }
   if (type === 'message') return v.length <= 400 ? { ok: true, valeur: v } : non('Le message est trop long (400 caractères au maximum).');
   if (type === 'description') return v.length <= 120 && v.indexOf('\n') < 0 ? { ok: true, valeur: v } : non('La ligne courte est trop longue (120 caractères au maximum, sur une seule ligne).');
+  if (type === 'ligne') return v.length <= 140 && v.indexOf('\n') < 0 ? { ok: true, valeur: v } : non('Cette ligne est trop longue (140 caractères au maximum, sur une seule ligne).');   // m2.15
   if (type === 'court') return v.length <= 80 && v.indexOf('\n') < 0 ? { ok: true, valeur: v } : non('Ce champ est trop long (80 caractères au maximum, sur une seule ligne).');
   if (type === 'long') return v.length <= 6000 ? { ok: true, valeur: v } : non('Le texte est trop long (6 000 caractères au maximum).');
   if (type === 'lien' && /script\.google\.com\/macros/i.test(v)) return non("C'est l'adresse du script, pas celle d'une page : elle n'ouvre rien. Mets l'adresse de la page (formulaire, paiement...).");
@@ -1735,7 +1756,8 @@ function eqReglagesLire_() {
     contrat: { obligatoire: non('contrat_obligatoire') },
     dossier_final: { code_partage: non('code_partage_actif') },
     emails: { email_benevoles: String(r.email_benevoles || ''), recap_actif: non('recap_actif') },
-    festival: { edition: String(r.edition || FESTIVAL), premier_jour: dateIso_(r.premier_jour), dernier_jour: dateIso_(r.dernier_jour), presence_debut: dateIso_(r.presence_debut), presence_fin: dateIso_(r.presence_fin), jours_chantier: String(r.jours_chantier || ''), demarrage_fait: String(r.demarrage_fait || ''),
+    relances: { dossier: String(r.relance_dossier_active || 'NON').trim().toUpperCase() === 'OUI', jours: String(r.relance_dossier_jours || '7'), benevoles: String(r.rappel_benevoles_actif || 'NON').trim().toUpperCase() === 'OUI' },   // m2.15
+    festival: { ligne_festival: String(r.ligne_festival || ''), edition: String(r.edition || FESTIVAL), premier_jour: dateIso_(r.premier_jour), dernier_jour: dateIso_(r.dernier_jour), presence_debut: dateIso_(r.presence_debut), presence_fin: dateIso_(r.presence_fin), jours_chantier: String(r.jours_chantier || ''), demarrage_fait: String(r.demarrage_fait || ''),
       mode: String(r.mode_envoi || 'TEST').trim().toUpperCase() === 'REEL' ? 'REEL' : 'TEST', logo: String(r.logo_portail || ''), couleur: String(r.couleur_principale || '') },
     infos_benevoles: String(r.infos_benevoles || ''), postes_benevoles: String(r.postes_benevoles || ''), types_artistes: String(r.types_artistes || ''), musiciens_volants: String(r.musiciens_volants || ''),
     poles: poles,

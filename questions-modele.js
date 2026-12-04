@@ -17,15 +17,6 @@ window.QUESTIONS_MODELE = {
    "r": 1
   },
   {
-   "k": "volants",
-   "l": "Musiciens volants",
-   "t": "cases",
-   "n": "Coche les musiciens volants avec qui tu souhaites être accompagné·e. Laisse vide si tu n’en souhaites pas.",
-   "o": [],
-   "liste": "musiciens_volants",
-   "logique": 1
-  },
-  {
    "k": "tech_sheet",
    "l": "As-tu une fiche technique ?",
    "t": "chips",

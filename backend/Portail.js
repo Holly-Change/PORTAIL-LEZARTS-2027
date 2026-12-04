@@ -98,6 +98,10 @@ const REGLAGES_DEFAUT = [
   ['contact_eric', '', 'Contact sur place pour les artistes, montré seulement dans le dossier final.'],
   ['date_reponses', '', 'Exemple : 10 janvier.'],
   ['date_limite_dossier', '', 'Date indicative.'],
+  ['ligne_festival', '', 'm2.15 : une ligne sous le logo du formulaire public (ex. « 12 au 15 juillet 2027 · Ton village · Ton association »). Vide : rien.'],
+  ['relance_dossier_active', 'NON', "m2.15 : OUI = un rappel automatique aux personnes acceptées dont le dossier final n'est pas reçu, X jours avant la date limite. Éteint au départ."],
+  ['relance_dossier_jours', '7', 'm2.15 : combien de jours avant la date limite du dossier final part le rappel (7 par défaut).'],
+  ['rappel_benevoles_actif', 'NON', 'm2.15 : OUI = la veille de leur créneau, chaque bénévole reçoit un rappel (jour, heure, lieu, contact). Éteint au départ.'],
   ['texte_donnees', '', "Texte affiché en entier avant la case d'acceptation sur l'utilisation des données personnelles."],
   ['message_ferme_candidatures', '', 'Message montré au public quand les candidatures sont fermées. Vide : message habituel.'],
   ['message_ferme_formulaire_final', '', 'Message montré au public quand le dossier final est fermé. Vide : message habituel.'],
@@ -170,7 +174,7 @@ const TEXTES_DEFAUT = [
   ['refusee', '{edition} • Réponse à ta candidature',
     "Bonjour {prenom},\n\nMerci d'avoir proposé « {projet} » pour le pôle {pole} et d'avoir pris le temps de préparer ta candidature.\n\n**Nous ne retenons pas ta proposition pour cette édition.**\n\nMerci pour ton intérêt pour le festival 💛\n\nL'équipe {edition}\nUne question ? Contacte {contact_referent}."],
   ['final_recu', '{edition} • Ton dossier final est bien reçu ✅',
-    "Bonjour {prenom},\n\n**Nous avons bien reçu ton dossier final !** ✅\nMerci, c'est reçu pour « {projet} ».\n\n§payant L'équipe va vérifier ton dossier, ton contrat signé et ton paiement.\n§gratuit L'équipe va vérifier ton dossier et ton contrat signé.\nTu recevras ensuite un email de confirmation.\n\nCet email confirme la réception du formulaire, pas encore la validation définitive de ta participation.\n\n§facultatif ✏️ Ton invité : tu peux l'ajouter ou le changer avec ce même lien personnel : [Ajouter ou modifier mon invité]({lien_modif_invite})\n§facultatif Dernier jour pour le faire : {limite_invite}.\n\nÀ bientôt, 💛\n\nL'équipe {edition}\nUne question ? Contacte {contact_referent}."],
+    "Bonjour {prenom},\n\n**Nous avons bien reçu ton dossier final !** ✅\nMerci, c'est reçu pour « {projet} ».\n\n§payant L'équipe va vérifier ton dossier, ton contrat signé et ton paiement.\n§gratuit L'équipe va vérifier ton dossier et ton contrat signé.\nTu recevras ensuite un email de confirmation.\n\nCet email confirme la réception du formulaire, pas encore la validation définitive de ta participation.\n\n§facultatif ✏️ Ton invité : tu peux l'ajouter ou le changer avec ce même lien personnel : [Modifier mon arrivée ou mon invité]({lien_modif_invite})\n§facultatif Dernier jour pour le faire : {limite_invite}.\n\nÀ bientôt, 💛\n\nL'équipe {edition}\nUne question ? Contacte {contact_referent}."],
   ['confirmee', '{edition} • Ta participation est confirmée ! 🌈',
     "Bonjour {prenom},\n\n**Ta participation est confirmée !** 🌈\nTout est validé pour « {projet} » dans le pôle {pole}.\n\n**📍 TOUTES LES INFOS PRATIQUES**\nAdresse et accès, arrivée et installation, véhicules et stationnement, matériel, électricité, camping, démontage et contacts :\n[Voir les infos pratiques]({lien_infos_pratiques})\n\n§facultatif Groupe WhatsApp (facultatif) : [Rejoindre le groupe]({lien_whatsapp})\n\nAu plaisir de te retrouver au festival, 💛\n\nL'équipe {edition}\nUne question ? Contacte {contact_referent}."],
   ['benevole_planning', '{edition} • Ton planning de bénévole 📅',
@@ -185,6 +189,11 @@ const TEXTES_DEFAUT = [
     "Bonjour {prenom},\n\nMerci d'avoir proposé ton aide pour le festival.\n\n**Nous ne pouvons pas te proposer de place dans l'équipe pour cette édition.**\n\nMerci pour ton élan et ta générosité 💛\n\nL'équipe du {edition} 🌈"],
   ['invitation_nouvelle_edition', '{edition} • Tu es invité·e à candidater à nouveau 💛',
     "Bonjour {prenom},\n\n**Tu es invité·e à candidater à nouveau !** 💛\nMerci d'avoir fait partie d'une édition précédente. Nous préparons {edition} et nous serions heureux de te retrouver.\n\n**Comment faire ?**\n1. Ouvre ta candidature : [Ouvrir ma candidature]({lien_invitation})\n2. Tes informations sont déjà remplies : vérifie-les.\n3. Complète le reste, puis envoie.\n\nTu reçois ce message parce que tu as accepté d'être recontacté·e pour les prochaines éditions. Pour ne plus en recevoir, réponds simplement à cet email avec le mot STOP.\n\nL'équipe du {edition} 🌈"],
+  // m2.15 : les relances automatiques (éteintes au départ, réglées dans la Mise en route, tâche « Les emails »)
+  ['relance_dossier', '{edition} • Ton dossier final nous manque encore 📎',
+    "Bonjour {prenom},\n\nPetit rappel : **ton dossier final pour « {projet} » n'est pas encore arrivé.** 📎\nLa date limite est le **{date_limite}**.\n\nTu peux le remplir avec ton lien personnel :\n[Remplir mon dossier final]({lien_final})\n\nTu l'as envoyé il y a peu ? Alors c'est tout bon, ce message s'est croisé avec le tien.\n\nÀ très vite,\nL'équipe de {edition}"],
+  ['benevole_rappel', '{edition} • Rappel : ton créneau de demain 📅',
+    "Bonjour {prenom},\n\n**Petit rappel pour demain** 📅\n\n{planning}\n\nRendez-vous 15 minutes avant le début.\nUn empêchement ? Écris vite à {contact_benevoles}.\n\nMerci, à demain !\nL'équipe de {edition}"],
   ['benevole_contrat_relance', '{edition} • Il manque ton contrat signé ✍️',
     "Bonjour {prenom},\n\nMerci encore de rejoindre l'équipe des bénévoles 💛\nIl nous manque ton contrat de bénévolat signé.\n\n[Envoyer mon contrat signé]({lien_contrat_benevole})\n\nC'est simple : une photo ou un PDF suffit.\n\nL'équipe du {edition} 🌈"],
 ];
@@ -222,6 +231,7 @@ function installerPortail() {
   });
   const colonneEnvoyer = SUIVI_HEADERS.indexOf(COL_ENVOYER) + 1;
   suivi.getRange(2, colonneEnvoyer, 998, 1).setDataValidation(SpreadsheetApp.newDataValidation().requireCheckbox().build());
+  try { installerRelances_(); } catch (errRel) { Logger.log('Déclencheur des relances non créé : ' + errRel); }   // m2.15
   if (!ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'surSuiviModifie'; })) {
     ScriptApp.newTrigger('surSuiviModifie').forSpreadsheet(classeur).onEdit().create();
   }
@@ -1379,7 +1389,7 @@ function construireEmail_(cle, ligne) {
   const payant = String(pole.payant || '').toUpperCase() === 'OUI';
   const duo = String(ligne['Formule'] || '').trim() === 'Duo';
   // Email d'acceptation : lien personnel du dossier final (le code partagé n'est ajouté que s'il est encore accepté).
-  const lienPerso = (cle === 'acceptee' && !estBenevole && ligne['id']) ? lienFinalPour_(ligne['id'], reglages.lien_formulaire_final) : '';
+  const lienPerso = ((cle === 'acceptee' || cle === 'relance_dossier') && !estBenevole && ligne['id']) ? lienFinalPour_(ligne['id'], reglages.lien_formulaire_final) : '';
   const codeAcces = (lienPerso && String(reglages.code_partage_actif || 'OUI').trim().toUpperCase() === 'NON') ? '' : ACCESS_CODE;
   const vars = {
     prenom: ligne['Prénom'], projet: ligne['Projet'], pole: nomAffiche_(ligne['Pôle']), email: ligne['Email'],
@@ -2982,6 +2992,7 @@ function ajouterContratAuxTextes_(feuille) {
     ["Ton lien personnel pour remplir le formulaire : {lien_final}", "Ton lien personnel pour remplir le formulaire : [Ouvrir mon dossier]({lien_final})"],
     ["\n{lien_infos_pratiques}", "\n[Voir les infos pratiques]({lien_infos_pratiques})"],
     ["Groupe WhatsApp (facultatif) : {lien_whatsapp}", "Groupe WhatsApp (facultatif) : [Rejoindre le groupe]({lien_whatsapp})"],
+    ["[Ajouter ou modifier mon invité]({lien_modif_invite})", "[Modifier mon arrivée ou mon invité]({lien_modif_invite})"],   // m2.15 (v3.88) : le lien change aussi l'arrivée
     ["\n**Ta candidature est retenue !** 🎉\nNous sommes heureux d'accepter ta proposition « {projet} » dans le pôle {pole}.", "\n§candidate **Ta candidature est retenue !** 🎉\n§candidate Nous sommes heureux d'accepter ta proposition « {projet} » dans le pôle {pole}.\n§invitee **Ta place est confirmée !** 🎉\n§invitee Nous sommes heureux de t'accueillir au festival, dans le pôle {pole}."]
   ];
   let modifies = 0;
@@ -3122,7 +3133,7 @@ function viderEnvoisAbandonnes() {
 // Chaque modification est gardée dans l'onglet « Modifications dossier » et la référente du pôle reçoit un email.
 // =====================================================================
 const ONGLET_MODIFS = 'Modifications dossier';
-const RECU_CLES = ['post_title', 'artist_type', 'title_pro', 'subtitle', 'post_content', 'bio', 'member_1_name', 'member_1_bio', 'member_2_name', 'member_2_bio', 'member_3_name', 'member_3_bio', 'member_4_name', 'member_4_bio', 'member_5_name', 'member_5_bio', 'member_6_name', 'member_6_bio', 'member_7_name', 'member_7_bio', 'member_8_name', 'member_8_bio', 'instagram', 'facebook', 'website', 'other_link', 'video_url', 'duration', 'people_on_stage', 'sound_connections', 'workshop_duration', 'workshop_capacity', 'workshop_audio', 'workshop_electricity', 'workshop_kw', 'stand_width_m', 'stand_depth_m', 'stand_electricity', 'stand_kw', 'other_needs', 'insurance_note', 'hygiene_note'];
+const RECU_CLES = ['post_title', 'artist_type', 'title_pro', 'subtitle', 'post_content', 'bio', 'member_1_name', 'member_1_bio', 'member_2_name', 'member_2_bio', 'member_3_name', 'member_3_bio', 'member_4_name', 'member_4_bio', 'member_5_name', 'member_5_bio', 'member_6_name', 'member_6_bio', 'member_7_name', 'member_7_bio', 'member_8_name', 'member_8_bio', 'instagram', 'facebook', 'website', 'other_link', 'video_url', 'duration', 'people_on_stage', 'sound_connections', 'musiciens_volants', 'workshop_duration', 'workshop_capacity', 'workshop_audio', 'workshop_electricity', 'workshop_kw', 'stand_width_m', 'stand_depth_m', 'stand_electricity', 'stand_kw', 'other_needs', 'insurance_note', 'hygiene_note'];
 const RECU_FICHIERS = [['contract_file', 'Contrat signé'], ['payment_proof', 'Preuve de paiement'], ['insurance_file', 'Attestation d’assurance'], ['hygiene_file', 'Justificatif d’hygiène']];
 
 // m2.5 : INVITÉS, réglés par pôle et par festival.
@@ -3220,4 +3231,100 @@ function prevenirReferenteModif_(d, avant, apres) {
   if (!vers.length || MailApp.getRemainingDailyQuota() < 1) return;
   const corps = 'Bonjour,\n\n' + (d.projet || ((d.prenom || '') + ' ' + (d.nom || '')).trim() || 'Un participant') + ' (' + d.pole + ') a modifié son accueil et son invité.\n\nAvant :\n' + (avant || '(vide)') + '\n\nAprès :\n' + apres + '\n\nL\'historique est dans l\'onglet « ' + ONGLET_MODIFS + ' ».';
   envoyerMail_({ to: reel ? vers.join(',') : (reglages.email_test || Session.getEffectiveUser().getEmail()), subject: (reel ? '' : '[TEST pour ' + vers.join(', ') + '] ') + 'Invité modifié : ' + (d.projet || d.pole), body: corps, name: reglages.nom_expediteur || FESTIVAL });
+}
+
+
+// =====================================================================
+// m2.15 : RELANCES AUTOMATIQUES. Deux rappels, chacun ÉTEINT au départ et allumé dans la Mise en route (tâche « Les emails »).
+// Une fois par jour (déclencheur créé par installerPortail). Le mode TEST est respecté : tout part à l'adresse de test.
+// Chaque envoi est rangé dans le Journal et l'historique de la fiche ; une personne ne reçoit le même rappel qu'une fois.
+// =====================================================================
+const RELANCE_MOIS = ['janvier', 'fevrier', 'mars', 'avril', 'mai', 'juin', 'juillet', 'aout', 'septembre', 'octobre', 'novembre', 'decembre'];
+// La date limite du dossier final est un texte libre : « 31 janvier 2027 », « 31/01/2027 » ou « 2027-01-31 ». Rendu : yyyy-mm-dd, ou '' si illisible.
+function dateLimiteIso_(texte) {
+  const t = String(texte || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  let m = /(\d{4})-(\d{2})-(\d{2})/.exec(t);
+  if (m) return m[1] + '-' + m[2] + '-' + m[3];
+  m = /(\d{1,2})[\/.](\d{1,2})[\/.](\d{4})/.exec(t);
+  if (m) return m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2);
+  m = /(\d{1,2})(?:er)?\s+([a-z]+)\s+(\d{4})/.exec(t);
+  if (m) { const k = RELANCE_MOIS.indexOf(m[2]); if (k >= 0) return m[3] + '-' + ('0' + (k + 1)).slice(-2) + '-' + ('0' + m[1]).slice(-2); }
+  return '';
+}
+function aujourdhuiIso_(decalage) {
+  const d = new Date(Date.now() + (decalage || 0) * 86400000);
+  return Utilities.formatDate(d, 'Europe/Paris', 'yyyy-MM-dd');
+}
+function joursEntre_(a, b) { return Math.round((new Date(b + 'T12:00:00Z') - new Date(a + 'T12:00:00Z')) / 86400000); }
+function dejaRelance_(id, cle, repere, mode) {
+  return journalValeurs_().some(function (l) { return String(l[1]) === String(id) && l[4] === cle && l[5] === mode && l[6] === 'Envoyé' && String(l[7] || '').indexOf(repere) >= 0; });
+}
+// Qui recevra le prochain rappel « dossier final » (aussi utilisé par « Voir qui recevra la prochaine relance »).
+function relanceDossierCibles_() {
+  const r = lireReglages_(), limite = dateLimiteIso_(r.date_limite_dossier), jours = Math.max(1, Math.min(60, parseInt(r.relance_dossier_jours, 10) || 7));
+  const mode = String(r.mode_envoi || 'TEST').trim().toUpperCase() === 'REEL' ? 'REEL' : 'TEST';
+  const sortie = { active: String(r.relance_dossier_active || 'NON').trim().toUpperCase() === 'OUI', limite: limite, jours: jours, mode: mode, jour_envoi: '', personnes: [], erreur: '' };
+  if (!limite) { sortie.erreur = "La date limite du dossier final n'est pas lisible (Mise en route, « Les emails »). Écris-la comme « 31 janvier 2027 » ou « 31/01/2027 »."; return sortie; }
+  sortie.jour_envoi = Utilities.formatDate(new Date(new Date(limite + 'T12:00:00Z').getTime() - jours * 86400000), 'Europe/Paris', 'yyyy-MM-dd');
+  if (!String(r.lien_formulaire_final || '').trim()) { sortie.erreur = "Le lien du dossier final n'est pas réglé (Mise en route, « Les emails »)."; return sortie; }
+  const lignes = eqSuiviLignes_();
+  lignes.forEach(function (l) {
+    if (String(l['Pôle']) === POLE_BENEVOLE || l['Sélection'] !== 'Accepté' || String(l['Dossier final'] || '') === 'Reçu' || !String(l['Email'] || '').trim()) return;
+    if (dejaRelance_(l.id, 'relance_dossier', 'limite ' + limite, mode)) return;
+    sortie.personnes.push({ id: String(l.id), prenom: String(l['Prénom'] || ''), projet: String(l['Projet'] || ''), pole: String(l['Pôle'] || '') });
+  });
+  return sortie;
+}
+// Qui recevra le rappel de créneau demain.
+function rappelBenevolesCibles_(demain) {
+  const r = lireReglages_(), jour = demain || aujourdhuiIso_(1);
+  const mode = String(r.mode_envoi || 'TEST').trim().toUpperCase() === 'REEL' ? 'REEL' : 'TEST';
+  const sortie = { active: String(r.rappel_benevoles_actif || 'NON').trim().toUpperCase() === 'OUI', jour: jour, mode: mode, personnes: [], erreur: '' };
+  if (typeof optionActive_ === 'function' && !optionActive_('planning_benevoles')) { sortie.erreur = 'Le planning des bénévoles est coupé : pas de créneau à rappeler.'; return sortie; }
+  const creneaux = bplanCreneaux_().filter(function (c) { return c.jour === jour; }), par = {};
+  creneaux.forEach(function (c) { c.benevoles.forEach(function (id) { (par[id] = par[id] || []).push(c); }); });
+  bplanBenevoles_().forEach(function (b) {
+    if (!par[b.id] || dejaRelance_(b.id, 'benevole_rappel', 'créneau ' + jour, mode)) return;
+    sortie.personnes.push({ id: b.id, prenom: b.prenom, nom: b.nom, creneaux: par[b.id] });
+  });
+  return sortie;
+}
+// Le déclencheur quotidien.
+function relancesQuotidiennes() {
+  const bilan = { dossier: 0, benevoles: 0, erreurs: 0 };
+  try {
+    const d = relanceDossierCibles_(), aujourd = aujourdhuiIso_(0);
+    if (d.active && !d.erreur && aujourd >= d.jour_envoi && aujourd <= d.limite) {
+      d.personnes.forEach(function (p) {
+        if (MailApp.getRemainingDailyQuota() < 5) return;
+        const ligne = trouverSuivi_(p.id); if (!ligne) return;
+        const email = construireEmail_('relance_dossier', ligne);
+        if (email.erreur) { bilan.erreurs++; journal_(ligne, 'relance_dossier', 'Erreur', email.erreur + ' (limite ' + d.limite + ')'); return; }
+        try { envoyerMail_(email.options); bilan.dossier++; journal_(ligne, 'relance_dossier', 'Envoyé', 'Rappel automatique (limite ' + d.limite + ')', contenuJournal_(email.options.subject, email.options.body, 0)); }
+        catch (err) { bilan.erreurs++; journal_(ligne, 'relance_dossier', 'Erreur', String(err && err.message ? err.message : err) + ' (limite ' + d.limite + ')'); }
+      });
+    }
+  } catch (err) { Logger.log('Relance dossier : ' + err); }
+  try {
+    const b = rappelBenevolesCibles_();
+    if (b.active && !b.erreur && b.personnes.length) {
+      const r = lireReglages_();
+      const modele = lireTextes_()['benevole_rappel'] || (function () { const t = TEXTES_DEFAUT.filter(function (x) { return x[0] === 'benevole_rappel'; })[0]; return { objet: t[1], corps: t[2] }; })();
+      b.personnes.forEach(function (p) {
+        if (MailApp.getRemainingDailyQuota() < 5) return;
+        const ligne = trouverSuivi_(p.id); if (!ligne) return;
+        const vars = { prenom: p.prenom, edition: String(r.edition || FESTIVAL), planning: bplanTexte_(p.creneaux), contact_benevoles: String(r.email_benevoles || '') };
+        const objet = remplirTexte_(modele.objet, vars, false, false).texte, corps = remplirTexte_(modele.corps, vars, false, false).texte;
+        const res = envoyerLibre_(ligne, objet, corps, null, 0);
+        if (res.statut === 'Envoyé') { bilan.benevoles++; journal_(ligne, 'benevole_rappel', 'Envoyé', 'Rappel automatique (créneau ' + b.jour + ')'); }
+        else bilan.erreurs++;
+      });
+    }
+  } catch (err) { Logger.log('Rappel bénévoles : ' + err); }
+  Logger.log('Relances : ' + JSON.stringify(bilan));
+  return bilan;
+}
+function installerRelances_() {
+  if (!ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'relancesQuotidiennes'; }))
+    ScriptApp.newTrigger('relancesQuotidiennes').timeBased().everyDays(1).atHour(9).create();
 }

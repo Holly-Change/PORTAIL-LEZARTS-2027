@@ -89,7 +89,7 @@
     return {
       couleurs: { principale: hexSur(c.principale, DEFAUT.principale), secondaire: hexSur(c.secondaire, DEFAUT.secondaire), accent: hexSur(c.accent, DEFAUT.accent) },
       logo: String(h.logo || ''), image: String(h.image || ''),
-      nom_festival: String(h.nom_festival || ''), nom_edition: String(h.nom_edition || ''), nom_app: String(h.nom_app || '')
+      nom_festival: String(h.nom_festival || ''), nom_edition: String(h.nom_edition || ''), nom_app: String(h.nom_app || ''), ligne_festival: String(h.ligne_festival || '').slice(0, 140)
     };
   }
 
@@ -112,8 +112,10 @@
     document.querySelectorAll('[data-habillage]').forEach(function (el) {
       var k = el.getAttribute('data-habillage'), v = h[k];
       if (k === 'logo') { if (v) { el.src = v; el.hidden = false; } return; }
-      if (v) el.textContent = v;
+      if (v) { el.textContent = v; if (el.hidden && el.hasAttribute('data-habillage-cache')) el.hidden = false; }   // m2.15 : une ligne vide reste cachée
     });
+    // m2.15 : le titre de l'onglet porte le nom du festival
+    try { if (h.nom_edition && document.body && document.body.dataset.titrePage) document.title = document.body.dataset.titrePage + ' | ' + h.nom_edition; } catch (e) { /* sans importance */ }
     return h;
   }
 
