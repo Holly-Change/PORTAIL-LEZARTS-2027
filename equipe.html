@@ -1970,11 +1970,12 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
       <button type="button" data-vue="benevoles"><span class="ico-nav" data-ico="BENEVOLES.png" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.6-7 10-7 10z"/></svg></span>Bénévoles
       </button>
       <div class="sous-menu" id="sous-menu-benevoles" aria-label="Bénévoles par équipe"></div>
+      <!-- m2.20 : « Planning festival » et « Planning bénévoles » côte à côte -->
+      <button type="button" data-vue="planning" id="menu-planning" hidden><span class="ico-nav" data-ico="CALENDAR.png" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span>Planning festival
+      </button>
       <button type="button" data-vue="bplanning" id="menu-bplanning" hidden><span class="ico-nav" data-ico="CALENDAR.png" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span>Planning bénévoles
       </button>
       <button type="button" data-vue="inviter" id="menu-inviter" hidden><span class="ico-nav" data-ico="PARTICIPANTS.png" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M16.5 14.5c2.5.2 4.3 1.9 5 4.5"/></svg></span>Inviter à nouveau
-      </button>
-      <button type="button" data-vue="planning" id="menu-planning" hidden><span class="ico-nav" data-ico="CALENDAR.png" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span>Planning
       </button>
       <button type="button" data-vue="lieux" id="menu-lieux" hidden><span class="ico-nav" data-ico="HOME.png"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/></svg></span>Lieux et infos
       </button>
@@ -2138,8 +2139,8 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
 </div>
 
 <script>
-const VERSION_PAGE = 'm2.19';   // version de CETTE page : comparée à celle du serveur pour repérer une page restée en mémoire
-const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxrA8B-fuNFLxkKU83vylKfuApGe05800XXqlum_I7mIRzL9VUfgC4WC9v55FTlSj12qA/exec';
+const VERSION_PAGE = 'm2.20';   // version de CETTE page : comparée à celle du serveur pour repérer une page restée en mémoire
+const SCRIPT_URL = 'https://script.google.com/macros/s/A-REMPLIR-ADRESSE-DU-SCRIPT/exec';
 const STATUTS = ['À étudier', 'Accepté', "Liste d'attente", 'Refusé'];
 const STATUTS_BENEVOLES = STATUTS.concat(['Confirmé', 'Désistement']);   // un bénévole peut aussi être confirmé, ou se désister
 // Une icône aquarelle par pôle (dossier assets/ du dépôt GitHub, noms exacts des fichiers du Drive).
@@ -2322,11 +2323,12 @@ $('btn-deconnexion').addEventListener('click', async () => {
 });
 $('btn-actualiser').addEventListener('click', () => { participants = null; benevoles = null; statsDetail = null; reglagesDonnees = null; charger(); });
 
-// « Inviter à nouveau » : seulement pour les organisatrices principales, si l'option est active.
+// « Inviter à nouveau » : seulement pour les organisatrices principales, si l'option est active,
+// et (m2.20) seulement quand il existe une autre édition d'où inviter : rien à montrer la première année.
 function majMenuInviter() {
   const b = $('menu-inviter'); if (!b) return;
   const ref = compte && compte.role === 'referente';
-  b.hidden = !!ref || !!(config && config.options && config.options.inviter === false);
+  b.hidden = !!ref || !!(config && config.options && config.options.inviter === false) || editionsListe.length < 2;
 }
 let inviterDonnees = null, inviterSource = '';
 function dessinerInviter() {
@@ -2996,7 +2998,7 @@ function planEditeurDOM() {
 function dessinerPlanning() {
   const zone = $('vue-planning'); zone.textContent = '';
   const c = el('div', 'bloc plan-bloc'); c.id = 'plan-bloc'; zone.appendChild(c);
-  c.appendChild(el('h2', '', 'Planning'));
+  c.appendChild(el('h2', '', 'Planning festival'));
   if (!planDonnees) { c.appendChild(el('p', 'compte', 'Chargement…')); chargerPlanning().then(() => { if (vue === 'planning') dessinerPlanning(); }); return; }
   const al = planCompterAlertes();
   c.appendChild(barrePublication(planDonnees.publication, al.rouge, (r) => { planDonnees.publication = r.publication; dessinerPlanning(); }));
@@ -3096,6 +3098,7 @@ function nomStatutEdition(s) { return ({ brouillon: 'Brouillon', ouverte: 'Ouver
 function rechargerPage() { location.reload(); }
 function changerEdition(id) { editionCourante = id || ''; try { sessionStorage.setItem('equipe_edition', editionCourante); } catch (err) { /* stockage indisponible */ } rechargerPage(); }
 function dessinerEditions() {
+  try { majMenuInviter(); } catch (e) { /* menu facultatif */ }   // m2.20
   const boite = $('edition-choix'); if (!boite) return;
   const courante = editionsListe.filter((x) => x.id === (editionCourante || (editionsListe[0] || {}).id))[0] || editionsListe[0];
   boite.hidden = editionsListe.length < 2;   // une seule édition : rien de plus à l'écran qu'avant

@@ -203,6 +203,7 @@ const TEXTES_DEFAUT = [
 // 02. INSTALLATION (à exécuter une fois)
 // =====================================================================
 function installerPortail() {
+  try { ScriptApp.requireAllScopes(ScriptApp.AuthMode.FULL); } catch (e) { /* m2.20 : demande toutes les autorisations d'un coup (rien de décoché) */ }
   reinitialiserMemosExecution_();
   const classeur = classeur_();
   creerOnglet_(classeur, P_TABS.REGLAGES, ['Clé', 'Valeur', 'Explication'], REGLAGES_DEFAUT);
@@ -1695,6 +1696,14 @@ function envoyerMail_(o) {
 }
 // À lancer UNE fois dans l'éditeur Apps Script (menu Exécuter) pour donner à Google l'autorisation d'envoyer depuis une autre adresse.
 function autoriserEnvoiGmail() { return aliasesGmail_(); }
+// m2.20 : « Vous n'êtes pas autorisé à appeler DriveApp… ». Google laisse décocher des autorisations : si Drive (ou Gmail)
+// n'a pas été coché, le Portail ne peut pas créer les dossiers. À exécuter UNE fois dans Apps Script : Google redemande
+// toutes les autorisations ; tout cocher. Ne change aucun accès ni partage, ne lit rien.
+function autoriserTout() {
+  ScriptApp.requireAllScopes(ScriptApp.AuthMode.FULL);   // une autorisation décochée : Google la redemande ici
+  DriveApp.getRootFolder(); GmailApp.getAliases(); SpreadsheetApp.getActiveSpreadsheet(); ScriptApp.getProjectTriggers();
+  return 'Toutes les autorisations sont accordées.';
+}
 function envoyerLibre_(ligne, objet, corps, pieceJointe, groupe) {
   const reglages = lireReglages_();
   const reel = String(reglages.mode_envoi || 'TEST').trim().toUpperCase() === 'REEL';
