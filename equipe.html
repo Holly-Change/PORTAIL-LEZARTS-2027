@@ -1696,7 +1696,9 @@ h1, h2, h3, .titre-page h1 { font-family: var(--police-titres); font-weight: 600
 .menu nav .sous-menu button { color: #4A4E6E; }
 .menu-badge { margin-left: auto; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 99px; background: #EF8577; color: #FFFFFF; display: inline-grid; place-items: center; font-size: .75rem; font-weight: 700; }
 .marque .nom { color: var(--cd-encre); } .marque .edition { color: var(--cd-gris); }
+/* m2.19 : l'anneau dégradé seulement pour un logo à peu près carré ; un logo en largeur (ou en hauteur) s'affiche tel quel, sans rond ni fond */
 .marque img { max-height: 104px; padding: 4px; border-radius: 50%; background: linear-gradient(135deg, #8191EC, #F089AC, #F0AE55, #4FBFAE); }
+.marque img.logo-libre { max-height: 110px; max-width: 100%; padding: 0; border-radius: 0; background: none; }
 .carte-decompte { margin: 4px 4px 14px; padding: 12px 14px; border-radius: 12px 28px 12px 12px; color: #FFFFFF; background: linear-gradient(135deg, #8191EC, #A48CEB); box-shadow: 0 10px 22px rgba(129, 145, 236, .35); display: flex; flex-direction: column; gap: 2px; }
 .carte-decompte strong { font-size: 1.5rem; line-height: 1.1; } .decompte-petit { font-size: .82rem; opacity: .95; }
 .menu .bas .btn-doux { color: var(--cd-encre); background: rgba(255, 255, 255, .85); border-color: transparent; }
@@ -2136,8 +2138,8 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
 </div>
 
 <script>
-const VERSION_PAGE = 'm2.18';   // version de CETTE page : comparée à celle du serveur pour repérer une page restée en mémoire
-const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxrA8B-fuNFLxkKU83vylKfuApGe05800XXqlum_I7mIRzL9VUfgC4WC9v55FTlSj12qA/exec';
+const VERSION_PAGE = 'm2.19';   // version de CETTE page : comparée à celle du serveur pour repérer une page restée en mémoire
+const SCRIPT_URL = 'https://script.google.com/macros/s/A-REMPLIR-ADRESSE-DU-SCRIPT/exec';
 const STATUTS = ['À étudier', 'Accepté', "Liste d'attente", 'Refusé'];
 const STATUTS_BENEVOLES = STATUTS.concat(['Confirmé', 'Désistement']);   // un bénévole peut aussi être confirmé, ou se désister
 // Une icône aquarelle par pôle (dossier assets/ du dépôt GitHub, noms exacts des fichiers du Drive).
@@ -3183,6 +3185,8 @@ function imageSure(v) {
   return /^https:\/\/[^\s"'<>()]+$/i.test(v) || /^[\w.\-\/]+\.(png|jpe?g|webp|svg|gif)$/i.test(v) ? v : '';
 }
 
+// m2.19 : un logo est « carré » si sa largeur et sa hauteur sont proches (rapport entre 0,85 et 1,18) : lui seul reçoit l'anneau rond.
+function logoCarre(img) { const w = img.naturalWidth || 0, h = img.naturalHeight || 0; if (!w || !h) return true; const r = w / h; return r >= 0.85 && r <= 1.18; }
 function habiller() {
   try { if (config && config.habillage && window.Habillage) Habillage.recu(config.habillage, 'portail'); } catch (e) { /* habillage facultatif */ }
   try { if (config && config.noms_affiches) Object.assign(NOMS_AFFICHES, config.noms_affiches); } catch (e) { /* noms facultatifs */ }
@@ -3193,6 +3197,7 @@ function habiller() {
     const img = document.createElement('img');
     img.src = logo; img.alt = config.edition || 'Logo du festival';
     img.addEventListener('error', () => { marque.innerHTML = ''; marque.appendChild(texteMarque()); });
+    img.addEventListener('load', () => { img.classList.toggle('logo-libre', !logoCarre(img)); });   // m2.19
     marque.appendChild(img);
   } else {
     marque.appendChild(texteMarque());
