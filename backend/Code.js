@@ -117,7 +117,7 @@ function clesDeEdition_(props, prefixes) {
   });
 }
 
-const VERSION = 'm2.17';
+const VERSION = 'm2.18';
 
 const CATEGORIES = ['Artiste', 'Atelier', 'Bien-être', 'Artisan', "Services", 'Restauration', 'Autre'];
 
@@ -242,7 +242,7 @@ const COLUMNS = [
 
   { key: "technical_sheet", label: "Fiche technique PDF", group: "artisttech", width: 220 },
   { key: "musiciens_volants", label: "Musiciens volants", group: "artisttech", width: 260 },   // m2.15 : réponse du dossier final des artistes
-  { key: "hebergement_artiste", label: "Hébergement", group: "artisttech", width: 240 },   // m2.16 : réponse facultative du dossier final des artistes
+  { key: "hebergement_artiste", label: "Hébergement", group: "lodging", width: 240 },   // m2.16 : réponse facultative du dossier final des artistes ; m2.18 : sa propre rubrique (pas un besoin technique), même place dans le Sheet
 
   { key: "workshop_duration", label: "Durée de l’atelier", group: "workshoptech", width: 160 },
 
@@ -1383,6 +1383,8 @@ const GROUP_COLORS = {
 
   links: '#247A79',
 
+  lodging: '#5B4BA3',   // m2.18 : hébergement
+
   artisttech: '#A34D32',
 
   workshoptech: '#A34D32',
@@ -2386,7 +2388,8 @@ function createSummary_(folder, row, assets, book, tab) {
 
 
 
-    const techKeys = ['duration', 'people_on_stage', 'sound_connections', 'musiciens_volants', 'hebergement_artiste', 'workshop_duration', 'workshop_capacity',
+    if (row.hebergement_artiste) { docSection_(body, 'HÉBERGEMENT', '#5B4BA3'); docTiles_(body, [['Hébergement', row.hebergement_artiste]]); }   // m2.18 : sa propre section, avant les besoins techniques
+    const techKeys = ['duration', 'people_on_stage', 'sound_connections', 'musiciens_volants', 'workshop_duration', 'workshop_capacity',
 
       'workshop_audio', 'workshop_electricity', 'workshop_kw', 'stand_width_m', 'stand_depth_m', 'stand_electricity', 'stand_kw', 'other_needs'];
 

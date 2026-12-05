@@ -120,6 +120,7 @@ label.etiquette .astuce { font-weight: 400; color: rgba(28,27,58,.7); font-size:
 .volants-cases { display: flex; flex-direction: column; gap: 8px; padding: 4px; border-radius: 10px; }
 /* m2.16 : hébergement des artistes dans le dossier final (facultatif) */
 .bloc-hebergement { margin-top: 18px; }
+#tech-hebergement[hidden] { display: none !important; }
 /* m2.17 : consigne des photos (sans texte ni logo) */
 .consigne-photos { background: var(--fond-doux, #f6f1ff); border-radius: 12px; padding: 12px 14px; margin: 8px 0 16px; line-height: 1.5; }
 .case-volant { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 12px; border-radius: 10px; background: rgba(0,0,0,.035); cursor: pointer; }
@@ -1200,12 +1201,6 @@ html[data-etape] .zone-depot, html[data-etape] .ajout-photo { border-color: var(
             <div class="volants-cases" id="volants-cases" role="group" aria-labelledby="volants-titre"></div>
             <input id="volants_reponse" type="text" class="cache-total" tabindex="-1" aria-hidden="true">
           </div>
-          <!-- m2.16 : hébergement des artistes, facultatif. Les choix viennent du réglage « hebergement_artistes » ; vide : la question n'apparaît pas. -->
-          <div id="tech-hebergement" class="bloc-hebergement" hidden>
-            <p class="etiquette" id="hebergement-titre">Hébergement <span class="astuce">(facultatif)</span></p>
-            <div class="volants-cases" id="hebergement-cases" role="radiogroup" aria-labelledby="hebergement-titre"></div>
-            <input id="hebergement_reponse" type="text" class="cache-total" tabindex="-1" aria-hidden="true">
-          </div>
         </div>
         <div id="tech-atelier" style="display:none">
           <label class="etiquette" for="workshop_audio">As-tu besoin d’un micro ? <span class="astuce">(selon l’espace, à confirmer avec la régie)</span></label><select id="workshop_audio"><option value="">Choisir</option><option>Non</option><option>Oui, un micro</option></select>
@@ -1258,6 +1253,13 @@ html[data-etape] .zone-depot, html[data-etape] .ajout-photo { border-color: var(
         <label class="etiquette" for="iban">Ton IBAN <span class="astuce">(obligatoire)</span></label>
         <input type="text" id="iban" autocomplete="off" inputmode="text" maxlength="42" placeholder="FR76 1234 5678 9012 3456 7890 123">
         <p class="aide">Pour te régler plus facilement. Seules les personnes qui gèrent les paiements peuvent le voir.<span id="iban-sans"> Si tu n'as pas d'IBAN, laisse vide et préviens ta référente.</span></p>
+      </div>
+      <!-- m2.16 : hébergement des artistes, facultatif. Les choix viennent du réglage « hebergement_artistes » ; vide : la question n'apparaît pas.
+           m2.18 : ce n'est pas un besoin technique : sa propre rubrique « Hébergement », juste avant « Ton accueil au festival ». -->
+      <div id="tech-hebergement" class="champ bloc-hebergement" hidden>
+        <h3 id="hebergement-titre" style="font-family:var(--police-titres);font-size:20px;margin:22px 0 6px">Hébergement <span class="astuce">(facultatif)</span></h3>
+        <div class="volants-cases" id="hebergement-cases" role="radiogroup" aria-labelledby="hebergement-titre"></div>
+        <input id="hebergement_reponse" type="text" class="cache-total" tabindex="-1" aria-hidden="true">
       </div>
       <div id="boite-accueil" style="display:none">
         <h3 style="font-family:var(--police-titres);font-size:20px;margin:22px 0 6px">Ton accueil au festival</h3>
@@ -1361,9 +1363,9 @@ html[data-etape] .zone-depot, html[data-etape] .ajout-photo { border-color: var(
    ne jamais les renommer sans changer le script Apps Script aussi.
    ================================================================ */
 const CONFIG = {
-  version:   'm2.17',   // affiche en bas de page, doit correspondre au script
+  version:   'm2.18',   // affiche en bas de page, doit correspondre au script
   festival:  '',             // nom affiché : vient de l'habillage (réglages du client)
-  scriptUrl: 'https://script.google.com/macros/s/AKfycbxrA8B-fuNFLxkKU83vylKfuApGe05800XXqlum_I7mIRzL9VUfgC4WC9v55FTlSj12qA/exec',
+  scriptUrl: 'https://script.google.com/macros/s/A-REMPLIR-ADRESSE-DU-SCRIPT/exec',
   categories: ['Artiste', 'Atelier', 'Bien-être', 'Artisan', "Services", 'Restauration', 'Autre'],
   typesArtiste: ['Concert', 'Danse', 'Spectacle', 'Cercle de chants', 'DJ'],   // remplacés par le réglage « types_artistes »
   couleursConfettis: ['#A44FC4', '#6E5BD0', '#2BB8C4', '#F0663C', '#E0A93B'],
@@ -1704,7 +1706,7 @@ function afficherRecu(message) {
     (PH.portraits || []).forEach((id, i) => ajouter(id, noms[i] ? 'Portrait : ' + noms[i] : 'Portrait ' + (i + 1)));
     bloc.appendChild(grille); liste.appendChild(bloc);
   }
-  const GROUPES = [['Ta présentation', /^(post_title|artist_type|title_pro|subtitle|post_content|bio)$/], ['Les personnes', /^member_/], ['Tes liens', /^(instagram|facebook|website|other_link|video_url|photo_credit)$/], ['Technique', /^(duration|people_on_stage|sound_connections|workshop_|stand_|other_needs)/], ['Documents reçus', /^(contract_file|payment_proof|insurance_file|hygiene_file|insurance_note|hygiene_note)$/]];
+  const GROUPES = [['Hébergement', /^hebergement_artiste$/], ['Ta présentation', /^(post_title|artist_type|title_pro|subtitle|post_content|bio)$/], ['Les personnes', /^member_/], ['Tes liens', /^(instagram|facebook|website|other_link|video_url|photo_credit)$/], ['Technique', /^(duration|people_on_stage|sound_connections|workshop_|stand_|other_needs)/], ['Documents reçus', /^(contract_file|payment_proof|insurance_file|hygiene_file|insurance_note|hygiene_note)$/]];
   const items = (r.items || []).slice(), pris = {};
   GROUPES.forEach(g => {
     const rows = items.filter((it, i) => !pris[i] && g[1].test(it.key || '')).map((it, i) => { pris[items.indexOf(it)] = true; return [it.label, it.valeur]; });
