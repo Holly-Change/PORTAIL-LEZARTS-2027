@@ -117,7 +117,7 @@ function clesDeEdition_(props, prefixes) {
   });
 }
 
-const VERSION = 'm2.16';
+const VERSION = 'm2.17';
 
 const CATEGORIES = ['Artiste', 'Atelier', 'Bien-être', 'Artisan', "Services", 'Restauration', 'Autre'];
 
@@ -232,6 +232,7 @@ const COLUMNS = [
   { key: "other_link", label: "Autre lien", group: "links", width: 220 },
 
   { key: "video_url", label: "Vidéo", group: "links", width: 220 },
+  { key: "photo_credit", label: "Crédit photo", group: "links", width: 200 },   // m2.17 : facultatif, dossier final
 
   { key: "duration", label: "Durée de la prestation", group: "artisttech", width: 170 },
 
@@ -336,9 +337,29 @@ function docErrorMessage_(label) {
 
 // =====================================================================
 
+// m2.17 : installation automatique. À la première page ouverte après une nouvelle version, le script fait lui-même
+// ce que fait installerPortail (colonnes, réglages manquants, déclencheurs), une seule fois par version et par édition.
+// Seulement pour un Portail déjà installé une fois (onglet Réglages présent) : la toute première installation reste manuelle
+// (Google demande alors les autorisations). Une erreur ne bloque jamais la page : on réessaiera à la prochaine ouverture.
+function installationAutomatique_() {
+  try {
+    const props = PropertiesService.getScriptProperties(), cle = cleProp_('version_installee');
+    if (props.getProperty(cle) === VERSION) return;
+    if (!classeur_().getSheetByName(P_TABS.REGLAGES)) return;
+    const verrou = LockService.getScriptLock();
+    if (!verrou.tryLock(100)) return;   // une autre page s'en occupe déjà
+    try {
+      if (props.getProperty(cle) === VERSION) return;
+      installerPortail();
+      props.setProperty(cle, VERSION);
+    } finally { verrou.releaseLock(); }
+  } catch (err) { try { console.log('Installation automatique : ' + (err && err.message || err)); } catch (e2) { /* rien */ } }
+  finally { try { memoVider_(); reinitialiserMemosExecution_(); } catch (e3) { /* rien */ } }
+}
 function doGet(e) {
   EDITION_COURANTE = null; memoVider_();
   try { choisirEdition_((e && e.parameter && e.parameter.e) || '', 'ouverte'); } catch (err) { return json_({ ok: false, error: String(err.message || err) }); }
+  installationAutomatique_();   // m2.17 : après une mise à jour, fait une fois ce que fait installerPortail (plus besoin de cliquer sur Exécuter)
   if (e && e.parameter && e.parameter.action === 'programme') {
     if (portailEnPause_()) return json_({ ok: false, error: 'Ce Portail est en pause. Contacte l’organisation du festival.' });
     if (edition_().statut === 'brouillon') return json_({ ok: false, error: 'Cette édition n’est pas encore ouverte.' });
@@ -784,6 +805,7 @@ function doPost(e) {
       other_link: clean_(data.other_link),
 
       video_url: clean_(data.video_url),
+      photo_credit: clean_(data.photo_credit).slice(0, 150),
 
       seo_title: seoTitle,
 
@@ -1105,7 +1127,7 @@ function columnsFor_(tab) {
 
     ? [1, 2, 3, 4, 5, 6, 7, 8].flatMap(i => ['member_' + i + '_name', 'member_' + i + '_bio']) : [];
 
-  const profiles = ['instagram', 'facebook', 'website', 'other_link', 'video_url'];
+  const profiles = ['instagram', 'facebook', 'website', 'other_link', 'video_url', 'photo_credit'];
 
   const technical = tab === 'Artistes' ? ['duration', 'people_on_stage', 'sound_connections', 'technical_sheet', 'musiciens_volants', 'hebergement_artiste']   // m2.15 : la fiche technique et les musiciens volants des artistes ont enfin leur colonne
 
@@ -1657,6 +1679,7 @@ function createFicheMedia_(mediaFolder, row, assets) {
     const links = [['Instagram', 'instagram'], ['Facebook', 'facebook'], ['Site web', 'website'], ['Autre lien', 'other_link'], ['Vidéo', 'video_url']].filter(p => row[p[1]]);
     if (links.length) { docSection_(body, 'LIENS'); links.forEach(p => docLinkLine_(body, p[0], row[p[1]])); }
     docSection_(body, 'PHOTOS');
+    if (row.photo_credit) docBodyText_(body, 'Crédit photo : ' + row.photo_credit);   // m2.17
     docBodyText_(body, 'Les photos recadrées sont dans le dossier « Photos » (principale, Galerie, Portraits), les originales dans « Originaux ».');
     docFeuilles_(body);
     doc.saveAndClose();
