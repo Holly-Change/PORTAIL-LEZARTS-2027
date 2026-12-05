@@ -112,6 +112,7 @@ const REGLAGES_DEFAUT = [
   ['postes_benevoles', "Accueil : accueillir les participants et remettre les bracelets.\nInstallation et rangement : monter et démonter les espaces, la signalétique.\nBar et restauration : préparer et servir, ranger et nettoyer.\nPropreté et tri : veiller à la propreté du site et au tri des déchets.\nPoint info : répondre aux questions et orienter les participants.\nRenfort : venir en aide sur n'importe quel poste.", "Postes bénévoles du formulaire : un poste par ligne, « NOM : description ». Les bénévoles en choisissent deux."],
   ['types_artistes', "Concert\nDanse\nSpectacle\nCercle de chants\nDJ", "Types de proposition pour le pôle Artiste : un par ligne."],
   ['musiciens_volants', '', "Facultatif : musiciens qui accompagnent les artistes, un par ligne (« Prénom : instrument »). Vide : la question n'apparaît pas."],
+  ['hebergement_artistes', '', "Facultatif : les choix d'hébergement proposés aux artistes dans le dossier final, un par ligne. Vide : la question n'apparaît pas."],
   ['demarrage_fait', '', "Mise en route : les étapes déjà faites (rempli par le Portail)."],
   ['jours_chantier', '', "Journées chantier avant ou après le festival (montage, déco, toilettes, rangement) : dates AAAA-MM-JJ séparées par des virgules. Elles sont proposées aux bénévoles dans le formulaire (module « Journées chantier »)."],
   ['presence_debut', '', "Premier jour de présence possible des bénévoles (installation comprise), AAAA-MM-JJ. Vide : premier jour du festival."],
@@ -1907,6 +1908,7 @@ function listesFormulaire_(r) {
     postes_benevoles: lignesListe_(r.postes_benevoles, 30).map(function (l) { const i = l.indexOf(':'); return i > 0 ? { nom: l.slice(0, i).trim(), desc: l.slice(i + 1).trim() } : { nom: l, desc: '' }; }),
     types_artistes: lignesListe_(r.types_artistes, 20),
     musiciens_volants: lignesListe_(r.musiciens_volants, 30),
+    hebergement_artistes: lignesListe_(r.hebergement_artistes, 10),
     dates_benevoles: Object.assign({}, volPeriode_(), { chantier: volJoursChantier_() })
   };
 }
@@ -3133,7 +3135,7 @@ function viderEnvoisAbandonnes() {
 // Chaque modification est gardée dans l'onglet « Modifications dossier » et la référente du pôle reçoit un email.
 // =====================================================================
 const ONGLET_MODIFS = 'Modifications dossier';
-const RECU_CLES = ['post_title', 'artist_type', 'title_pro', 'subtitle', 'post_content', 'bio', 'member_1_name', 'member_1_bio', 'member_2_name', 'member_2_bio', 'member_3_name', 'member_3_bio', 'member_4_name', 'member_4_bio', 'member_5_name', 'member_5_bio', 'member_6_name', 'member_6_bio', 'member_7_name', 'member_7_bio', 'member_8_name', 'member_8_bio', 'instagram', 'facebook', 'website', 'other_link', 'video_url', 'duration', 'people_on_stage', 'sound_connections', 'musiciens_volants', 'workshop_duration', 'workshop_capacity', 'workshop_audio', 'workshop_electricity', 'workshop_kw', 'stand_width_m', 'stand_depth_m', 'stand_electricity', 'stand_kw', 'other_needs', 'insurance_note', 'hygiene_note'];
+const RECU_CLES = ['post_title', 'artist_type', 'title_pro', 'subtitle', 'post_content', 'bio', 'member_1_name', 'member_1_bio', 'member_2_name', 'member_2_bio', 'member_3_name', 'member_3_bio', 'member_4_name', 'member_4_bio', 'member_5_name', 'member_5_bio', 'member_6_name', 'member_6_bio', 'member_7_name', 'member_7_bio', 'member_8_name', 'member_8_bio', 'instagram', 'facebook', 'website', 'other_link', 'video_url', 'duration', 'people_on_stage', 'sound_connections', 'musiciens_volants', 'hebergement_artiste', 'workshop_duration', 'workshop_capacity', 'workshop_audio', 'workshop_electricity', 'workshop_kw', 'stand_width_m', 'stand_depth_m', 'stand_electricity', 'stand_kw', 'other_needs', 'insurance_note', 'hygiene_note'];
 const RECU_FICHIERS = [['contract_file', 'Contrat signé'], ['payment_proof', 'Preuve de paiement'], ['insurance_file', 'Attestation d’assurance'], ['hygiene_file', 'Justificatif d’hygiène']];
 
 // m2.5 : INVITÉS, réglés par pôle et par festival.

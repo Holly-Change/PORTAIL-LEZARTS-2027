@@ -1585,7 +1585,7 @@ const EQ_REGLAGES_EQUIPE = {
   date_reponses: 'court', date_limite_dossier: 'court', invite_jours_avant: 'court',
   relance_dossier_active: 'oui_non', relance_dossier_jours: 'court', rappel_benevoles_actif: 'oui_non', ligne_festival: 'ligne',   // m2.15
   lien_faq: 'lien', lien_infos_pratiques: 'lien', lien_whatsapp: 'lien', lien_whatsapp_benevoles: 'lien', lien_formulaire_final: 'lien', jours_chantier: 'dates_liste',
-  contrat_obligatoire: 'oui_non', code_partage_actif: 'oui_non', email_benevoles: 'email', recap_actif: 'oui_non', infos_benevoles: 'long', premier_jour: 'date_vide', dernier_jour: 'date_vide', presence_debut: 'date_vide', presence_fin: 'date_vide', demarrage_fait: 'ids', postes_benevoles: 'long', types_artistes: 'long', musiciens_volants: 'long',
+  contrat_obligatoire: 'oui_non', code_partage_actif: 'oui_non', email_benevoles: 'email', recap_actif: 'oui_non', infos_benevoles: 'long', premier_jour: 'date_vide', dernier_jour: 'date_vide', presence_debut: 'date_vide', presence_fin: 'date_vide', demarrage_fait: 'ids', postes_benevoles: 'long', types_artistes: 'long', musiciens_volants: 'long', hebergement_artistes: 'long',
   liste_doree: 'listenoms', liste_noire: 'listenoms', emails_de_test: 'listemails', iban_obligatoire: 'oui_non', lien_dossier_images: 'lien',
   candidatures_debut: 'date_vide', candidatures_fin: 'date_vide', formulaire_final_debut: 'date_vide', formulaire_final_fin: 'date_vide', benevoles_debut: 'date_vide', benevoles_fin: 'date_vide'
 };
@@ -1759,7 +1759,7 @@ function eqReglagesLire_() {
     relances: { dossier: String(r.relance_dossier_active || 'NON').trim().toUpperCase() === 'OUI', jours: String(r.relance_dossier_jours || '7'), benevoles: String(r.rappel_benevoles_actif || 'NON').trim().toUpperCase() === 'OUI' },   // m2.15
     festival: { ligne_festival: String(r.ligne_festival || ''), edition: String(r.edition || FESTIVAL), premier_jour: dateIso_(r.premier_jour), dernier_jour: dateIso_(r.dernier_jour), presence_debut: dateIso_(r.presence_debut), presence_fin: dateIso_(r.presence_fin), jours_chantier: String(r.jours_chantier || ''), demarrage_fait: String(r.demarrage_fait || ''),
       mode: String(r.mode_envoi || 'TEST').trim().toUpperCase() === 'REEL' ? 'REEL' : 'TEST', logo: String(r.logo_portail || ''), couleur: String(r.couleur_principale || '') },
-    infos_benevoles: String(r.infos_benevoles || ''), postes_benevoles: String(r.postes_benevoles || ''), types_artistes: String(r.types_artistes || ''), musiciens_volants: String(r.musiciens_volants || ''),
+    infos_benevoles: String(r.infos_benevoles || ''), postes_benevoles: String(r.postes_benevoles || ''), types_artistes: String(r.types_artistes || ''), musiciens_volants: String(r.musiciens_volants || ''), hebergement_artistes: String(r.hebergement_artistes || ''),
     poles: poles,
     textes: EQ_TEXTES_ORDRE.map(function (cle) {
       const t = textes[cle] || defauts[cle] || { objet: '', corps: '' };

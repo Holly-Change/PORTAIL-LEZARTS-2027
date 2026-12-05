@@ -2136,8 +2136,8 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
 </div>
 
 <script>
-const VERSION_PAGE = 'm2.15';   // version de CETTE page : comparée à celle du serveur pour repérer une page restée en mémoire
-const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxrA8B-fuNFLxkKU83vylKfuApGe05800XXqlum_I7mIRzL9VUfgC4WC9v55FTlSj12qA/exec';
+const VERSION_PAGE = 'm2.16';   // version de CETTE page : comparée à celle du serveur pour repérer une page restée en mémoire
+const SCRIPT_URL = 'https://script.google.com/macros/s/A-REMPLIR-ADRESSE-DU-SCRIPT/exec';
 const STATUTS = ['À étudier', 'Accepté', "Liste d'attente", 'Refusé'];
 const STATUTS_BENEVOLES = STATUTS.concat(['Confirmé', 'Désistement']);   // un bénévole peut aussi être confirmé, ou se désister
 // Une icône aquarelle par pôle (dossier assets/ du dépôt GitHub, noms exacts des fichiers du Drive).
@@ -3995,7 +3995,8 @@ function gensDuPole(p) {
 const MER_LISTES = {
   types_artistes: { titre: 'Types de proposition des artistes', aide: 'Un choix par ligne, par exemple : Concert, Spectacle, DJ set.' },
   postes_benevoles: { titre: 'Les postes des bénévoles', aide: 'Un poste par ligne : NOM : ce que la personne fait. Par exemple : Accueil : accueillir les participants.' },
-  musiciens_volants: { titre: 'Musiciens volants' }
+  musiciens_volants: { titre: 'Musiciens volants' },
+  hebergement_artistes: { titre: 'Hébergement des artistes (facultatif)', aide: 'Un choix par ligne, par exemple : Je dors en tente. Liste vide : la question n’est pas posée. Les artistes peuvent ne pas répondre.' }
 };
 function merEditeurListe(cle) {
   const d = MER_LISTES[cle] || { titre: 'Les choix', aide: 'Un choix par ligne.' };
@@ -4386,7 +4387,7 @@ function merFormulaires(z, nom) {
       zone.appendChild(boutonVoirFormulaire(p, 'dossier'));
       zone.appendChild(blocAFournir(p, true));
       // m2.15 : les musiciens volants sont demandés dans le dossier final des artistes : leur liste se remplit ici
-      if (nom === 'Artiste') { const sV = el('div', 'mer-listes'); sV.appendChild(el('p', 'aide-statut', 'Dans le dossier final, chaque artiste dit avec quels musiciens volants elle aimerait jouer (ou « Aucun »). Liste vide : la question n’est pas posée.')); sV.appendChild(merEditeurListe('musiciens_volants')); zone.appendChild(sV); }
+      if (nom === 'Artiste') { const sV = el('div', 'mer-listes'); sV.appendChild(el('p', 'aide-statut', 'Dans le dossier final, chaque artiste dit avec quels musiciens volants elle aimerait jouer (ou « Aucun »). Liste vide : la question n’est pas posée.')); sV.appendChild(merEditeurListe('musiciens_volants')); sV.appendChild(merEditeurListe('hebergement_artistes')); zone.appendChild(sV); }   // m2.16 : hébergement
       // m2.15 : le contrat obligatoire se règle aussi ici (règle : tout ce qui se règle est dans la Mise en route). Il vaut pour tous les pôles.
       const rc = reglagesDonnees || {}, ct = el('div', 'mer-sans-auto mer-contrat');
       ct.appendChild(simpleOuiNon('Contrat obligatoire (tous les pôles)', "Quand c'est activé, l'email d'acceptation ne part pas sans le contrat de la personne. Tu l'ajoutes sur sa fiche, dans la carte « Contrat à envoyer ».", !!(rc.contrat && rc.contrat.obligatoire),
@@ -4746,7 +4747,7 @@ function construireGeneral(z, r) {
   // Listes du formulaire : postes bénévoles, types d'artistes, musiciens volants. Une ligne = un élément.
   const lf = blocReglages('Listes du formulaire', "Une ligne par élément. Postes bénévoles : « NOM : description ». Musiciens volants vide : la question n'apparaît pas.");
   const bLf = champsEnregistrables(lf, [['postes_benevoles', 'Postes bénévoles (NOM : description)', r.postes_benevoles || '', 'Accueil : accueillir les participants…', 8],
-    ['types_artistes', "Types de proposition des artistes", r.types_artistes || '', 'Concert', 5], ['musiciens_volants', 'Musiciens volants (facultatif)', r.musiciens_volants || '', 'Prénom : instrument', 4]]);
+    ['types_artistes', "Types de proposition des artistes", r.types_artistes || '', 'Concert', 5], ['musiciens_volants', 'Musiciens volants (facultatif)', r.musiciens_volants || '', 'Prénom : instrument', 4], ['hebergement_artistes', 'Hébergement des artistes, dossier final (facultatif)', r.hebergement_artistes || '', 'Je dors en tente', 4]]);
   bLf.id = 'reg-enregistrer-listes-formulaire'; z.appendChild(lf);
   // Fenêtres d'ouverture des trois formulaires (facultatif)
   const fe = blocReglages("Ouverture et fermeture des formulaires", "Facultatif : le formulaire s'ouvre et se ferme tout seul. Le premier jour et le dernier jour sont compris (heure de Paris). L'interrupteur « fermé » reste prioritaire. Laisse vide pour ne pas limiter.");

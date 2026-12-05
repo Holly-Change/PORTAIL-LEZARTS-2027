@@ -117,7 +117,7 @@ function clesDeEdition_(props, prefixes) {
   });
 }
 
-const VERSION = 'm2.15';
+const VERSION = 'm2.16';
 
 const CATEGORIES = ['Artiste', 'Atelier', 'Bien-être', 'Artisan', "Services", 'Restauration', 'Autre'];
 
@@ -241,6 +241,7 @@ const COLUMNS = [
 
   { key: "technical_sheet", label: "Fiche technique PDF", group: "artisttech", width: 220 },
   { key: "musiciens_volants", label: "Musiciens volants", group: "artisttech", width: 260 },   // m2.15 : réponse du dossier final des artistes
+  { key: "hebergement_artiste", label: "Hébergement", group: "artisttech", width: 240 },   // m2.16 : réponse facultative du dossier final des artistes
 
   { key: "workshop_duration", label: "Durée de l’atelier", group: "workshoptech", width: 160 },
 
@@ -804,6 +805,7 @@ function doPost(e) {
 
       technical_sheet: techFile,
       musiciens_volants: clean_(tech.volants),
+      hebergement_artiste: clean_(tech.hebergement),
 
       workshop_duration: clean_(tech.workshop_duration),
 
@@ -1105,7 +1107,7 @@ function columnsFor_(tab) {
 
   const profiles = ['instagram', 'facebook', 'website', 'other_link', 'video_url'];
 
-  const technical = tab === 'Artistes' ? ['duration', 'people_on_stage', 'sound_connections', 'technical_sheet', 'musiciens_volants']   // m2.15 : la fiche technique et les musiciens volants des artistes ont enfin leur colonne
+  const technical = tab === 'Artistes' ? ['duration', 'people_on_stage', 'sound_connections', 'technical_sheet', 'musiciens_volants', 'hebergement_artiste']   // m2.15 : la fiche technique et les musiciens volants des artistes ont enfin leur colonne
 
     : tab === 'Ateliers' ? ['duration', 'people_on_stage', 'sound_connections', 'technical_sheet', 'workshop_duration', 'workshop_capacity', 'workshop_audio', 'workshop_electricity', 'workshop_kw']
 
@@ -2361,7 +2363,7 @@ function createSummary_(folder, row, assets, book, tab) {
 
 
 
-    const techKeys = ['duration', 'people_on_stage', 'sound_connections', 'musiciens_volants', 'workshop_duration', 'workshop_capacity',
+    const techKeys = ['duration', 'people_on_stage', 'sound_connections', 'musiciens_volants', 'hebergement_artiste', 'workshop_duration', 'workshop_capacity',
 
       'workshop_audio', 'workshop_electricity', 'workshop_kw', 'stand_width_m', 'stand_depth_m', 'stand_electricity', 'stand_kw', 'other_needs'];
 

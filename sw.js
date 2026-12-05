@@ -5,7 +5,7 @@
    - toucher à une requête vers un autre site (le script Google, les polices) : les données du portail et les réponses de l'API ne passent jamais par ici ;
    - garder une réponse d'erreur, ni une réponse qui interdit le stockage.
    La page est toujours demandée au réseau d'abord : on ne voit une copie gardée que sans réseau, donc jamais une vieille page avec un script à jour. */
-const VERSION = 'm2.15';
+const VERSION = 'm2.16';
 const CACHE = 'portail-festival-' + VERSION;
 const PAGE = './equipe.html';
 const ENVELOPPE = [PAGE, './habillage.js', './questions-modele.js', './manifest.webmanifest', './assets/icon-192.png', './assets/icon-512.png', './assets/apple-touch-icon.png'];
