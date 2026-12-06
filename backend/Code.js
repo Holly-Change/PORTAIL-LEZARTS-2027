@@ -117,9 +117,10 @@ function clesDeEdition_(props, prefixes) {
   });
 }
 
-const VERSION = 'm2.21';
+const VERSION = 'm2.22';
 
 const CATEGORIES = ['Artiste', 'Atelier', 'Bien-être', 'Artisan', "Services", 'Restauration', 'Autre'];
+const FT_POLES = ['Artiste'];   // m2.22 : pôles dont la fiche technique est un PDF (le sien, ou créé dans le formulaire)
 
 const TABS = {
 
@@ -242,6 +243,8 @@ const COLUMNS = [
 
   { key: "technical_sheet", label: "Fiche technique PDF", group: "artisttech", width: 220 },
   { key: "musiciens_volants", label: "Musiciens volants", group: "artisttech", width: 260 },   // m2.15 : réponse du dossier final des artistes
+  { key: "atelier_type", label: "Type d'atelier", group: "workshoptech", width: 160 },   // m2.22 : 2e type d'atelier (ex. Immersion)
+  { key: "atelier_type_reponses", label: "Réponses du type d'atelier", group: "workshoptech", width: 320 },
   { key: "hebergement_artiste", label: "Hébergement", group: "lodging", width: 240 },   // m2.16 : réponse facultative du dossier final des artistes ; m2.18 : sa propre rubrique (pas un besoin technique), même place dans le Sheet
 
   { key: "workshop_duration", label: "Durée de l’atelier", group: "workshoptech", width: 160 },
@@ -640,6 +643,13 @@ function doPost(e) {
     const tech = data.technical || {};
 
     if (gallery.length > 6 || members.length > 8) throw new Error('Trop de photos ou de membres.');
+    // m2.22 : fiche technique des artistes : SOIT leur PDF, SOIT celle créée dans le formulaire (jamais les deux). Vérifié avant de créer le moindre dossier.
+    if (category === 'Artiste' && tech.ft_mode === 'pdf' && !tech.sheet) throw new Error('Ajoute ta fiche technique (PDF), ou choisis « Je n’en ai pas : je la crée ici ».');
+    if (category === 'Artiste' && tech.ft_mode === 'creer' && !(tech.ft && typeof tech.ft === 'object')) throw new Error('Remplis ta fiche technique.');
+    // m2.22 : 2e type d'atelier : ses questions sont obligatoires
+    const typeAtelier = (category === 'Atelier' && dossierLie) ? typeAtelierDe_(dossierLie) : null;
+    const reponsesType = typeAtelier ? (Array.isArray(tech.type_reponses) ? tech.type_reponses : []) : [];
+    if (typeAtelier && typeAtelier.questions.some(function (q, k) { return !clean_((reponsesType[k] || {}).r); })) throw new Error('Réponds aux questions « ' + typeAtelier.nom + ' ».');
 
     if (!['Artiste', 'Atelier', "Services"].includes(category) && members.length) throw new Error('Cette catégorie ne comporte pas de groupe.');
 
@@ -718,9 +728,13 @@ function doPost(e) {
 
     let techFile = '';
 
-    if ((category === 'Artiste' || category === 'Atelier') && tech.sheet) {
+    // m2.22 : toujours UN PDF au nom de la personne : « Fiche technique - <projet>.pdf », le sien ou celui fabriqué ici
+    const nomFt = nomFicheTechnique_(name);
+    if (category === 'Artiste' && tech.ft_mode === 'creer' && tech.ft) {
+      techFile = creerFicheTechniquePdf_(folder, nomFt, { projet: name, prenom: clean_(data.first_name), nom: clean_(data.last_name), email: clean_(data.email), telephone: clean_(data.phone), membres: members, volants: clean_(tech.volants), ft: tech.ft });
+    } else if ((category === 'Artiste' || category === 'Atelier') && tech.sheet) {
 
-      const file = saveData_(folder, tech.sheet, 'fiche-technique.pdf', 'application/pdf');
+      const file = saveData_(folder, tech.sheet, nomFt, 'application/pdf');
 
       techFile = file.link;
 
@@ -828,6 +842,8 @@ function doPost(e) {
       technical_sheet: techFile,
       musiciens_volants: clean_(tech.volants),
       hebergement_artiste: clean_(tech.hebergement),
+      atelier_type: typeAtelier ? typeAtelier.nom : '',
+      atelier_type_reponses: typeAtelier ? typeAtelier.questions.map(function (q, k) { return q + ' :\n' + clean_((reponsesType[k] || {}).r).slice(0, 4000); }).join('\n\n') : '',
 
       workshop_duration: clean_(tech.workshop_duration),
 
@@ -1131,7 +1147,7 @@ function columnsFor_(tab) {
 
   const technical = tab === 'Artistes' ? ['duration', 'people_on_stage', 'sound_connections', 'technical_sheet', 'musiciens_volants', 'hebergement_artiste']   // m2.15 : la fiche technique et les musiciens volants des artistes ont enfin leur colonne
 
-    : tab === 'Ateliers' ? ['duration', 'people_on_stage', 'sound_connections', 'technical_sheet', 'workshop_duration', 'workshop_capacity', 'workshop_audio', 'workshop_electricity', 'workshop_kw']
+    : tab === 'Ateliers' ? ['atelier_type', 'atelier_type_reponses', 'duration', 'people_on_stage', 'sound_connections', 'technical_sheet', 'workshop_duration', 'workshop_capacity', 'workshop_audio', 'workshop_electricity', 'workshop_kw']
 
     : ['Bien-être', 'Artisanat', 'Services', 'Restauration', 'Autres'].includes(tab) ? ['stand_width_m', 'stand_depth_m', 'stand_electricity', 'stand_kw'] : [];
 
@@ -1543,6 +1559,42 @@ function saveDocument_(folder, input, personne, document, libelle, maxMo) {
   return 'https://drive.google.com/file/d/' + file.getId() + '/view';
 }
 
+// m2.22 : le nom de la fiche technique dit toujours à qui elle est
+function nomFicheTechnique_(projet) {
+  const p = String(projet || '').replace(/[\\/:*?"<>|]/g, '-').replace(/\s+/g, ' ').trim().slice(0, 80) || 'projet';
+  return 'Fiche technique - ' + p + '.pdf';
+}
+// m2.22 : « Je n'en ai pas : je la crée ici » : le script fabrique le PDF à partir des réponses (mots simples, pas de jargon).
+const FT_COMMENT = { micro: 'Voix au micro', jack: 'Instrument avec câble (jack)', ordi: 'Ordinateur ou console (ligne)', nsp: 'Je ne sais pas' };
+function ficheTechniqueHtml_(o) {
+  const e = function (t) { return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); };
+  const ft = o.ft || {}, lignes = (Array.isArray(ft.lignes) ? ft.lignes : []).filter(function (l) { return l && String(l.quoi || '').trim(); }).slice(0, 30);
+  const micros = lignes.filter(function (l) { return l.comment === 'micro'; }).length;
+  const ligne = function (k, v) { return v ? '<tr><th>' + e(k) + '</th><td>' + e(v).replace(/\n/g, '<br>') + '</td></tr>' : ''; };
+  const membres = (o.membres || []).map(function (m) { return ((m.first_name || '') + ' ' + (m.last_name || '')).trim(); }).filter(Boolean);
+  let h = '<html><head><meta charset="utf-8"><style>body{font-family:Arial,sans-serif;font-size:11pt;color:#222}h1{font-size:18pt;margin:0 0 4px}h2{font-size:12pt;margin:18px 0 6px;border-bottom:1px solid #ccc}table{border-collapse:collapse;width:100%}th,td{text-align:left;vertical-align:top;padding:4px 6px;border-bottom:1px solid #eee}th{width:38%;color:#555;font-weight:normal}.p{color:#666}</style></head><body>';
+  h += '<h1>Fiche technique - ' + e(o.projet) + '</h1><p class="p">' + e(FESTIVAL) + ' · fiche créée dans le formulaire</p>';
+  h += '<h2>Contact</h2><table>' + ligne('Nom', (o.prenom + ' ' + o.nom).trim()) + ligne('Email', o.email) + ligne('Téléphone', o.telephone) + ligne('Contact technique', ft.contact) + '</table>';
+  h += '<h2>Sur scène</h2><table>' + ligne('Personnes sur scène', membres.length ? membres.length + ' : ' + membres.join(', ') : '1') + ligne('Musiciens volants', o.volants) + ligne('Position', ft.position) + ligne('Retour (enceinte tournée vers l’artiste)', ft.retour) + ligne('Temps d’installation et de balance', ft.installation) + '</table>';
+  h += '<h2>Son</h2>';
+  if (ft.rien) h += '<p>Rien à brancher.</p>';
+  else {
+    h += '<table><tr><th>Ce qui est branché</th><td><b>Comment</b></td></tr>' + lignes.map(function (l) { return '<tr><th>' + e(l.quoi) + '</th><td>' + e(FT_COMMENT[l.comment] || l.comment || '') + '</td></tr>'; }).join('') + '</table>';
+    h += '<p>Nombre de voies : <b>' + lignes.length + '</b> · dont micros : <b>' + micros + '</b></p>';
+  }
+  h += '<table>' + ligne('Micro (préférence, la régie confirme)', ft.micro) + '</table>';
+  h += '<h2>Matériel et électricité</h2><table>' + ligne('Apporté par l’artiste', ft.apporte) + ligne('Prises électriques (230 V)', ft.prises) + '</table>';
+  if (ft.remarques) h += '<h2>Remarques</h2><p>' + e(ft.remarques).replace(/\n/g, '<br>') + '</p>';
+  return h + '</body></html>';
+}
+function creerFicheTechniquePdf_(folder, nomFichier, o) {
+  const blobHtml = Utilities.newBlob(ficheTechniqueHtml_(o), 'text/html', nomFichier.replace(/\.pdf$/, '.html'));
+  const pdf = blobHtml.getAs ? blobHtml.getAs('application/pdf') : blobHtml;
+  if (pdf.setName) pdf.setName(nomFichier);
+  const file = folder.createFile(pdf);
+  try { file.setName(nomFichier); } catch (err) { /* nom déjà donné */ }
+  return file.getUrl ? file.getUrl() : '';
+}
 function saveData_(folder, input, filename, mime, publicImage) {
 
   const text = String(input || '');
@@ -2399,7 +2451,7 @@ function createSummary_(folder, row, assets, book, tab) {
 
       .filter(pair => String(pair[1] == null ? '' : pair[1]).trim() !== '');
 
-    const pdf = filesIn_(folder).find(file => file.getName() === 'fiche-technique.pdf');
+    const pdf = filesIn_(folder).find(file => file.getName() === 'fiche-technique.pdf' || /^Fiche technique - .*\.pdf$/.test(file.getName()));   // m2.22 : nouveau nom
 
     if (techRows.length || pdf) {
 

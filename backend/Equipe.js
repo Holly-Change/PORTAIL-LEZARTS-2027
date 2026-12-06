@@ -1584,6 +1584,7 @@ const EQ_REGLAGES_EQUIPE = {
   candidatures_ouvertes: 'oui_non', formulaire_final_ouvert: 'oui_non', benevoles_ouverts: 'oui_non',
   message_ferme_candidatures: 'message', message_ferme_formulaire_final: 'message', message_ferme_benevoles: 'message',
   date_reponses: 'court', date_limite_dossier: 'court', invite_jours_avant: 'court',
+  atelier_type2_actif: 'oui_non', atelier_type1_nom: 'court', atelier_type2_nom: 'court', atelier_type2_questions: 'long',   // m2.22
   relance_dossier_active: 'oui_non', relance_dossier_jours: 'court', rappel_benevoles_actif: 'oui_non', ligne_festival: 'ligne',   // m2.15
   lien_faq: 'lien', lien_infos_pratiques: 'lien', lien_whatsapp: 'lien', lien_whatsapp_benevoles: 'lien', lien_formulaire_final: 'lien', jours_chantier: 'dates_liste',
   contrat_obligatoire: 'oui_non', code_partage_actif: 'oui_non', email_benevoles: 'email', recap_actif: 'oui_non', infos_benevoles: 'long', premier_jour: 'date_vide', dernier_jour: 'date_vide', presence_debut: 'date_vide', presence_fin: 'date_vide', demarrage_fait: 'ids', postes_benevoles: 'long', types_artistes: 'long', musiciens_volants: 'long', hebergement_artistes: 'long',
@@ -1760,7 +1761,7 @@ function eqReglagesLire_() {
     relances: { dossier: String(r.relance_dossier_active || 'NON').trim().toUpperCase() === 'OUI', jours: String(r.relance_dossier_jours || '7'), benevoles: String(r.rappel_benevoles_actif || 'NON').trim().toUpperCase() === 'OUI' },   // m2.15
     festival: { ligne_festival: String(r.ligne_festival || ''), edition: String(r.edition || FESTIVAL), premier_jour: dateIso_(r.premier_jour), dernier_jour: dateIso_(r.dernier_jour), presence_debut: dateIso_(r.presence_debut), presence_fin: dateIso_(r.presence_fin), jours_chantier: String(r.jours_chantier || ''), demarrage_fait: String(r.demarrage_fait || ''),
       mode: String(r.mode_envoi || 'TEST').trim().toUpperCase() === 'REEL' ? 'REEL' : 'TEST', logo: String(r.logo_portail || ''), couleur: String(r.couleur_principale || '') },
-    infos_benevoles: String(r.infos_benevoles || ''), postes_benevoles: String(r.postes_benevoles || ''), types_artistes: String(r.types_artistes || ''), musiciens_volants: String(r.musiciens_volants || ''), hebergement_artistes: String(r.hebergement_artistes || ''),
+    infos_benevoles: String(r.infos_benevoles || ''), postes_benevoles: String(r.postes_benevoles || ''), types_artistes: String(r.types_artistes || ''), musiciens_volants: String(r.musiciens_volants || ''), hebergement_artistes: String(r.hebergement_artistes || ''), atelier_type2_actif: String(r.atelier_type2_actif || 'NON'), atelier_type1_nom: String(r.atelier_type1_nom || 'Découverte'), atelier_type2_nom: String(r.atelier_type2_nom || 'Immersion'), atelier_type2_questions: String(r.atelier_type2_questions || ''),
     poles: poles,
     textes: EQ_TEXTES_ORDRE.map(function (cle) {
       const t = textes[cle] || defauts[cle] || { objet: '', corps: '' };
@@ -2067,7 +2068,8 @@ function eqPersonneAjouter_(data) {
   if (email !== clean_(data.email_confirmer).toLowerCase()) return non("Les deux adresses email ne sont pas identiques : l'email d'acceptation partirait à la mauvaise personne.");
   const telephone = clean_(data.telephone).slice(0, 40);
   const duoPossible = ['Artisan', 'Bien-être', "Services"].indexOf(pole) >= 0;
-  const formule = (duoPossible && clean_(data.formule) === 'Duo') ? 'Duo' : 'Individuel';
+  let formule = (duoPossible && clean_(data.formule) === 'Duo') ? 'Duo' : 'Individuel';
+  if (pole === 'Atelier' && String(data.type_atelier) === '2') { const ta = typesAtelier_(); if (ta.actif) formule = ta.nom2; }   // m2.22 : 2e type d'atelier
   let typeCamion = '';
   if (pole === 'Restauration') {
     typeCamion = clean_(data.food_type);
@@ -2143,12 +2145,16 @@ function eqPersonneEmailApercu_(data) {
   if (CATEGORIES.indexOf(pole) < 0 || pole === POLE_BENEVOLE) return { ok: false, error: 'Choisis un pôle dans la liste.' };
   const prenom = clean_(data.prenom).slice(0, 80) || 'Prénom', nom = clean_(data.nom).slice(0, 80);
   const duoPossible = ['Artisan', 'Bien-être', 'Services'].indexOf(pole) >= 0;
-  const ligne = { id: '', 'Pôle': pole, 'Prénom': prenom, 'Nom': nom, 'Projet': (prenom + ' ' + nom).trim(), 'Email': clean_(data.email), 'Formule': (duoPossible && clean_(data.formule) === 'Duo') ? 'Duo' : 'Individuel',
+  const ligne = { id: '', 'Pôle': pole, 'Prénom': prenom, 'Nom': nom, 'Projet': (prenom + ' ' + nom).trim(), 'Email': clean_(data.email) || 'adresse@exemple.org',   // m2.22 : l'aperçu se montre avant que l'email soit tapé
+    'Formule': (duoPossible && clean_(data.formule) === 'Duo') ? 'Duo' : 'Individuel',
     'Origine': 'Invitée', __lien_apercu: EQ_LIEN_APERCU, __contrat_apercu: true };
+  const types = typesAtelier_();
+  if (pole === 'Atelier' && types.actif && String(data.type_atelier) === '2') ligne['Formule'] = types.nom2;
+  const typesVue = pole === 'Atelier' && types.actif ? { nom1: types.nom1, nom2: types.nom2 } : null;   // m2.22 : le choix du type dans « Ajouter une personne »
   if (pole === 'Restauration') ligne.__food_type = clean_(data.food_type);
   const em = construireEmail_('acceptee', ligne);
-  if (em.erreur) return { ok: true, complet: false, manque: String(em.erreur), objet: '', corps: '' };
-  return { ok: true, complet: true, objet: String(em.options.subject || '').replace(/^\[TEST pour [^\]]*\] /, ''), corps: String(em.options.body || ''), reel: !!em.reel };
+  if (em.erreur) return { ok: true, complet: false, manque: String(em.erreur), objet: '', corps: '', types: typesVue };
+  return { ok: true, complet: true, objet: String(em.options.subject || '').replace(/^\[TEST pour [^\]]*\] /, ''), corps: String(em.options.body || ''), reel: !!em.reel, types: typesVue };
 }
 function eqContratPersonneRetirer_(id) {
   if (!eqIdValide_(id)) return { ok: false, error: 'Candidature inconnue.' };

@@ -112,6 +112,10 @@ const REGLAGES_DEFAUT = [
   ['postes_benevoles', "Accueil : accueillir les participants et remettre les bracelets.\nInstallation et rangement : monter et démonter les espaces, la signalétique.\nBar et restauration : préparer et servir, ranger et nettoyer.\nPropreté et tri : veiller à la propreté du site et au tri des déchets.\nPoint info : répondre aux questions et orienter les participants.\nRenfort : venir en aide sur n'importe quel poste.", "Postes bénévoles du formulaire : un poste par ligne, « NOM : description ». Les bénévoles en choisissent deux."],
   ['types_artistes', "Concert\nDanse\nSpectacle\nCercle de chants\nDJ", "Types de proposition pour le pôle Artiste : un par ligne."],
   ['musiciens_volants', '', "Facultatif : musiciens qui accompagnent les artistes, un par ligne (« Prénom : instrument »). Vide : la question n'apparaît pas."],
+  ['atelier_type2_actif', 'NON', "OUI : les Workshops ont un 2e type d'atelier (ex. immersions), choisi dans « Ajouter une personne », avec ses propres questions au dossier final."],
+  ['atelier_type1_nom', 'Découverte', "Nom du type d'atelier habituel (quand un 2e type existe)."],
+  ['atelier_type2_nom', 'Immersion', "Nom du 2e type d'atelier."],
+  ['atelier_type2_questions', "Description détaillée de l'immersion\nProgression sur les 3 jours", "Questions du dossier final pour le 2e type d'atelier, une par ligne (obligatoires)."],
   ['hebergement_artistes', '', "Facultatif : les choix d'hébergement proposés aux artistes dans le dossier final, un par ligne. Vide : la question n'apparaît pas."],
   ['demarrage_fait', '', "Mise en route : les étapes déjà faites (rempli par le Portail)."],
   ['jours_chantier', '', "Journées chantier avant ou après le festival (montage, déco, toilettes, rangement) : dates AAAA-MM-JJ séparées par des virgules. Elles sont proposées aux bénévoles dans le formulaire (module « Journées chantier »)."],
@@ -762,7 +766,8 @@ const LIENS_FACULTATIFS = { lien_faq: 'Lien de la FAQ', lien_infos_pratiques: 'L
 // Liste « à préparer » de l'email d'acceptation : celle de la référente (Réglages > Pôles) ou, à défaut, une liste de départ adaptée au pôle.
 // m2.8 : la liste suit exactement ce que le dossier final demande à ce pôle (index.html : afficherDocuments, IBAN, hygiène, accueil, invité).
 function listeAPreparerDefaut_(pole, payant) {
-  const l = [contratObligatoire_() || pole === 'Atelier' ? '• Ton contrat signé (PDF ou photo)' : '• Ton contrat signé, si tu en as un (PDF ou photo)'];
+  // m2.22 : le contrat est joint à l'email d'acceptation : on le dit
+  const l = [contratObligatoire_() || pole === 'Atelier' ? '• Ton contrat signé (celui joint à cet email), en PDF ou photo' : '• Ton contrat signé, si tu en as un (PDF ou photo)'];
   if (payant) l.push("• Ta preuve de paiement (PDF ou capture d'écran)");
   if (pole !== 'Artiste') l.push("• Ton attestation d'assurance responsabilité civile (PDF ou photo), ou une phrase qui explique pourquoi tu n'en as pas");
   if (pole === 'Restauration') l.push("• Ton justificatif d'hygiène alimentaire (PDF ou photo), ou une phrase qui explique pourquoi tu en es exempté·e");
@@ -772,9 +777,9 @@ function listeAPreparerDefaut_(pole, payant) {
   l.push('• Tes liens : site, réseaux, vidéo');
   let accueil = false, invite = false;
   try { accueil = poleAccueil_(pole); invite = inviteRegles_(pole).possible; } catch (err) { accueil = INVITE_POLES_DEFAUT.indexOf(pole) >= 0; }
-  if (accueil) l.push('• Ton accueil : date et heure d’arrivée, transport, date et heure de départ, repas');
-  if (invite) l.push('• Ton invité, si tu viens avec quelqu’un : nom, prénom, téléphone, dates d’arrivée et de départ');
-  if (accueil) l.push('• Tes besoins techniques : durée, nombre de personnes, son, et ta fiche technique en PDF si tu en as une');
+  if (accueil) l.push('• Ton accueil (obligatoire, modifiable ensuite) : date et heure d’arrivée, transport, date et heure de départ, repas');
+  if (invite) l.push('• Ton invité, si tu viens avec quelqu’un (obligatoire, modifiable ensuite) : nom, prénom, téléphone, dates d’arrivée et de départ');
+  if (accueil) l.push(FT_POLES.indexOf(pole) >= 0 ? '• Ta fiche technique : ton PDF, ou crée-la dans le formulaire' : '• Tes besoins techniques');   // m2.22
   else l.push('• Ton espace : largeur et profondeur souhaitées, électricité dont tu as besoin');
   return l.join('\n');
 }
@@ -1010,6 +1015,19 @@ function codePartageActif_() {
   return String(lireReglages_().code_partage_actif || 'OUI').trim().toUpperCase() !== 'NON';
 }
 // Retrouve la candidature d'un jeton. Retourne null si le jeton n'est pas valide ou si la candidature n'est plus « Accepté ».
+// m2.22 : 2e type d'atelier (ex. « Immersion ») : gardé dans la colonne Formule de la personne (comme « Duo » pour les stands).
+function typesAtelier_() {
+  const r = lireReglages_();
+  const actif = String(r.atelier_type2_actif || 'NON').trim().toUpperCase() === 'OUI';
+  const questions = String(r.atelier_type2_questions || '').split(/\r?\n/).map(function (x) { return x.trim(); }).filter(Boolean).slice(0, 5);
+  return { actif: actif, nom1: String(r.atelier_type1_nom || 'Découverte').trim() || 'Découverte', nom2: String(r.atelier_type2_nom || 'Immersion').trim() || 'Immersion', questions: questions };
+}
+function typeAtelierDe_(d) {
+  if (!d || d.pole !== 'Atelier') return null;
+  const t = typesAtelier_();
+  if (!t.actif || String(d.formule || '').trim() !== t.nom2) return null;
+  return { nom: t.nom2, questions: t.questions };
+}
 function dossierPourJeton_(jeton) {
   const j = String(jeton || '').trim();
   if (!/^[a-f0-9]{40}$/.test(j)) return null;
@@ -1322,7 +1340,7 @@ function brouillonDossier_(data) {
 }
 function rechercherDossier_(data) {
   const r = rechercherDossierBase_(data);
-  if (r && r.ok) { try { const d = dossierPourJeton_(data.token), b = d ? brouillonLire_(d.id) : null; if (b) { r.brouillon = b.donnees; r.brouillon_le = b.date; } if (d) { r.envois = envoisListe_(d.id); r.recu = dossierRecuResume_(d); const iv = inviteRegles_(d.pole); r.invite = { possible: iv.possible, limite: iv.texte, passee: iv.passee }; } } catch (err) { Logger.log('Brouillon : ' + err.message); } }
+  if (r && r.ok) { try { const d = dossierPourJeton_(data.token), b = d ? brouillonLire_(d.id) : null; if (b) { r.brouillon = b.donnees; r.brouillon_le = b.date; } if (d) { const ta = typeAtelierDe_(d); if (ta) r.type_atelier = ta;   /* m2.22 */ r.envois = envoisListe_(d.id); r.recu = dossierRecuResume_(d); const iv = inviteRegles_(d.pole); r.invite = { possible: iv.possible, limite: iv.texte, passee: iv.passee }; } } catch (err) { Logger.log('Brouillon : ' + err.message); } }
   return r;
 }
 function rechercherDossierBase_(data) {
