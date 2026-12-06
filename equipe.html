@@ -632,7 +632,7 @@ li .ico-btn img { width: 24px; height: 24px; }
 .lignes-perso { display: grid; gap: 8px; margin: 6px 0 10px; }
 .ligne-perso { width: 100%; padding: 9px 12px; border: 2px dashed var(--ligne); border-radius: 12px; font: inherit; background: rgba(255, 255, 255, 0.9); }
 .marque-benevole { margin-left: 8px; font-size: 1.05em; }
-.marque-doree { color: var(--hc-d9a21b, #d9a21b); }
+.marque-doree { color: #f2b705 !important; text-shadow: 0 0 1px #b8860b; }   /* m2.23 : étoile toujours dorée, quel que soit l'habillage */
 .marque-noire { color: #111; }
 .admin-import, .admin-cloture { margin-top: 26px; padding: 16px; border: 2px solid #C9CDE3; border-radius: 14px; background: #FAFBFE; }   /* m2.8 */
 .admin-import h3, .admin-cloture h3 { margin-top: 0; }
@@ -1323,7 +1323,7 @@ li .ico-btn img { width: 24px; height: 24px; }
 .lignes-perso { display: grid; gap: 8px; margin: 6px 0 10px; }
 .ligne-perso { width: 100%; padding: 9px 12px; border: 2px dashed var(--ligne); border-radius: 12px; font: inherit; background: rgba(255, 255, 255, 0.9); }
 .marque-benevole { margin-left: 8px; font-size: 1.05em; }
-.marque-doree { color: var(--hc-d9a21b, #d9a21b); }
+.marque-doree { color: #f2b705 !important; text-shadow: 0 0 1px #b8860b; }   /* m2.23 : étoile toujours dorée, quel que soit l'habillage */
 .marque-noire { color: #111; }
 .admin-import, .admin-cloture { margin-top: 26px; padding: 16px; border: 2px solid #C9CDE3; border-radius: 14px; background: #FAFBFE; }   /* m2.8 */
 .admin-import h3, .admin-cloture h3 { margin-top: 0; }
@@ -2156,8 +2156,8 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
 </div>
 
 <script>
-const VERSION_PAGE = 'm2.22';   // version de CETTE page : comparée à celle du serveur pour repérer une page restée en mémoire
-const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxrA8B-fuNFLxkKU83vylKfuApGe05800XXqlum_I7mIRzL9VUfgC4WC9v55FTlSj12qA/exec';
+const VERSION_PAGE = 'm2.23';   // version de CETTE page : comparée à celle du serveur pour repérer une page restée en mémoire
+const SCRIPT_URL = 'https://script.google.com/macros/s/A-REMPLIR-ADRESSE-DU-SCRIPT/exec';
 const STATUTS = ['À étudier', 'Accepté', "Liste d'attente", 'Refusé'];
 const STATUTS_BENEVOLES = STATUTS.concat(['Confirmé', 'Désistement']);   // un bénévole peut aussi être confirmé, ou se désister
 // Une icône aquarelle par pôle (dossier assets/ du dépôt GitHub, noms exacts des fichiers du Drive).
@@ -4226,7 +4226,7 @@ function merC7(z, r, f, vis) {
     z.appendChild(t);
     z.appendChild(merEditeurListe('postes_benevoles'));
     // m2.13 : liste dorée et liste noire, ici aussi (et sur la fiche de chaque bénévole : « Liste »)
-    titre('Liste dorée et liste noire', 'Une personne par ligne : son nom et son email. Une étoile ★ ou un carré noir ■ apparaît à côté de son nom. La liste noire n’est jamais invitée à nouveau. Plus simple : depuis la fiche d’un bénévole, « Liste ».');
+    titre('Liste dorée et liste noire', 'Une personne par ligne : son nom, son email et/ou son téléphone. Une étoile dorée ★ ou un carré noir ■ apparaît à côté de son nom. La liste noire n’est jamais invitée à nouveau. Plus simple : depuis la fiche d’un bénévole, « Liste ».');
     const L0 = r.listes || {};
     const eld = editeurPersonnesListe('Liste dorée ★', L0.doree, 'as-liste-doree'), eln = editeurPersonnesListe('Liste noire ■', L0.noire, 'as-liste-noire');
     z.appendChild(eld.boite); z.appendChild(eln.boite);
@@ -4700,9 +4700,15 @@ function ligneFormulaire(r, f) {
 
 // m2.14 : liste dorée ou noire : une ligne par personne (nom, email, Retirer). Garde le format « Prénom Nom : email ».
 function lirePersonnesListe(texte) {
+  // m2.23 : nom, email et/ou téléphone, dans n'importe quel ordre (« Prénom Nom : email : 06 12 34 56 78 »)
   return String(texte || '').split('\n').map((l) => l.trim()).filter(Boolean).map((x) => {
-    const m = /^(.*?)\s*[:<(,]?\s*([^\s:<>(),]+@[^\s:<>(),]+\.[^\s:<>(),]+)\s*[>)]?$/.exec(x);
-    return m ? { nom: m[1].replace(/[:<(,]\s*$/, '').trim(), email: m[2] } : { nom: x, email: '' };
+    let email = '', tel = '';
+    const me = /[^\s:<>(),;]+@[^\s:<>(),;]+\.[^\s:<>(),;]+/.exec(x);
+    if (me) { email = me[0]; x = x.replace(me[0], ' '); }
+    const mt = /\+?\d[\d .\-\/]{7,}\d/.exec(x);
+    if (mt && mt[0].replace(/\D/g, '').length >= 9) { tel = mt[0].trim(); x = x.replace(mt[0], ' '); }
+    const nom = x.replace(/[<>()]/g, ' ').replace(/\s*[:,;]\s*/g, ' ').replace(/\s+/g, ' ').trim();
+    return { nom, email, tel };
   });
 }
 function editeurPersonnesListe(titre, texte, id) {
@@ -4711,23 +4717,29 @@ function editeurPersonnesListe(titre, texte, id) {
   b.appendChild(el('h4', '', titre));
   const z = el('div', 'liste-personnes-lignes'); b.appendChild(z);
   const signaler = () => b.dispatchEvent(new Event('change', { bubbles: true }));
+  const champ = (type, valeur, ph, aria, cle, g) => {
+    const i = document.createElement('input'); i.type = type; i.value = valeur; i.placeholder = ph; i.setAttribute('aria-label', aria);
+    if (type === 'tel') i.inputMode = 'tel';
+    i.addEventListener('input', () => { g[cle] = i.value; });
+    i.addEventListener('change', (e) => { e.stopPropagation(); signaler(); });
+    return i;
+  };
   const dessiner = () => {
     z.textContent = '';
     if (!gens.length) z.appendChild(el('p', 'aide-statut', 'Personne pour l’instant.'));
     gens.forEach((g, k) => {
-      const l = el('div', 'gestion-personne');
-      const n = document.createElement('input'); n.type = 'text'; n.value = g.nom; n.placeholder = 'Prénom et nom'; n.setAttribute('aria-label', titre + ', nom de la personne ' + (k + 1));
-      const m = document.createElement('input'); m.type = 'email'; m.value = g.email; m.placeholder = 'email (facultatif)'; m.setAttribute('aria-label', titre + ', email de la personne ' + (k + 1));
-      n.addEventListener('input', () => { g.nom = n.value; }); m.addEventListener('input', () => { g.email = m.value; });
-      n.addEventListener('change', (e) => { e.stopPropagation(); signaler(); }); m.addEventListener('change', (e) => { e.stopPropagation(); signaler(); });
+      const l = el('div', 'gestion-personne gestion-personne-3');
+      l.appendChild(champ('text', g.nom, 'Prénom et nom', titre + ', nom de la personne ' + (k + 1), 'nom', g));
+      l.appendChild(champ('email', g.email, 'email (facultatif)', titre + ', email de la personne ' + (k + 1), 'email', g));
+      l.appendChild(champ('tel', g.tel, 'téléphone (facultatif)', titre + ', téléphone de la personne ' + (k + 1), 'tel', g));
       const x = el('button', 'btn btn-doux-clair', 'Retirer'); x.type = 'button'; x.addEventListener('click', () => { gens.splice(k, 1); dessiner(); signaler(); });
-      l.appendChild(n); l.appendChild(m); l.appendChild(x); z.appendChild(l);
+      l.appendChild(x); z.appendChild(l);
     });
   };
   const a = el('button', 'btn btn-doux-clair', '+ Ajouter une personne'); a.type = 'button';
-  a.addEventListener('click', () => { gens.push({ nom: '', email: '' }); dessiner(); const ns = z.querySelectorAll('input[type="text"]'); if (ns.length) ns[ns.length - 1].focus(); });
+  a.addEventListener('click', () => { gens.push({ nom: '', email: '', tel: '' }); dessiner(); const ns = z.querySelectorAll('input[type="text"]'); if (ns.length) ns[ns.length - 1].focus(); });
   b.appendChild(a); dessiner();
-  return { boite: b, valeur: () => gens.filter((g) => g.nom.trim() || g.email.trim()).map((g) => (g.nom.trim() && g.email.trim() ? g.nom.trim() + ' : ' + g.email.trim() : (g.email.trim() || g.nom.trim()))).join('\n') };
+  return { boite: b, valeur: () => gens.map((g) => [g.nom.trim(), g.email.trim(), g.tel.trim()].filter(Boolean).join(' : ')).filter(Boolean).join('\n') };
 }
 
 function champsEnregistrables(bloc, liste, apres) {
@@ -5235,7 +5247,7 @@ function construireBenevoles(z, r) {
   const ib = blocReglages('Infos pour les bénévoles', "Ce qui s'affiche en haut du formulaire bénévoles : l'engagement demandé, ce qui est offert, les dates de présence. Une idée par ligne. Vide : rien ne s'affiche.");
   const bIb = champsEnregistrables(ib, [['infos_benevoles', 'Infos (une idée par ligne)', r.infos_benevoles || '', 'ex. Ton engagement : 5 heures par jour au maximum.', 6]]);
   bIb.id = 'reg-enregistrer-infos-benevoles'; z.appendChild(ib);
-  const li = blocReglages('Liste dorée et liste noire', "Une personne par ligne : son nom et son email. Une étoile (liste dorée) ou un carré noir (liste noire) apparaît à côté de son nom. On la reconnaît par son email, ou par son nom s'il n'y a pas d'email. Plus simple : sur la fiche d'un bénévole, « Liste ».");
+  const li = blocReglages('Liste dorée et liste noire', "Une personne par ligne : son nom, son email et/ou son téléphone. Une étoile dorée (liste dorée) ou un carré noir (liste noire) apparaît à côté de son nom. On la reconnaît par son email ou son téléphone, ou par son nom s'il n'y a ni l'un ni l'autre. Plus simple : sur la fiche d'un bénévole, « Liste ».");
   const eLd = editeurPersonnesListe('Liste dorée (★)', r.listes.doree, 'reg-liste-doree'), eLn = editeurPersonnesListe('Liste noire (■)', r.listes.noire, 'reg-liste-noire');
   li.appendChild(eLd.boite); li.appendChild(eLn.boite);
   const sLi = el('div', ''); sLi.setAttribute('role', 'status');
