@@ -1372,7 +1372,7 @@ function reponseCandidature_(id, label) {
 }
 function offrePole_(ligne, pole) {
   if (ligne['Pôle'] !== 'Restauration') return null;
-  if (/dessert|glace/i.test(reponseCandidature_(ligne['id'], ['Catégorie de ton food truck', 'Catégorie de ton activité']))) return { montant: pole.montant2, lien: pole.lien2, nom: 'Food truck desserts et glaces' };
+  if (/dessert|glace/i.test(ligne.__food_type !== undefined ? String(ligne.__food_type) : reponseCandidature_(ligne['id'], ['Catégorie de ton food truck', 'Catégorie de ton activité']))) return { montant: pole.montant2, lien: pole.lien2, nom: 'Food truck desserts et glaces' };
   return { montant: pole.montant, lien: pole.lien, nom: 'Food truck repas' };
 }
 
@@ -1391,7 +1391,8 @@ function construireEmail_(cle, ligne) {
   const payant = String(pole.payant || '').toUpperCase() === 'OUI';
   const duo = String(ligne['Formule'] || '').trim() === 'Duo';
   // Email d'acceptation : lien personnel du dossier final (le code partagé n'est ajouté que s'il est encore accepté).
-  const lienPerso = ((cle === 'acceptee' || cle === 'relance_dossier') && !estBenevole && ligne['id']) ? lienFinalPour_(ligne['id'], reglages.lien_formulaire_final) : '';
+  // m2.21 : aperçu avant que la personne existe (« Ajouter une personne ») : le lien personnel est remplacé par {lien_personnel}, rempli à l'envoi.
+  const lienPerso = ligne.__lien_apercu ? String(ligne.__lien_apercu) : (((cle === 'acceptee' || cle === 'relance_dossier') && !estBenevole && ligne['id']) ? lienFinalPour_(ligne['id'], reglages.lien_formulaire_final) : '');
   const codeAcces = (lienPerso && String(reglages.code_partage_actif || 'OUI').trim().toUpperCase() === 'NON') ? '' : ACCESS_CODE;
   const vars = {
     prenom: ligne['Prénom'], projet: ligne['Projet'], pole: nomAffiche_(ligne['Pôle']), email: ligne['Email'],
@@ -1408,7 +1409,7 @@ function construireEmail_(cle, ligne) {
     lien_faq: reglages.lien_faq, lien_infos_pratiques: reglages.lien_infos_pratiques, lien_whatsapp: estBenevole ? reglages.lien_whatsapp_benevoles : (pole.whatsapp || reglages.lien_whatsapp),
     a_preparer: estBenevole ? '' : texteAPreparer_(ligne['Pôle'], pole, payant),
     nb_etapes: payant ? '3' : '2',
-    __contrat: (cle === 'acceptee' && !estBenevole && !!lireContratPersonne_(ligne['id'])),
+    __contrat: (cle === 'acceptee' && !estBenevole && (!!ligne.__contrat_apercu || !!lireContratPersonne_(ligne['id']))),
     __invitee: String(ligne['Origine'] || '') === 'Invitée'
   };
   const artiste = ligne['Pôle'] === 'Artiste';

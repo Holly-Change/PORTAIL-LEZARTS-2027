@@ -296,6 +296,15 @@ main { padding: 0 0 40px; min-width: 0; }
 .autres-statuts select.etat-neutre { background: #fff; color: var(--navy); }
 .note-suivi { color: var(--doux); margin: 14px 0 0; }
 .avis-email { background: #FFE5E2; border: 2px solid var(--erreur); color: var(--erreur); font-weight: 700; border-radius: 12px; padding: 10px 14px; margin: 0 0 12px; }
+.avis-pret { background: #EEF4FF; border: 1px solid #c9d6f5; color: inherit; font-weight: 700; border-radius: 12px; padding: 10px 14px; margin: 0 0 12px; }   /* m2.21 : email prêt, un seul message calme */
+.ajout-email { margin-top: 14px; padding: 14px; border-radius: 14px; background: rgba(129, 145, 236, .07); }   /* m2.21 */
+.ajout-email textarea { width: 100%; min-height: 220px; }
+.fiche-avis { margin: 10px 0 14px; padding: 12px 14px; border-radius: 14px; background: #f3f8f2; border: 1px solid #cfe5cc; }   /* m2.21 : ce qui vient de se passer, en haut de la fiche */
+.fiche-avis p { margin: 4px 0; }
+.fiche-avis .avis-attention { color: #8a4b00; }
+.email-grise { opacity: .55; }   /* m2.21 : partie Email inactive tant que le contrat manque */
+.email-grise .attente-contrat { font-style: italic; }
+.contrat-etat-fiche.a-faire { color: inherit; background: none; border: 0; padding: 0; font-weight: 700; }   /* m2.21 : une consigne calme, pas une alerte rouge */
 .historique { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .historique li { display: grid; grid-template-columns: minmax(0, 1.6fr) auto auto minmax(0, 2fr); gap: 6px 14px; align-items: center; padding: 8px 0; border-top: 1px solid var(--ligne); }
 .historique li:first-child { border-top: 0; }
@@ -2139,8 +2148,8 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
 </div>
 
 <script>
-const VERSION_PAGE = 'm2.20';   // version de CETTE page : comparée à celle du serveur pour repérer une page restée en mémoire
-const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxrA8B-fuNFLxkKU83vylKfuApGe05800XXqlum_I7mIRzL9VUfgC4WC9v55FTlSj12qA/exec';
+const VERSION_PAGE = 'm2.21';   // version de CETTE page : comparée à celle du serveur pour repérer une page restée en mémoire
+const SCRIPT_URL = 'https://script.google.com/macros/s/A-REMPLIR-ADRESSE-DU-SCRIPT/exec';
 const STATUTS = ['À étudier', 'Accepté', "Liste d'attente", 'Refusé'];
 const STATUTS_BENEVOLES = STATUTS.concat(['Confirmé', 'Désistement']);   // un bénévole peut aussi être confirmé, ou se désister
 // Une icône aquarelle par pôle (dossier assets/ du dépôt GitHub, noms exacts des fichiers du Drive).
@@ -3684,6 +3693,8 @@ function detailTexte(o) {
 
 /* ---------- Comptes : code de départ à remplacer, rôle, « Mon compte » ---------- */
 const LIBELLE_ROLE = { maitre: 'organisatrice principale', referente: 'référente' };
+// m2.21 : l'accès avec le mot de passe commun est celui de l'administratrice ; les comptes nommés gardent leur rôle.
+function libelleRole(c) { return c && c.commun ? 'administratrice' : (LIBELLE_ROLE[c.role] || c.role); }
 function montrerChangementCode() {
   $('app').hidden = true; $('ecran-connexion').hidden = true; $('ecran-code').hidden = false;
   $('code-titre').textContent = 'Bienvenue' + (compte.nom ? ' ' + compte.nom : '') + ' : choisis ton code';
@@ -3712,12 +3723,12 @@ function appliquerRole() {
   document.querySelectorAll('button[data-vue="stats"]').forEach((b) => { b.hidden = ref; });
   document.querySelectorAll('button[data-vue="benevoles"]').forEach((b) => { b.hidden = ref && (compte.poles || []).indexOf('Bénévoles') < 0; });
   const qui = $('compte-qui');
-  if (qui) qui.textContent = compte.nom ? 'Connecté·e : ' + compte.nom + ' (' + (LIBELLE_ROLE[compte.role] || compte.role) + (ref && compte.poles.length ? ' : ' + compte.poles.map(nomPole).join(', ') : '') + ')' : '';
+  if (qui) qui.textContent = compte.nom ? 'Connecté·e : ' + compte.nom + ' (' + libelleRole(compte) + (ref && compte.poles.length ? ' : ' + compte.poles.map(nomPole).join(', ') : '') + ')' : '';
 }
 function construireCompte(zone) {
   const c = el('section', 'carte reglage-bloc'); c.id = 'reglage-compte';
   c.appendChild(el('h2', '', 'Mon compte')); c.appendChild(lienAide('r-changer-code'));
-  c.appendChild(el('p', 'compte', compte.nom + ' : ' + (LIBELLE_ROLE[compte.role] || compte.role) + (compte.role === 'referente' ? '. Tes pôles : ' + (compte.poles || []).join(', ') + '.' : '. Tu vois tous les pôles.')));
+  c.appendChild(el('p', 'compte', compte.nom + ' : ' + libelleRole(compte) + (compte.role === 'referente' ? '. Tes pôles : ' + (compte.poles || []).join(', ') + '.' : '. Tu vois tous les pôles.')));
   const a = champReglage('Mon code actuel', '', { type: 'password', nom: 'compte-actuel' });
   const n = champReglage('Mon nouveau code (8 caractères au moins)', '', { type: 'password', nom: 'compte-nouveau' });
   const k = champReglage('Mon nouveau code, encore une fois', '', { type: 'password', nom: 'compte-confirme' });
@@ -6339,7 +6350,7 @@ function progression(zone, messages) {
 function ouvrirAjoutPersonne() {
   const zone = $('ajout-personne'); zone.hidden = false; zone.innerHTML = '';
   zone.appendChild(el('h2', '', 'Les infos de la personne')); zone.appendChild(lienAide('r-ajouter'));
-  zone.appendChild(el('p', 'meta', "Pas de candidature : la fiche est créée directement à « Accepté ». L'email « Ta place est confirmée » est préparé, il part quand tu presses Envoyer."));
+  zone.appendChild(el('p', 'meta', "Pas de candidature : la fiche est créée directement à « Accepté », avec son contrat, et l'email « Ta place est confirmée » part tout de suite (relis-le juste en dessous)."));
   const poles = polesAjoutables();
   if (!poles.length) { zone.appendChild(el('p', 'message ko', "Aucun pôle ne t'est attribué pour ajouter quelqu'un.")); return; }
   const selPole = document.createElement('select'); selPole.id = 'ajout-pole';
@@ -6355,23 +6366,67 @@ function ouvrirAjoutPersonne() {
   const selCamion = document.createElement('select'); selCamion.id = 'ajout-food'; ['Food truck repas', 'Food truck desserts et glaces'].forEach((v) => { const o = document.createElement('option'); o.value = v; o.textContent = v; selCamion.appendChild(o); }); rangCamion.appendChild(selCamion); zone.appendChild(rangCamion);
   const rangNote = el('div', 'rang'); rangNote.appendChild(el('label', '', 'Note pour l’équipe (facultatif)'));
   const note = document.createElement('textarea'); note.id = 'ajout-note'; note.rows = 2; note.maxLength = 500; rangNote.appendChild(note); zone.appendChild(rangNote);
+  // m2.21 : son contrat (obligatoire) et l'email, dans le même cadre : tout part en une fois.
+  const rangContrat = el('div', 'rang'); const labC = el('label', '', 'Son contrat (PDF)'); labC.htmlFor = 'ajout-contrat'; rangContrat.appendChild(labC);
+  const fichierC = document.createElement('input'); fichierC.type = 'file'; fichierC.id = 'ajout-contrat'; fichierC.accept = 'application/pdf,.pdf'; fichierC.required = true; rangContrat.appendChild(fichierC);
+  rangContrat.appendChild(el('p', 'meta', 'Le contrat préparé pour cette personne (avec son nom). Il part en pièce jointe de l’email. 10 Mo au maximum.'));
+  zone.appendChild(rangContrat);
+  const blocMail = el('div', 'ajout-email'); blocMail.id = 'ajout-email';
+  blocMail.appendChild(el('h3', '', 'L’email qui part'));
+  const infoMail = el('p', 'meta', ''); infoMail.id = 'ajout-email-info'; blocMail.appendChild(infoMail);
+  const lObj = el('label', 'etiq', 'Objet'); lObj.htmlFor = 'ajout-mail-objet';
+  const mailObjet = document.createElement('input'); mailObjet.type = 'text'; mailObjet.id = 'ajout-mail-objet'; mailObjet.className = 'champ-mail'; mailObjet.maxLength = 200;
+  const lCorps = el('label', 'etiq', 'Texte de l’email (tu peux ajouter un mot personnel)'); lCorps.htmlFor = 'ajout-mail-corps';
+  const mailCorps = document.createElement('textarea'); mailCorps.id = 'ajout-mail-corps'; mailCorps.className = 'champ-mail'; mailCorps.rows = 12; mailCorps.maxLength = 20000;
+  [lObj, mailObjet, lCorps, mailCorps].forEach((x) => blocMail.appendChild(x));
+  blocMail.appendChild(el('p', 'meta', '{lien_personnel} sera remplacé par son lien personnel au moment de l’envoi.'));
+  const reinit = el('button', 'btn btn-doux-clair', 'Remettre le texte prévu'); reinit.type = 'button'; reinit.id = 'ajout-mail-reinit'; reinit.hidden = true; blocMail.appendChild(reinit);
+  zone.appendChild(blocMail);
+  let mailModifie = false, mailComplet = false, tourApercu = 0;
+  [mailObjet, mailCorps].forEach((x) => x.addEventListener('input', () => { mailModifie = true; reinit.hidden = false; }));
+  const chargerApercu = async (forcer) => {
+    const n = ++tourApercu;
+    let r = null;
+    try { r = await appel({ op: 'personne_email_apercu', token: jeton, pole: selPole.value, prenom: f.prenom.value, nom: f.nom.value, email: f.email.value, formule: selDuo.value, food_type: selCamion.value }); } catch (err) { r = null; }
+    if (n !== tourApercu || !r || sessionExpiree(r)) return;
+    if (!r.ok) { infoMail.className = 'message ko'; infoMail.textContent = r.error || 'Aperçu impossible.'; mailComplet = false; return; }
+    mailComplet = !!r.complet;
+    if (!r.complet) { infoMail.className = 'message ko'; infoMail.textContent = 'L’email ne peut pas partir : ' + String(r.manque || '').replace(/^À compléter : /, 'il manque '); return; }
+    infoMail.className = 'meta'; infoMail.textContent = r.reel ? 'Il part à la personne dès que tu presses « Ajouter et envoyer ».' : 'Mode TEST : il part à l’adresse de test, pas à la personne.';
+    if (!mailModifie || forcer) { mailObjet.value = r.objet; mailCorps.value = r.corps; mailModifie = false; reinit.hidden = true; }
+  };
+  let minuteur = null;
+  const plusTard = () => { clearTimeout(minuteur); minuteur = setTimeout(() => chargerApercu(false), 450); };
+  reinit.addEventListener('click', () => chargerApercu(true));
   const adapter = () => { rangDuo.hidden = POLES_AVEC_DUO.indexOf(selPole.value) < 0; rangCamion.hidden = selPole.value !== 'Restauration'; };
-  selPole.addEventListener('change', adapter); adapter();
+  selPole.addEventListener('change', () => { adapter(); chargerApercu(false); }); adapter();
+  [f.prenom, f.nom].forEach((x) => x.addEventListener('input', plusTard));
+  [selDuo, selCamion].forEach((x) => x.addEventListener('change', () => chargerApercu(false)));
+  chargerApercu(false);
   const etat = el('div', ''); etat.setAttribute('role', 'status'); etat.id = 'ajout-etat';
   const actions = el('div', 'actions');
-  const valider = el('button', 'btn', 'Ajouter et ouvrir sa fiche'); valider.type = 'button'; valider.id = 'ajout-valider';
+  const valider = el('button', 'btn', 'Ajouter et envoyer'); valider.type = 'button'; valider.id = 'ajout-valider';
   const annuler = el('button', 'btn btn-doux-clair', 'Annuler'); annuler.type = 'button'; annuler.id = 'ajout-annuler';
   actions.appendChild(valider); actions.appendChild(annuler); zone.appendChild(actions); zone.appendChild(etat);
   let confirmerDoublon = false;
-  ['input', 'change'].forEach((ev) => f.email.addEventListener(ev, () => { confirmerDoublon = false; valider.textContent = 'Ajouter et ouvrir sa fiche'; }));
+  ['input', 'change'].forEach((ev) => f.email.addEventListener(ev, () => { confirmerDoublon = false; valider.textContent = 'Ajouter et envoyer'; }));
+  const lirePdf = (fichier) => new Promise((ok, ko) => { const l = new FileReader(); l.onload = () => ok(String(l.result)); l.onerror = () => ko(new Error('lecture')); l.readAsDataURL(fichier); });
   annuler.addEventListener('click', () => { zone.hidden = true; zone.innerHTML = ''; });
   valider.addEventListener('click', async () => {
     etat.className = ''; etat.textContent = '';
-    const corps = { op: 'personne_ajouter', token: jeton, pole: selPole.value, prenom: f.prenom.value, nom: f.nom.value, email: f.email.value, email_confirmer: f.email_confirmer.value, formule: selDuo.value, food_type: selCamion.value, note: note.value, confirmer_doublon: confirmerDoublon };
+    const pdf = fichierC.files && fichierC.files[0];
+    if (!pdf) { etat.className = 'message ko'; etat.textContent = 'Ajoute son contrat (PDF) : il part avec l’email.'; fichierC.focus(); return; }
+    if (!/\.pdf$/i.test(pdf.name) && pdf.type !== 'application/pdf') { etat.className = 'message ko'; etat.textContent = 'Le contrat doit être un PDF.'; return; }
+    if (pdf.size > 10 * 1024 * 1024) { etat.className = 'message ko'; etat.textContent = 'Le contrat est trop lourd (10 Mo au maximum).'; return; }
+    if (!mailComplet) { etat.className = 'message ko'; etat.textContent = 'L’email ne peut pas encore partir : regarde le message au-dessus du texte.'; return; }
+    if (!mailObjet.value.trim() || !mailCorps.value.trim()) { etat.className = 'message ko'; etat.textContent = 'L’objet et le texte de l’email ne peuvent pas être vides.'; return; }
+    const corps = { op: 'personne_ajouter', token: jeton, pole: selPole.value, prenom: f.prenom.value, nom: f.nom.value, email: f.email.value, email_confirmer: f.email_confirmer.value, formule: selDuo.value, food_type: selCamion.value, note: note.value, confirmer_doublon: confirmerDoublon,
+      envoyer: true, contrat_nom: pdf.name, contrat_contenu: '', email_objet: mailObjet.value, email_corps: mailCorps.value };
     valider.disabled = true; annuler.disabled = true; const texteBouton = valider.textContent; valider.textContent = 'Ajout en cours…';
-    const arreter = progression(etat, ['Création de la fiche…', 'Création du dossier dans le Drive…', 'Préparation de l’email « Ta place est confirmée »…', 'Encore quelques secondes, le Drive est un peu lent…']);
+    const arreter = progression(etat, ['Création de la fiche…', 'Création du dossier dans le Drive…', 'Ajout du contrat…', 'Envoi de l’email « Ta place est confirmée »…', 'Encore quelques secondes, le Drive est un peu lent…']);
     let r = null;
-    try { r = await appel(corps); } catch (err) { r = { ok: false, error: 'Connexion impossible. Réessaie dans un instant.' }; }
+    try { corps.contrat_contenu = await lirePdf(pdf); } catch (err) { r = { ok: false, error: 'Le contrat n’a pas pu être lu. Choisis-le à nouveau.' }; }   // m2.21 : lu après le début de la barre de progression
+    if (!r) { try { r = await appel(corps); } catch (err) { r = { ok: false, error: 'Connexion impossible. Réessaie dans un instant.' }; } }
     arreter();
     valider.disabled = false; annuler.disabled = false; valider.textContent = texteBouton;
     if (sessionExpiree(r)) return;
@@ -6386,15 +6441,13 @@ function ouvrirAjoutPersonne() {
     // La ligne arrive dans la réponse : on l'ajoute à la liste sans rien recharger (recharger la liste prenait plusieurs secondes).
     if (r.item) { items.unshift(r.item); dessinerCandidatures(); dessinerSousMenu(); dessinerAccueil(); }
     else { try { await charger(); } catch (err) { /* la liste se mettra à jour plus tard */ } }
-    if (r.avertissements && r.avertissements.length) {
-      etat.className = 'message ok'; etat.textContent = 'Personne ajoutée. Attention : ' + r.avertissements.join(' ');
-      actions.innerHTML = '';
-      const ouvrir = el('button', 'btn', 'Ouvrir sa fiche'); ouvrir.type = 'button'; ouvrir.id = 'ajout-ouvrir'; ouvrir.addEventListener('click', () => { zone.hidden = true; zone.innerHTML = ''; ouvrirFiche('candidature', r.id); });
-      actions.appendChild(ouvrir);
-      return;
-    }
+    // m2.21 : le cadre se vide et la fiche s'ouvre tout de suite ; ce qui s'est passé (et les avertissements) est écrit en haut de la fiche.
+    const avis = [];
+    if (r.envoi && r.envoi.ok) avis.push({ ok: true, texte: '✓ Personne ajoutée, contrat joint, email « Ta place est confirmée » envoyé.' });
+    else avis.push({ ok: true, texte: '✓ Personne ajoutée.' });
+    (r.avertissements || []).forEach((a) => avis.push({ ok: false, texte: a }));
     zone.hidden = true; zone.innerHTML = '';
-    ouvrirFiche('candidature', r.id);
+    ouvrirFiche('candidature', r.id, '', avis);
   });
   f.prenom.focus();
 }
@@ -6948,7 +7001,7 @@ function sessionExpiree(r) {
 }
 
 function ouvrirDetail(id) { return ouvrirFiche('candidature', id); }
-async function ouvrirFiche(genre, id, tab) {
+async function ouvrirFiche(genre, id, tab, avis) {   // m2.21 : avis = messages montrés en haut de la fiche (ex. après « Ajouter une personne »)
   detailId = id; detailGenre = genre; detailTab = tab || '';
   const zone = $('detail');
   zone.innerHTML = '';
@@ -6961,6 +7014,11 @@ async function ouvrirFiche(genre, id, tab) {
     if (!r.ok) throw new Error(r.error || 'Erreur');
     if (detailId !== id) return;
     dessinerDetail(r.detail, r.listes || {}, r.mode);
+    if (avis && avis.length) {
+      const b = el('div', 'fiche-avis'); b.id = 'fiche-avis'; b.setAttribute('role', 'status');
+      avis.forEach((a) => b.appendChild(el('p', a.ok ? 'avis-ok' : 'avis-attention', a.texte)));
+      zone.insertBefore(b, zone.children[1] || null);
+    }
     chargerPhotos(id);
   } catch (err) {
     zone.innerHTML = '';
@@ -7661,13 +7719,20 @@ function dessinerDetail(d, listes, mode) {
   // Email prêt
   let envoiEtat = d.envoi_en_cours || null;
   function redessinerEmail(pret) {
-    emailZone.innerHTML = '';
+    emailZone.innerHTML = ''; emailZone.classList.remove('email-grise');
     emailZone.appendChild(el('h2', '', 'Email')); emailZone.appendChild(lienAide('r-acceptation'));
     const enCours = bandeauEnvoi(envoiEtat); if (enCours) emailZone.appendChild(enCours);
     if (!pret) { emailZone.appendChild(el('p', 'meta', "Aucun email prêt. Change un statut pour en préparer un.")); return; }
+    // m2.21 : contrat manquant : toute la partie Email est grisée, avec une seule phrase calme (plus d'alertes rouges empilées).
+    if (pret.bloque) {
+      emailZone.classList.add('email-grise');
+      emailZone.appendChild(el('p', 'titre-pret', pret.libelle));
+      emailZone.appendChild(el('p', 'meta attente-contrat', 'S’active dès que le contrat est ajouté.'));
+      return;
+    }
     emailZone.appendChild(el('p', 'titre-pret', 'Prêt : ' + pret.libelle));
     if (pret.erreur) { emailZone.appendChild(el('p', 'message ko', pret.erreur)); return; }
-    emailZone.appendChild(el('p', 'avis-email', '⚠ Cet email n\u2019est pas encore parti. Relis-le, puis clique sur Envoyer.'));
+    emailZone.appendChild(el('p', 'avis-pret', 'Email prêt : relis-le, puis Envoyer.'));
     emailZone.appendChild(el('p', 'ligne-mail', 'Destinataire : ' + pret.destinataire + (pret.reel ? (genre === 'candidature' ? ' (le candidat)' : ' (la personne concernée)') : ' (adresse de test)')));
     if (pret.piece_jointe) emailZone.appendChild(el('p', 'ligne-mail piece-jointe', '📎 Contrat joint : ' + pret.piece_jointe));
     if (pret.bloque) {
@@ -7859,8 +7924,8 @@ function dessinerDetail(d, listes, mode) {
     let confirmeRetrait = false;
     const dessinerC = () => {
       const cj = d.contrat_joint;
-      etatC.className = 'contrat-etat-fiche ' + (cj ? 'ok' : 'ko');
-      etatC.textContent = cj ? '✓ Contrat ajouté : ' + cj.nom + ' (le ' + cj.date + ')' : ((d.contrat_obligatoire !== undefined ? d.contrat_obligatoire : d.contrat_requis) === false ? "Aucun contrat ajouté. Il n'est pas obligatoire pour le moment." : "Aucun contrat ajouté. L'email d'acceptation ne peut pas partir sans lui.");
+      etatC.className = 'contrat-etat-fiche ' + (cj ? 'ok' : 'a-faire');   // m2.21 : une consigne calme, pas une alerte rouge
+      etatC.textContent = cj ? '✓ Contrat ajouté : ' + cj.nom + ' (le ' + cj.date + ')' : ((d.contrat_obligatoire !== undefined ? d.contrat_obligatoire : d.contrat_requis) === false ? "Aucun contrat ajouté. Il n'est pas obligatoire pour le moment." : "Étape 1 : ajoute son contrat (PDF). L’email s’active ensuite.");
       boutonC.textContent = cj ? 'Remplacer le contrat' : 'Ajouter le contrat';
       indiceC.textContent = cj ? 'Pour le remplacer, choisis un autre PDF : il est ajouté tout de suite.' : 'Choisis le PDF : il est ajouté tout de suite.';
       retirerC.hidden = !cj; confirmeRetrait = false; retirerC.textContent = 'Retirer le contrat';

@@ -54,7 +54,7 @@ function eqCodeAleatoire_() {
 }
 function eqCompteAdminHash_() { return PropertiesService.getScriptProperties().getProperty('admin_hash') || ''; }
 function eqCompteVue_(c) { return { id: c.id, nom: c.nom, role: c.role, poles: c.role === 'maitre' ? [] : (c.poles || []), doit_changer: !!c.doit_changer }; }
-function eqComptePublic_(sess) { return { nom: sess.nom, role: sess.role, poles: sess.poles, doit_changer: !!sess.doit_changer }; }
+function eqComptePublic_(sess) { return { nom: sess.nom, role: sess.role, poles: sess.poles, doit_changer: !!sess.doit_changer, commun: sess.id === 'commun' }; }   // m2.21 : commun = l'accès avec le mot de passe commun (l'administratrice)
 
 // La session d'un jeton : le compte (relu à chaque fois, donc un changement de droits ou de code agit tout de suite), ou null.
 function eqSessionLire_(jeton) {
@@ -91,7 +91,7 @@ function eqConnexion_(code) {
     const jeton = eqNouveauJeton_();
     cache.put('eq_jeton_' + jeton, JSON.stringify(compte ? { c: compte.id, h: compte.hash } : { c: 'commun', h: eqHash_(commun) }), EQ_SESSION_SECONDES);
     eqJournaliserConnexion_(jeton);
-    return { ok: true, token: jeton, compte: compte ? eqCompteVue_(compte) : { nom: 'Orga', role: 'maitre', poles: [], doit_changer: false } };
+    return { ok: true, token: jeton, compte: compte ? eqCompteVue_(compte) : { nom: 'Orga', role: 'maitre', poles: [], doit_changer: false, commun: true } };
   }
   Utilities.sleep(1000);
   const echecs = Number(cache.get('eq_echecs') || 0) + 1;
@@ -360,7 +360,7 @@ function eqPoleDuDossier_(urlDossier) {
 function eqPoleDe_(op, data) {
   const id = clean_(data.id), tab = clean_(data.tab), type = clean_(data.type), genre = clean_(data.genre);
   if (op === 'detail_participant' || op === 'contrat_signe_ajouter' || op === 'document_ajouter' || (op === 'fichier_ouvrir' && tab)) return eqPoleDeOnglet_(tab);
-  if (op === 'personne_ajouter') return eqPoleNom_(clean_(data.pole));
+  if (op === 'personne_ajouter' || op === 'personne_email_apercu') return eqPoleNom_(clean_(data.pole));
   if (op === 'detail_benevole' || op === 'benevole_contrat_relancer' || op === 'benevole_pole_definitif' || op === 'benevole_marquer') return 'Bénévoles';
   if ((op === 'photos_list' || op === 'photo' || op === 'photo_hd') && type === 'participant') return eqPoleDeOnglet_(tab);
   if ((op === 'photos_list' || op === 'photo' || op === 'photo_hd') && type === 'benevole') return 'Bénévoles';
@@ -521,6 +521,7 @@ function equipe_(data) {
   if (op === 'benevole_marquer') return eqVerrouille_(function () { return eqBenevoleMarquer_(clean_(data.id), clean_(data.marque)); });   // m2.13
   if (op === 'benevole_pole_definitif') return eqVerrouille_(function () { return eqPoleDefinitif_(clean_(data.id), data.pole); });
   if (op === 'personne_ajouter') return eqVerrouille_(function () { return eqPersonneAjouter_(data); });
+  if (op === 'personne_email_apercu') return eqPersonneEmailApercu_(data);   // m2.21 : l'email « Ta place est confirmée » montré avant l'ajout
   if (op === 'contrat_envoyer') return eqVerrouille_(function () { return eqContratEnvoyer_(clean_(data.id)); });
   if (op === 'status') return eqVerrouille_(function () { return eqStatut_(clean_(data.id), clean_(data.piste), clean_(data.valeur)); });
   if (op === 'list_participants') return eqFiltrerListe_(sess, eqListeParticipants_());
@@ -2073,6 +2074,18 @@ function eqPersonneAjouter_(data) {
     if (['Food truck repas', 'Food truck desserts et glaces'].indexOf(typeCamion) < 0) return non('Choisis la catégorie du food truck : repas, ou desserts et glaces.');
   }
   const note = clean_(data.note).slice(0, 500);
+  // m2.21 : en une seule étape : contrat (obligatoire) + email relu et modifié, envoyé tout de suite. Tout est vérifié AVANT de créer la fiche.
+  const enUneFois = data.envoyer === true;
+  let pdfContrat = null, editEmail = null;
+  if (enUneFois) {
+    if (!String(data.contrat_contenu || '')) return non('Ajoute son contrat (PDF) : il part avec l’email.');
+    pdfContrat = eqLirePdf_(data.contrat_nom, data.contrat_contenu);
+    if (pdfContrat.error) return non(pdfContrat.error);
+    const objetE = String(data.email_objet || '').replace(/[\r\n]+/g, ' ').trim().slice(0, 200);
+    const corpsE = String(data.email_corps || '').replace(/\r\n/g, '\n').trim().slice(0, 20000);
+    if (!objetE || !corpsE) return non("L'objet et le texte de l'email ne peuvent pas être vides.");
+    editEmail = { objet: objetE, corps: corpsE };
+  }
   // Une même adresse déjà dans le Portail (candidature ou invitée) : on prévient, on n'ajoute qu'après confirmation.
   const existants = eqDoublonsEmail_(email);
   if (existants.length && !data.confirmer_doublon && !emailsLibres_()[email]) {
@@ -2097,11 +2110,45 @@ function eqPersonneAjouter_(data) {
   const avertissements = [];
   if (!estOuvert_('formulaire_final_ouvert')) avertissements.push("Le dossier final est fermé : le lien de l'email mènerait à un message « fermé ».");
   eqJournalReglage_('Équipe', 'Personne ajoutée', '', pole + ' : ' + projet);
+  // m2.21 : le contrat est rangé, puis l'email (tel que relu à l'écran) part tout de suite, avec son lien personnel et le contrat.
+  let envoi = null;
+  if (enUneFois) {
+    const rc = eqContratPersonneTeleverser_(id, data.contrat_nom, data.contrat_contenu);
+    if (!rc.ok) avertissements.push('Le contrat n’a pas pu être ajouté : ' + (rc.error || '') + ' Ajoute-le sur sa fiche, puis envoie l’email.');
+    else {
+      const ligneS = trouverSuivi_(id);
+      const em = ligneS ? construireEmail_('acceptee', ligneS) : { erreur: 'Ligne de suivi introuvable.' };
+      if (em.erreur) avertissements.push('L’email n’est pas parti : ' + em.erreur);
+      else {
+        const lienReel = lienFinalPour_(id, lireReglages_().lien_formulaire_final) || '';
+        const corpsFinal = editEmail.corps.split(EQ_LIEN_APERCU).join(lienReel);
+        const r2 = eqEnvoyer_(id, { objet: editEmail.objet, corps: corpsFinal, base: String(em.options.body || '') }, '', null);
+        envoi = { ok: !!r2.ok, statut: r2.statut || '', error: r2.ok ? '' : (r2.error || r2.detail || '') };
+        if (!r2.ok) avertissements.push('L’email n’est pas parti : ' + (r2.error || r2.detail || 'erreur inconnue') + ' Tu peux le renvoyer depuis sa fiche.');
+      }
+    }
+  }
   // La ligne telle qu'elle apparaît dans la liste : la page l'ajoute tout de suite, sans recharger toute la liste.
   const item = { id: id, date: recu, pole: pole, projet: projet, formule: formule, prenom: prenom, nom: nom, email: email, telephone: telephone, dossier: dossier.getUrl(), fiche: '',
     selection: r.statuts ? r.statuts['Sélection'] : 'Accepté', dossier_final: r.statuts ? r.statuts['Dossier final'] : 'Non reçu', paiement: r.statuts ? r.statuts['Paiement'] : '', confirmation: r.statuts ? r.statuts['Confirmation'] : 'En attente',
     alerte: '', email_a_envoyer: !!(r.email_pret && !r.email_pret.bloque), origine: 'Invitée' };
-  return { ok: true, id: id, item: item, avertissements: avertissements, statuts: r.statuts, email_pret: r.email_pret, doublon_confirme: existants.length > 0 };
+  if (envoi && envoi.ok) { item.email_a_envoyer = false; item.confirmation = item.confirmation; }
+  return { ok: true, id: id, item: item, avertissements: avertissements, statuts: r.statuts, email_pret: envoi && envoi.ok ? null : r.email_pret, envoi: envoi, doublon_confirme: existants.length > 0 };
+}
+// m2.21 : l'email « Ta place est confirmée » montré dans « Ajouter une personne », AVANT de créer la fiche (rien n'est écrit).
+// Le lien personnel n'existe pas encore : il apparaît comme {lien_personnel} et il est rempli à l'envoi.
+const EQ_LIEN_APERCU = '{lien_personnel}';
+function eqPersonneEmailApercu_(data) {
+  const pole = clean_(data.pole);
+  if (CATEGORIES.indexOf(pole) < 0 || pole === POLE_BENEVOLE) return { ok: false, error: 'Choisis un pôle dans la liste.' };
+  const prenom = clean_(data.prenom).slice(0, 80) || 'Prénom', nom = clean_(data.nom).slice(0, 80);
+  const duoPossible = ['Artisan', 'Bien-être', 'Services'].indexOf(pole) >= 0;
+  const ligne = { id: '', 'Pôle': pole, 'Prénom': prenom, 'Nom': nom, 'Projet': (prenom + ' ' + nom).trim(), 'Email': clean_(data.email), 'Formule': (duoPossible && clean_(data.formule) === 'Duo') ? 'Duo' : 'Individuel',
+    'Origine': 'Invitée', __lien_apercu: EQ_LIEN_APERCU, __contrat_apercu: true };
+  if (pole === 'Restauration') ligne.__food_type = clean_(data.food_type);
+  const em = construireEmail_('acceptee', ligne);
+  if (em.erreur) return { ok: true, complet: false, manque: String(em.erreur), objet: '', corps: '' };
+  return { ok: true, complet: true, objet: String(em.options.subject || '').replace(/^\[TEST pour [^\]]*\] /, ''), corps: String(em.options.body || ''), reel: !!em.reel };
 }
 function eqContratPersonneRetirer_(id) {
   if (!eqIdValide_(id)) return { ok: false, error: 'Candidature inconnue.' };
