@@ -298,6 +298,14 @@ main { padding: 0 0 40px; min-width: 0; }
 .avis-email { background: #FFE5E2; border: 2px solid var(--erreur); color: var(--erreur); font-weight: 700; border-radius: 12px; padding: 10px 14px; margin: 0 0 12px; }
 .avis-pret { background: #EEF4FF; border: 1px solid #c9d6f5; color: inherit; font-weight: 700; border-radius: 12px; padding: 10px 14px; margin: 0 0 12px; }   /* m2.21 : email prêt, un seul message calme */
 .ajout-email { margin-top: 14px; padding: 14px; border-radius: 14px; background: rgba(129, 145, 236, .07); }   /* m2.21 */
+/* m2.22 : contrat et email en pleine largeur ; le contrat dans une carte bien visible */
+.carte-ajouter .carte-ajout > .ajout-email, .carte-ajouter .carte-ajout > .ajout-contrat { grid-column: 1 / -1; }
+.ajout-contrat { margin-top: 10px; padding: 16px; border-radius: 14px; border: 2px dashed var(--turquoise-clair, #5cc6c0); background: rgba(92, 198, 192, .08); }
+.ajout-contrat h3 { margin: 0 0 6px; }
+.ajout-contrat input[type=file] { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.ajout-contrat .btn-choisir { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+.ajout-contrat .nom-contrat { margin: 10px 0 0; font-weight: 700; }
+.ajout-contrat .nom-contrat.vide { font-weight: 400; color: var(--texte-doux, #666); }
 .ajout-email textarea { width: 100%; min-height: 220px; }
 .fiche-avis { margin: 10px 0 14px; padding: 12px 14px; border-radius: 14px; background: #f3f8f2; border: 1px solid #cfe5cc; }   /* m2.21 : ce qui vient de se passer, en haut de la fiche */
 .fiche-avis p { margin: 4px 0; }
@@ -2148,8 +2156,8 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
 </div>
 
 <script>
-const VERSION_PAGE = 'm2.21';   // version de CETTE page : comparée à celle du serveur pour repérer une page restée en mémoire
-const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxrA8B-fuNFLxkKU83vylKfuApGe05800XXqlum_I7mIRzL9VUfgC4WC9v55FTlSj12qA/exec';
+const VERSION_PAGE = 'm2.22';   // version de CETTE page : comparée à celle du serveur pour repérer une page restée en mémoire
+const SCRIPT_URL = 'https://script.google.com/macros/s/A-REMPLIR-ADRESSE-DU-SCRIPT/exec';
 const STATUTS = ['À étudier', 'Accepté', "Liste d'attente", 'Refusé'];
 const STATUTS_BENEVOLES = STATUTS.concat(['Confirmé', 'Désistement']);   // un bénévole peut aussi être confirmé, ou se désister
 // Une icône aquarelle par pôle (dossier assets/ du dépôt GitHub, noms exacts des fichiers du Drive).
@@ -4015,6 +4023,7 @@ const MER_LISTES = {
   types_artistes: { titre: 'Types de proposition des artistes', aide: 'Un choix par ligne, par exemple : Concert, Spectacle, DJ set.' },
   postes_benevoles: { titre: 'Les postes des bénévoles', aide: 'Un poste par ligne : NOM : ce que la personne fait. Par exemple : Accueil : accueillir les participants.' },
   musiciens_volants: { titre: 'Musiciens volants' },
+  atelier_type2_questions: { titre: 'Ses questions au dossier final (obligatoires)', aide: 'Une question par ligne, 5 au maximum. Seules les personnes de ce type les voient.' },   // m2.22
   hebergement_artistes: { titre: 'Hébergement des artistes (facultatif)', aide: 'Un choix par ligne, par exemple : Je dors en tente. Liste vide : la question n’est pas posée. Les artistes peuvent ne pas répondre.' }
 };
 function merEditeurListe(cle) {
@@ -4407,6 +4416,23 @@ function merFormulaires(z, nom) {
       zone.appendChild(blocAFournir(p, true));
       // m2.15 : les musiciens volants sont demandés dans le dossier final des artistes : leur liste se remplit ici
       if (nom === 'Artiste') { const sV = el('div', 'mer-listes'); sV.appendChild(el('p', 'aide-statut', 'Dans le dossier final, chaque artiste dit avec quels musiciens volants elle aimerait jouer (ou « Aucun »). Liste vide : la question n’est pas posée.')); sV.appendChild(merEditeurListe('musiciens_volants')); sV.appendChild(merEditeurListe('hebergement_artistes')); zone.appendChild(sV); }   // m2.16 : hébergement
+      // m2.22 : 2e type d'atelier (ex. immersions) : interrupteur, noms, questions du dossier final
+      if (nom === 'Atelier') {
+        const rg = reglagesDonnees || {}, sT = el('div', 'mer-listes mer-type-atelier'); sT.id = 'mer-type-atelier';
+        sT.appendChild(el('h4', '', 'Un 2e type d’atelier'));
+        sT.appendChild(el('p', 'aide-statut', 'Par exemple des immersions l’après-midi, en plus des ateliers habituels. Tu choisis le type dans « Ajouter une personne » ; les personnes de ce type ont leurs propres questions au dossier final.'));
+        const detail = el('div', ''); detail.hidden = String(rg.atelier_type2_actif || 'NON').toUpperCase() !== 'OUI';
+        sT.appendChild(simpleOuiNon('Proposer un 2e type d’atelier', 'Non : rien ne change, personne ne le voit.', !detail.hidden,
+          async (v) => { const r = await merReglagesEcrire({ atelier_type2_actif: v ? 'OUI' : 'NON' }); if (r && r.ok) { reglagesDonnees.atelier_type2_actif = v ? 'OUI' : 'NON'; detail.hidden = !v; } return r; }, 'mer-atelier_type2_actif'));
+        [['atelier_type1_nom', 'Nom du type habituel', 'Découverte'], ['atelier_type2_nom', 'Nom du 2e type', 'Immersion']].forEach((c) => {
+          const x = champReglage(c[1], rg[c[0]] || c[2], { nom: 'mer-' + c[0] }); x.saisie.id = 'mer-' + c[0]; x.saisie.maxLength = 40;
+          const st = el('p', 'meta'); st.setAttribute('role', 'status');
+          x.saisie.addEventListener('change', async () => { const v = x.saisie.value.trim() || c[2]; const o = {}; o[c[0]] = v; const r = await merReglagesEcrire(o); if (r && r.ok) reglagesDonnees[c[0]] = v; st.textContent = r && r.ok ? '✓ Enregistré' : ((r && r.error) || 'Impossible d’enregistrer.'); });
+          detail.appendChild(x.boite); detail.appendChild(st);
+        });
+        detail.appendChild(merEditeurListe('atelier_type2_questions'));
+        sT.appendChild(detail); zone.appendChild(sT);
+      }
       // m2.15 : le contrat obligatoire se règle aussi ici (règle : tout ce qui se règle est dans la Mise en route). Il vaut pour tous les pôles.
       const rc = reglagesDonnees || {}, ct = el('div', 'mer-sans-auto mer-contrat');
       ct.appendChild(simpleOuiNon('Contrat obligatoire (tous les pôles)', "Quand c'est activé, l'email d'acceptation ne part pas sans le contrat de la personne. Tu l'ajoutes sur sa fiche, dans la carte « Contrat à envoyer ».", !!(rc.contrat && rc.contrat.obligatoire),
@@ -6364,12 +6390,21 @@ function ouvrirAjoutPersonne() {
   const selDuo = document.createElement('select'); selDuo.id = 'ajout-formule'; ['Solo', 'Duo'].forEach((v) => { const o = document.createElement('option'); o.value = v; o.textContent = v; selDuo.appendChild(o); }); rangDuo.appendChild(selDuo); zone.appendChild(rangDuo);
   const rangCamion = el('div', 'rang'); rangCamion.id = 'ajout-rang-camion'; rangCamion.appendChild(el('label', '', 'Catégorie du food truck'));
   const selCamion = document.createElement('select'); selCamion.id = 'ajout-food'; ['Food truck repas', 'Food truck desserts et glaces'].forEach((v) => { const o = document.createElement('option'); o.value = v; o.textContent = v; selCamion.appendChild(o); }); rangCamion.appendChild(selCamion); zone.appendChild(rangCamion);
+  // m2.22 : 2e type d'atelier (ex. Immersion) : le choix n'apparaît que pour les Workshops, quand il est activé dans la Mise en route
+  const rangType = el('div', 'rang'); rangType.id = 'ajout-rang-type'; rangType.hidden = true; rangType.appendChild(el('label', '', 'Type d’atelier'));
+  const selType = document.createElement('select'); selType.id = 'ajout-type'; rangType.appendChild(selType); zone.appendChild(rangType);
   const rangNote = el('div', 'rang'); rangNote.appendChild(el('label', '', 'Note pour l’équipe (facultatif)'));
   const note = document.createElement('textarea'); note.id = 'ajout-note'; note.rows = 2; note.maxLength = 500; rangNote.appendChild(note); zone.appendChild(rangNote);
   // m2.21 : son contrat (obligatoire) et l'email, dans le même cadre : tout part en une fois.
-  const rangContrat = el('div', 'rang'); const labC = el('label', '', 'Son contrat (PDF)'); labC.htmlFor = 'ajout-contrat'; rangContrat.appendChild(labC);
-  const fichierC = document.createElement('input'); fichierC.type = 'file'; fichierC.id = 'ajout-contrat'; fichierC.accept = 'application/pdf,.pdf'; fichierC.required = true; rangContrat.appendChild(fichierC);
-  rangContrat.appendChild(el('p', 'meta', 'Le contrat préparé pour cette personne (avec son nom). Il part en pièce jointe de l’email. 10 Mo au maximum.'));
+  // m2.22 : une carte bien visible, un gros bouton, le nom du fichier choisi
+  const rangContrat = el('div', 'ajout-contrat'); rangContrat.id = 'ajout-carte-contrat';
+  rangContrat.appendChild(el('h3', '', 'Son contrat (obligatoire)'));
+  rangContrat.appendChild(el('p', 'meta', 'Le contrat préparé pour cette personne (avec son nom), en PDF. Il part en pièce jointe de l’email. 10 Mo au maximum.'));
+  const fichierC = document.createElement('input'); fichierC.type = 'file'; fichierC.id = 'ajout-contrat'; fichierC.accept = 'application/pdf,.pdf'; fichierC.required = true;
+  const labC = el('label', 'btn btn-choisir', '📄 Choisir le PDF du contrat'); labC.htmlFor = 'ajout-contrat';
+  const nomC = el('p', 'nom-contrat vide', 'Aucun contrat choisi.'); nomC.id = 'ajout-contrat-nom';
+  fichierC.addEventListener('change', () => { const f0 = fichierC.files && fichierC.files[0]; nomC.className = 'nom-contrat' + (f0 ? '' : ' vide'); nomC.textContent = f0 ? '✓ ' + f0.name : 'Aucun contrat choisi.'; labC.textContent = f0 ? '📄 Changer de PDF' : '📄 Choisir le PDF du contrat'; });
+  rangContrat.appendChild(fichierC); rangContrat.appendChild(labC); rangContrat.appendChild(nomC);
   zone.appendChild(rangContrat);
   const blocMail = el('div', 'ajout-email'); blocMail.id = 'ajout-email';
   blocMail.appendChild(el('h3', '', 'L’email qui part'));
@@ -6387,8 +6422,13 @@ function ouvrirAjoutPersonne() {
   const chargerApercu = async (forcer) => {
     const n = ++tourApercu;
     let r = null;
-    try { r = await appel({ op: 'personne_email_apercu', token: jeton, pole: selPole.value, prenom: f.prenom.value, nom: f.nom.value, email: f.email.value, formule: selDuo.value, food_type: selCamion.value }); } catch (err) { r = null; }
+    try { r = await appel({ op: 'personne_email_apercu', token: jeton, pole: selPole.value, prenom: f.prenom.value, nom: f.nom.value, email: f.email.value, formule: selDuo.value, food_type: selCamion.value, type_atelier: selType.value || '1' }); } catch (err) { r = null; }
     if (n !== tourApercu || !r || sessionExpiree(r)) return;
+    if (r.types) {   // m2.22
+      const garde = selType.value || '1'; selType.innerHTML = '';
+      [['1', r.types.nom1], ['2', r.types.nom2]].forEach((t) => { const o = document.createElement('option'); o.value = t[0]; o.textContent = t[1]; selType.appendChild(o); });
+      selType.value = garde; rangType.hidden = false;
+    } else { rangType.hidden = true; selType.innerHTML = ''; }
     if (!r.ok) { infoMail.className = 'message ko'; infoMail.textContent = r.error || 'Aperçu impossible.'; mailComplet = false; return; }
     mailComplet = !!r.complet;
     if (!r.complet) { infoMail.className = 'message ko'; infoMail.textContent = 'L’email ne peut pas partir : ' + String(r.manque || '').replace(/^À compléter : /, 'il manque '); return; }
@@ -6400,8 +6440,8 @@ function ouvrirAjoutPersonne() {
   reinit.addEventListener('click', () => chargerApercu(true));
   const adapter = () => { rangDuo.hidden = POLES_AVEC_DUO.indexOf(selPole.value) < 0; rangCamion.hidden = selPole.value !== 'Restauration'; };
   selPole.addEventListener('change', () => { adapter(); chargerApercu(false); }); adapter();
-  [f.prenom, f.nom].forEach((x) => x.addEventListener('input', plusTard));
-  [selDuo, selCamion].forEach((x) => x.addEventListener('change', () => chargerApercu(false)));
+  [f.prenom, f.nom, f.email].forEach((x) => x.addEventListener('input', plusTard));   // m2.22 : l'email aussi
+  [selDuo, selCamion, selType].forEach((x) => x.addEventListener('change', () => chargerApercu(false)));
   chargerApercu(false);
   const etat = el('div', ''); etat.setAttribute('role', 'status'); etat.id = 'ajout-etat';
   const actions = el('div', 'actions');
@@ -6421,6 +6461,7 @@ function ouvrirAjoutPersonne() {
     if (!mailComplet) { etat.className = 'message ko'; etat.textContent = 'L’email ne peut pas encore partir : regarde le message au-dessus du texte.'; return; }
     if (!mailObjet.value.trim() || !mailCorps.value.trim()) { etat.className = 'message ko'; etat.textContent = 'L’objet et le texte de l’email ne peuvent pas être vides.'; return; }
     const corps = { op: 'personne_ajouter', token: jeton, pole: selPole.value, prenom: f.prenom.value, nom: f.nom.value, email: f.email.value, email_confirmer: f.email_confirmer.value, formule: selDuo.value, food_type: selCamion.value, note: note.value, confirmer_doublon: confirmerDoublon,
+      type_atelier: rangType.hidden ? '' : selType.value,   // m2.22
       envoyer: true, contrat_nom: pdf.name, contrat_contenu: '', email_objet: mailObjet.value, email_corps: mailCorps.value };
     valider.disabled = true; annuler.disabled = true; const texteBouton = valider.textContent; valider.textContent = 'Ajout en cours…';
     const arreter = progression(etat, ['Création de la fiche…', 'Création du dossier dans le Drive…', 'Ajout du contrat…', 'Envoi de l’email « Ta place est confirmée »…', 'Encore quelques secondes, le Drive est un peu lent…']);
@@ -6540,6 +6581,7 @@ function dessinerCandidatures() {
     const p2 = document.createElement('div'); p2.className = 'puces';
     p2.appendChild(puceCategorie(i.pole));
     if (i.formule === 'Duo') p2.appendChild(puce('Duo'));
+    else if (i.pole === 'Atelier' && i.formule && i.formule !== 'Individuel') p2.appendChild(puce(i.formule, 'type-atelier'));   // m2.22 : 2e type d'atelier
     if (i.origine === 'Invitée') p2.appendChild(puce('Invitée', 'invitee'));
     if (i.origine === 'Réinvité') p2.appendChild(puce('Réinvité', 'invitee'));
     c2.appendChild(p2);
@@ -7446,7 +7488,7 @@ function dessinerDetail(d, listes, mode) {
   if (genre === 'benevole') entete.appendChild(choixListeBenevole(d, titreFiche));
   const puces = el('div', 'puces');
   if (genre === 'benevole') (d.equipes || []).forEach((t) => puces.appendChild(puce(equipeCourte(t), 'equipe')));
-  else { puces.appendChild(puceCategorieIcone(d.pole)); if (d.formule === 'Duo') puces.appendChild(puce('Duo')); if (d.origine === 'Invitée') puces.appendChild(puce('Invitée', 'invitee')); if (d.origine === 'Réinvité') puces.appendChild(puce('Réinvité', 'invitee')); }
+  else { puces.appendChild(puceCategorieIcone(d.pole)); if (d.formule === 'Duo') puces.appendChild(puce('Duo')); else if (d.pole === 'Atelier' && d.formule && d.formule !== 'Individuel') puces.appendChild(puce(d.formule, 'type-atelier')); if (d.origine === 'Invitée') puces.appendChild(puce('Invitée', 'invitee')); if (d.origine === 'Réinvité') puces.appendChild(puce('Réinvité', 'invitee')); }
   entete.appendChild(puces);
   if (sousTexte) entete.appendChild(el('p', 'fiche-soustitre', sousTexte));
   const infos = el('ul', 'fiche-infos');
