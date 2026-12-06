@@ -1239,25 +1239,34 @@ function eqDetailParticipant_(id, tab) {
 }
 
 // m2.14 : listes dorée et noire avec le NOM et l'email. Une ligne : « Prénom Nom : email », ou seulement l'email, ou seulement le nom.
+// m2.23 : une ligne = un nom, un email et/ou un téléphone, dans n'importe quel ordre (« Prénom Nom : email : 06 12 34 56 78 »).
+function eqTelCle_(t) { const d = String(t || '').replace(/\D/g, ''); return d.length >= 9 ? d.slice(-9) : ''; }
 function eqListeLire_(texte) {
   return String(texte || '').split('\n').map(function (l) {
-    const x = l.trim(); if (!x) return null;
-    const m = /^(.*?)\s*[:<(,]?\s*([^\s:<>(),]+@[^\s:<>(),]+\.[^\s:<>(),]+)\s*[>)]?$/.exec(x);
-    if (m) return { nom: m[1].replace(/[:<(,]\s*$/, '').trim(), email: m[2].toLowerCase() };
-    return { nom: x, email: '' };
+    let x = l.trim(); if (!x) return null;
+    let email = '', tel = '';
+    const me = /[^\s:<>(),;]+@[^\s:<>(),;]+\.[^\s:<>(),;]+/.exec(x);
+    if (me) { email = me[0].toLowerCase(); x = x.replace(me[0], ' '); }
+    const mt = /\+?\d[\d .\-\/]{7,}\d/.exec(x);
+    if (mt && eqTelCle_(mt[0])) { tel = mt[0].trim(); x = x.replace(mt[0], ' '); }
+    const nom = x.replace(/[<>()]/g, ' ').replace(/\s*[:,;]\s*/g, ' ').replace(/\s+/g, ' ').trim();
+    return { nom: nom, email: email, tel: tel };
   }).filter(Boolean);
 }
-function eqListeLigne_(e) { return e.nom && e.email ? e.nom + ' : ' + e.email : (e.email || e.nom); }
+function eqListeLigne_(e) { return [e.nom, e.email, e.tel].filter(function (v) { return v; }).join(' : '); }
 function eqNomSimple_(n) { return String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); }
-// La personne est-elle sur la liste ? Par l'email ; ou par le nom quand la ligne n'a pas d'email.
-function eqDansListe_(liste, email, nom) {
-  const a = String(email || '').trim().toLowerCase(), n = eqNomSimple_(nom);
-  return liste.some(function (e) { return (e.email && a && e.email === a) || (!e.email && n && eqNomSimple_(e.nom) === n); });
+// La personne est-elle sur la liste ? Par l'email, ou par le téléphone ; ou par le nom quand la ligne n'a ni email ni téléphone.
+function eqDansListe_(liste, email, nom, tel) {
+  const a = String(email || '').trim().toLowerCase(), n = eqNomSimple_(nom), t = eqTelCle_(tel);
+  return liste.some(function (e) {
+    const et = eqTelCle_(e.tel);
+    return (e.email && a && e.email === a) || (et && t && et === t) || (!e.email && !et && n && eqNomSimple_(e.nom) === n);
+  });
 }
 // Marque d'un bénévole : liste noire (carré noir) avant liste dorée (étoile), sinon rien.
-function eqMarqueBenevole_(email, doree, noire, nom) {
-  if (eqDansListe_(noire, email, nom)) return 'noire';
-  if (eqDansListe_(doree, email, nom)) return 'doree';
+function eqMarqueBenevole_(email, doree, noire, nom, tel) {
+  if (eqDansListe_(noire, email, nom, tel)) return 'noire';
+  if (eqDansListe_(doree, email, nom, tel)) return 'doree';
   return '';
 }
 function eqListesBenevoles_() {
@@ -1298,7 +1307,7 @@ function eqListeBenevoles_() {
       motivation: motivation.length > 160 ? motivation.slice(0, 160) + '...' : motivation,
       dossier: String(o.drive_folder || ''), fiche: String(o.document_url || ''),
       selection: s ? (s['Sélection'] || '') : '', alerte: s ? String(s['Alerte'] || '') : '', email_a_envoyer: !!enAttente[id], sans_suivi: !s, contrat_signe: !!contrats[id],
-      marque: eqMarqueBenevole_(o.email, marques.doree, marques.noire, o.name || (String(o.first_name || '') + ' ' + String(o.last_name || ''))),
+      marque: eqMarqueBenevole_(o.email, marques.doree, marques.noire, o.name || (String(o.first_name || '') + ' ' + String(o.last_name || '')), o.phone),
       choix1: String(o.volunteer_team_1 || ''), choix2: String(o.volunteer_team_2 || ''), pole_definitif: String(o.volunteer_final_team || ''),
       jours: eqJoursDispo_(o.volunteer_dates), dispo: String(o.volunteer_dates || ''),
       deja_ici: /^Oui, (en tant que bénévole|les deux)/.test(String(o.volunteer_deja_venu || '')), autres_festivals: /^Oui/.test(String(o.volunteer_other_festivals || '')),
@@ -1335,7 +1344,7 @@ function eqInvitationRegler_(data) {
 }
 
 // m2.13 : mettre un·e bénévole sur la liste dorée (★), la liste noire (■), ou sur aucune, depuis sa fiche.
-// Les listes sont des adresses email (réglages « liste_doree » et « liste_noire ») : l'adresse passe d'une liste à l'autre, jamais dans les deux.
+// Les listes (réglages « liste_doree » et « liste_noire ») : nom, email et/ou téléphone ; la personne passe d'une liste à l'autre, jamais dans les deux.
 function eqBenevoleMarquer_(id, marque) {
   if (!eqIdValide_(id)) return { ok: false, error: 'Bénévole inconnu.' };
   if (['', 'doree', 'noire'].indexOf(marque) < 0) return { ok: false, error: 'Liste inconnue.' };
@@ -1343,12 +1352,13 @@ function eqBenevoleMarquer_(id, marque) {
   if (!o) return { ok: false, error: 'Bénévole introuvable.' };
   const mail = String(o.email || '').trim().toLowerCase();
   const nom = String(o.name || (String(o.first_name || '') + ' ' + String(o.last_name || ''))).trim();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail) && !nom) return { ok: false, error: "Cette personne n'a ni nom ni adresse email : elle ne peut pas aller sur une liste." };
+  const tel = String(o.phone || '').trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail) && !nom && !eqTelCle_(tel)) return { ok: false, error: "Cette personne n'a ni nom, ni email, ni téléphone : elle ne peut pas aller sur une liste." };
   const r = lireReglages_();
   // m2.14 : la ligne garde le nom ET l'email (« Prénom Nom : email ») ; la personne est retirée des deux listes avant d'être remise
-  const sans = function (v) { return eqListeLire_(v).filter(function (e) { return !eqDansListe_([e], mail, nom); }); };
+  const sans = function (v) { return eqListeLire_(v).filter(function (e) { return !eqDansListe_([e], mail, nom, tel); }); };
   const d = sans(r.liste_doree), n = sans(r.liste_noire);
-  const moi = { nom: nom, email: /@/.test(mail) ? mail : '' };
+  const moi = { nom: nom, email: /@/.test(mail) ? mail : '', tel: eqTelCle_(tel) ? tel : '' };
   if (marque === 'doree') d.push(moi);
   if (marque === 'noire') n.push(moi);
   eqEcrireReglage_('liste_doree', d.map(eqListeLigne_).join('\n'));
@@ -1649,7 +1659,7 @@ function eqValiderValeur_(type, brut) {
       if (t.length > 160) return non('Cette ligne est trop longue : ' + t.slice(0, 60));
       const e = eqListeLire_(t)[0];
       if (/@/.test(t) && !e.email) return non('Cette adresse email semble incorrecte : ' + t.slice(0, 60));
-      const cle = e.email || ('nom:' + eqNomSimple_(e.nom));
+      const cle = e.email || (eqTelCle_(e.tel) ? 'tel:' + eqTelCle_(e.tel) : 'nom:' + eqNomSimple_(e.nom));
       if (!vus[cle]) { vus[cle] = true; liste.push(eqListeLigne_(e)); }
     }
     if (liste.length > 400) return non('Une liste ne peut pas dépasser 400 personnes.');

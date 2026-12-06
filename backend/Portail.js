@@ -106,8 +106,8 @@ const REGLAGES_DEFAUT = [
   ['message_ferme_candidatures', '', 'Message montré au public quand les candidatures sont fermées. Vide : message habituel.'],
   ['message_ferme_formulaire_final', '', 'Message montré au public quand le dossier final est fermé. Vide : message habituel.'],
   ['message_ferme_benevoles', '', 'Message montré au public quand les bénévoles sont fermés. Vide : message habituel.'],
-  ['liste_doree', '', 'Liste dorée des bénévoles : une adresse email par ligne. Une étoile apparaît à côté de leur nom.'],
-  ['liste_noire', '', 'Liste noire des bénévoles : une adresse email par ligne. Un carré noir apparaît à côté de leur nom.'],
+  ['liste_doree', '', 'Liste dorée des bénévoles : une personne par ligne (nom, email et/ou téléphone). Une étoile dorée apparaît à côté de leur nom.'],
+  ['liste_noire', '', 'Liste noire des bénévoles : une personne par ligne (nom, email et/ou téléphone). Un carré noir apparaît à côté de leur nom.'],
   ['lien_dossier_images', '', "Adresse (https) du dossier Drive des visuels du festival : un bouton « Dossier images » apparaît dans le menu du Portail."],
   ['postes_benevoles', "Accueil : accueillir les participants et remettre les bracelets.\nInstallation et rangement : monter et démonter les espaces, la signalétique.\nBar et restauration : préparer et servir, ranger et nettoyer.\nPropreté et tri : veiller à la propreté du site et au tri des déchets.\nPoint info : répondre aux questions et orienter les participants.\nRenfort : venir en aide sur n'importe quel poste.", "Postes bénévoles du formulaire : un poste par ligne, « NOM : description ». Les bénévoles en choisissent deux."],
   ['types_artistes', "Concert\nDanse\nSpectacle\nCercle de chants\nDJ", "Types de proposition pour le pôle Artiste : un par ligne."],
@@ -1171,10 +1171,10 @@ function personnesInvitables_(sourceId) {
     const mail = String(i.email || '').trim().toLowerCase();
     if (!mail) { exclus.sans_email++; return; }
     if (!accord[String(i.id)]) { exclus.sans_accord++; return; }
-    if (eqDansListe_(listes.noire, mail, (i.prenom || '') + ' ' + (i.nom || ''))) { exclus.liste_noire++; return; }   // m2.14 : par l'email, ou par le nom
+    if (eqDansListe_(listes.noire, mail, (i.prenom || '') + ' ' + (i.nom || ''), i.telephone)) { exclus.liste_noire++; return; }   // m2.14 : par l'email, ou par le nom ; m2.23 : ou par le téléphone
     if (dejaInvites[mail]) { exclus.deja_invites++; return; }
     if (dejaCandidats[mail]) { exclus.deja_candidats++; return; }
-    items.push({ id: String(i.id), prenom: i.prenom, nom: i.nom, email: i.email, telephone: i.telephone || '', pole: i.pole, projet: i.projet, doree: eqDansListe_(listes.doree, mail, (i.prenom || '') + ' ' + (i.nom || '')) });
+    items.push({ id: String(i.id), prenom: i.prenom, nom: i.nom, email: i.email, telephone: i.telephone || '', pole: i.pole, projet: i.projet, doree: eqDansListe_(listes.doree, mail, (i.prenom || '') + ' ' + (i.nom || ''), i.telephone) });
   });
   return { items: items, exclus: exclus };
 }
