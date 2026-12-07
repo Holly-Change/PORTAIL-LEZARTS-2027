@@ -634,6 +634,10 @@ li .ico-btn img { width: 24px; height: 24px; }
 .marque-benevole { margin-left: 8px; font-size: 1.05em; }
 .marque-doree { color: #f2b705 !important; text-shadow: 0 0 1px #b8860b; }   /* m2.23 : étoile toujours dorée, quel que soit l'habillage */
 .marque-noire { color: #111; }
+/* m2.24 (comme MJ v3.100) : Corbeille (Administration) : une ligne par profil, texte à gauche, bouton Restaurer à droite */
+.corbeille-ligne { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid rgba(0,0,0,.08); }
+.corbeille-ligne span { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.corbeille-ligne .btn { flex: 0 0 auto; }
 .admin-import, .admin-cloture { margin-top: 26px; padding: 16px; border: 2px solid #C9CDE3; border-radius: 14px; background: #FAFBFE; }   /* m2.8 */
 .admin-import h3, .admin-cloture h3 { margin-top: 0; }
 .imp-annuler { margin-top: 18px; padding-top: 14px; border-top: 1px solid #E3E5F2; }
@@ -2156,8 +2160,8 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
 </div>
 
 <script>
-const VERSION_PAGE = 'm2.23';   // version de CETTE page : comparée à celle du serveur pour repérer une page restée en mémoire
-const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxrA8B-fuNFLxkKU83vylKfuApGe05800XXqlum_I7mIRzL9VUfgC4WC9v55FTlSj12qA/exec';
+const VERSION_PAGE = 'm2.24';   // version de CETTE page : comparée à celle du serveur pour repérer une page restée en mémoire
+const SCRIPT_URL = 'https://script.google.com/macros/s/A-REMPLIR-ADRESSE-DU-SCRIPT/exec';
 const STATUTS = ['À étudier', 'Accepté', "Liste d'attente", 'Refusé'];
 const STATUTS_BENEVOLES = STATUTS.concat(['Confirmé', 'Désistement']);   // un bénévole peut aussi être confirmé, ou se désister
 // Une icône aquarelle par pôle (dossier assets/ du dépôt GitHub, noms exacts des fichiers du Drive).
@@ -3807,6 +3811,8 @@ async function merReglagesEcrire(valeurs) {
   return rep || { ok: false, error: 'Enregistrement impossible.' };
 }
 const merChange = (a, b) => String(a == null ? '' : a) !== String(b == null ? '' : b);
+// m2.24 : n'envoyer QUE les réglages changés à l'écran (une page ouverte depuis longtemps n'efface jamais une valeur réglée ailleurs entre-temps)
+const merSeulementChange = (v, ref) => { const o = {}; Object.keys(v).forEach((k) => { if (merChange(v[k], (ref || {})[k])) o[k] = v[k]; }); return o; };
 function merChamp(zone, lab, val, opts) { const c = champReglage(lab, val || '', opts || {}); zone.appendChild(c.boite); return c.saisie; }
 function merChoix(lab, options, valeur, id) {
   const b = el('div', 'champ-reglage'); const l = el('label', '', lab);
@@ -4166,7 +4172,8 @@ function merC1(z, r, f, vis) {
     return async () => {
       const fe = reglagesDonnees.festival || {};
       const v = { premier_jour: d1.value, dernier_jour: d2.value, presence_debut: p1.value, presence_fin: p2.value, ligne_festival: ligneF.value.trim() };
-      if (Object.keys(v).some((k) => merChange(v[k], fe[k]))) { const r1 = await merReglagesEcrire(v); if (!r1.ok) return r1; }
+      const vc = merSeulementChange(v, fe);
+      if (Object.keys(vc).length) { const r1 = await merReglagesEcrire(vc); if (!r1.ok) return r1; }
       if (nomEd && nomEd.value.trim() && nomEd.value.trim() !== (reglagesDonnees.festival || {}).edition) {
         const r2 = await appelAdmin({ op: 'admin_ecrire', cle: 'edition', valeur: nomEd.value.trim() });
         if (r2 && r2.ok) { adminDonnees = r2.valeurs; reglagesDonnees.festival = Object.assign({}, reglagesDonnees.festival, { edition: nomEd.value.trim() }); } else if (r2) return r2;
@@ -4215,8 +4222,8 @@ function merC6(z, r, f, vis) {
     ].map((x) => { const ch = champReglage(x[1], L[x[0]], { nom: 'as-' + x[0], placeholder: 'https://' }); ch.boite.appendChild(el('p', 'aide-statut', x[2])); z.appendChild(ch.boite); return [x[0], ch.saisie]; });
     return async () => {
       const v = {}, Lr = reglagesDonnees.liens || {}; c.forEach((x) => { v[x[0]] = x[1].value.trim(); });
-      if (!Object.keys(v).some((k) => merChange(v[k], Lr[k]))) return { ok: true };
-      return merReglagesEcrire(v);
+      const vc = merSeulementChange(v, Lr);
+      return Object.keys(vc).length ? merReglagesEcrire(vc) : { ok: true };
     };
   }
 function merC7(z, r, f, vis) {
@@ -4246,7 +4253,8 @@ function merC8(z, r, f, vis) {
     const c = [['candidatures_debut', 'Candidatures : premier jour'], ['candidatures_fin', 'Candidatures : dernier jour'], ['formulaire_final_debut', 'Dossier final : premier jour'], ['formulaire_final_fin', 'Dossier final : dernier jour'], ['benevoles_debut', 'Bénévoles : premier jour'], ['benevoles_fin', 'Bénévoles : dernier jour']].map((x) => [x[0], merChamp(z, x[1], D[x[0]], { type: 'date', nom: 'as-' + x[0] })]);
     return async () => {
       const v = {}, Dr = reglagesDonnees.dates || {}; c.forEach((x) => { v[x[0]] = x[1].value; });
-      return Object.keys(v).some((k) => merChange(v[k], Dr[k])) ? merReglagesEcrire(v) : { ok: true };
+      const vc = merSeulementChange(v, Dr);
+      return Object.keys(vc).length ? merReglagesEcrire(vc) : { ok: true };
     };
   }
 function merC9(z, r, f, vis) {
@@ -4664,7 +4672,7 @@ function dessinerReglages() {
   const corps = el('div', 'reglages-corps');
   mise.appendChild(menu); mise.appendChild(corps); zone.appendChild(mise);
   const restreint = !!r.restreint;   // une référente ne reçoit que ses pôles
-  const defs = restreint ? [['compte', 'Mon compte']].concat(r.poles.map((p) => ['pole:' + p.nom, nomPole(p.nom)]))
+  const defs = restreint ? [['compte', 'Mon compte']].concat(r.poles.map((p) => ['pole:' + p.nom, nomPole(p.nom)])).concat(r.benevoles ? [['benevoles', 'Bénévoles']] : [])   // m2.24 : la référente des bénévoles règle ses réglages
     : [['demarrage', 'Mise en route'], ['general', 'Général']].concat(r.poles.map((p) => ['pole:' + p.nom, nomPole(p.nom)])).concat([['benevoles', 'Bénévoles'], ['compte', 'Mon compte'], ['admin', 'Administration']]);
   const panneaux = {};
   const ouvrir = (id) => {
@@ -5243,6 +5251,10 @@ function construireBenevoles(z, r) {
   const sEm = el('div', '', ''); sEm.setAttribute('role', 'status'); const bEm = el('button', 'btn', 'Enregistrer'); bEm.type = 'button'; bEm.id = 'reg-enregistrer-emails';
   bEm.addEventListener('click', () => enregistrer(sEm, bEm, async () => gardeReglages(await appelReglages({ op: 'reglages_ecrire', valeurs: { email_benevoles: eb.saisie.value } }))));
   ad.appendChild(bEm); ad.appendChild(sEm); z.appendChild(ad);
+  // m2.24 (comme MJ v3.101) : le groupe WhatsApp des bénévoles, ici aussi
+  const wa = blocReglages('Groupe WhatsApp des bénévoles', "Le lien d'invitation du groupe, envoyé dans l'email « Bénévole accepté·e » et avec le planning.");
+  const bWa = champsEnregistrables(wa, [['lien_whatsapp_benevoles', 'Lien du groupe WhatsApp (bénévoles)', (r.liens || {}).lien_whatsapp_benevoles || '', 'https://chat.whatsapp.com/...']]);
+  bWa.id = 'reg-enregistrer-whatsapp-benevoles'; z.appendChild(wa);
   // Infos en haut du formulaire bénévoles (engagement, ce qui est offert, dates). Une idée par ligne.
   const ib = blocReglages('Infos pour les bénévoles', "Ce qui s'affiche en haut du formulaire bénévoles : l'engagement demandé, ce qui est offert, les dates de présence. Une idée par ligne. Vide : rien ne s'affiche.");
   const bIb = champsEnregistrables(ib, [['infos_benevoles', 'Infos (une idée par ligne)', r.infos_benevoles || '', 'ex. Ton engagement : 5 heures par jour au maximum.', 6]]);
@@ -5254,8 +5266,11 @@ function construireBenevoles(z, r) {
   const bL2 = el('button', 'btn', 'Enregistrer les listes'); bL2.type = 'button'; bL2.id = 'reg-enregistrer-listes-noms';
   bL2.addEventListener('click', () => enregistrer(sLi, bL2, async () => gardeReglages(await appelReglages({ op: 'reglages_ecrire', valeurs: { liste_doree: eLd.valeur(), liste_noire: eLn.valeur() } })), 'Listes enregistrées'));
   li.appendChild(bL2); li.appendChild(sLi);
-  const bLi = champsEnregistrables(li, [['emails_de_test', 'Adresses de test (réutilisables sans avertissement ni limite)', r.listes.test, 'une adresse par ligne', 4]]);
-  bLi.id = 'reg-enregistrer-listes'; z.appendChild(li);
+  if (!r.restreint) {   // m2.24 : les adresses de test restent à l'organisatrice principale
+    const bLi = champsEnregistrables(li, [['emails_de_test', 'Adresses de test (réutilisables sans avertissement ni limite)', r.listes.test, 'une adresse par ligne', 4]]);
+    bLi.id = 'reg-enregistrer-listes';
+  }
+  z.appendChild(li);
   const tx = blocReglages('Emails des bénévoles', 'Les 4 emails envoyés aux bénévoles. Ils ne dépendent d\'aucun pôle.');
   r.textes.filter((t) => /^benevole_/.test(t.cle)).forEach((t) => tx.appendChild(detailTexte({
     cle: t.cle, portee: 'commun', libelle: t.libelle, objet: t.objet, corps: t.corps, defaut: t.defaut, libelleRemettre: "Remettre le texte d'origine", messageRemis: "Texte d'origine remis",
@@ -5428,7 +5443,7 @@ function blocCorbeilleAdmin() {
   const st = el('p', 'compte'); st.setAttribute('role', 'status');
   adminCorbeille.forEach((it) => {
     const ligne = el('div', 'corbeille-ligne');
-    ligne.appendChild(el('span', '', (it.projet || it.id) + ' — ' + it.date + ' (' + it.par + ')'));
+    ligne.appendChild(el('span', '', (it.projet || it.id) + ' · ' + it.date + ' (' + it.par + ')'));
     const b = el('button', 'btn btn-doux-clair', 'Restaurer'); b.type = 'button'; b.dataset.id = it.id;
     b.addEventListener('click', async () => {
       b.disabled = true; st.textContent = 'Restauration...';
