@@ -117,7 +117,7 @@ function clesDeEdition_(props, prefixes) {
   });
 }
 
-const VERSION = 'm2.23';
+const VERSION = 'm2.24';
 
 const CATEGORIES = ['Artiste', 'Atelier', 'Bien-être', 'Artisan', "Services", 'Restauration', 'Autre'];
 const FT_POLES = ['Artiste'];   // m2.22 : pôles dont la fiche technique est un PDF (le sien, ou créé dans le formulaire)
@@ -272,6 +272,8 @@ const COLUMNS = [
   { key: "volunteer_fallback", label: "Si pôles complets : autre équipe ?", group: "volunteer", width: 260 },
   { key: "volunteer_gender", label: "Genre", group: "volunteer", width: 150 },
   { key: "volunteer_languages", label: "Langues", group: "volunteer", width: 220 },
+  { key: "volunteer_english_level", label: "Niveau d’anglais à l’oral", group: "volunteer", width: 200 },   // m2.24
+  { key: "volunteer_translation", label: "Traduction des ateliers (FR ↔ EN)", group: "volunteer", width: 220 },
   { key: "volunteer_first_aid", label: "Premiers secours", group: "volunteer", width: 260 },
   { key: "volunteer_deja_venu", label: "A déjà participé au festival", group: "volunteer", width: 260 },
   { key: "volunteer_deja_venu_detail", label: "Éditions et pôles déjà faits", group: "volunteer", width: 300 },
@@ -933,6 +935,7 @@ const VOL_FALLBACK = ['Oui, avec plaisir !', 'Oui, selon les missions proposées
 const VOL_GENRES = ['Femme', 'Homme', 'Autre', 'Préfère ne pas répondre'];
 const VOL_DEJA_VENU = ['Oui, en tant que bénévole.', 'Oui, en tant que festivalier.', 'Oui, les deux.', 'Non.'];
 const VOL_LANGUES = ['Français', 'Anglais', 'Espagnol', 'Portugais', 'Autre'];
+const VOL_NIVEAUX_ANGLAIS = ['Notions', 'Bon niveau à l’oral', 'Courant ou bilingue'];   // m2.24
 const VOL_HEBERGEMENT = ['Camping (tente)', 'Van ou camion aménagé', 'Je me loge par moi-même', 'Je ne sais pas encore'];
 function volEstBenedriver_(nom) { return /DRIVER|CONDUCT|CHAUFFEUR/i.test(String(nom || '')); }
 // Journées de présence possibles des bénévoles : réglages « presence_debut » / « presence_fin », sinon premier et dernier jour du festival (40 jours au plus).
@@ -976,6 +979,13 @@ function verifierBenevoleReponses_(data, teams) {
   const of = clean_(data.other_festivals);
   if (of !== 'Oui' && of !== 'Non') return non('Indique si tu as déjà été bénévole dans d’autres festivals.');
   const ofTxt = of === 'Oui' ? 'Oui' + (clean_(data.other_festivals_detail) ? ' : ' + clean_(data.other_festivals_detail) : '') : 'Non';
+  // m2.24 : qui parle anglais dit son niveau à l'oral et s'il ou elle veut bien traduire des ateliers (français ↔ anglais)
+  let anglais = '', traduction = '';
+  if (langues.indexOf('Anglais') >= 0) {
+    anglais = clean_(data.english_level); traduction = clean_(data.translation);
+    if (VOL_NIVEAUX_ANGLAIS.indexOf(anglais) < 0) return non('Indique ton niveau d’anglais à l’oral.');
+    if (['Oui', 'Non', 'Peut-être'].indexOf(traduction) < 0) return non('Dis-nous si tu veux bien traduire des ateliers.');
+  }
   const jours = volJoursFestival_(), chantier = volJoursChantier_();
   const dates = (Array.isArray(data.dates) ? data.dates : []).map(clean_).filter(Boolean);
   if ((jours.length || chantier.length) && (!dates.length || dates.some(function (d) { return jours.indexOf(d) < 0 && chantier.indexOf(d) < 0; }))) return non('Coche au moins une journée de disponibilité.');   // sans dates réglées : la question n'est pas posée
@@ -994,7 +1004,7 @@ function verifierBenevoleReponses_(data, teams) {
     permis = lic === 'Oui' ? 'Oui, depuis le ' + dl.slice(8, 10) + '/' + dl.slice(5, 7) + '/' + dl.slice(0, 4) : 'Non';
     vehicule = veh;
   }
-  return { erreur: '', fallback: clean_(data.fallback), genre: genre, langues: langTxt, premiers_secours: psTxt, deja_venu: dejaVenu, deja_venu_detail: dejaVenu === 'Oui, en tant que bénévole.' || dejaVenu === 'Oui, les deux.' ? clean_(data.deja_venu_detail) : '', autres_festivals: ofTxt, dates: datesTxtTout, hebergement: heb, permis: permis, vehicule: vehicule };
+  return { erreur: '', fallback: clean_(data.fallback), genre: genre, langues: langTxt, premiers_secours: psTxt, deja_venu: dejaVenu, deja_venu_detail: dejaVenu === 'Oui, en tant que bénévole.' || dejaVenu === 'Oui, les deux.' ? clean_(data.deja_venu_detail) : '', autres_festivals: ofTxt, dates: datesTxtTout, hebergement: heb, permis: permis, vehicule: vehicule, anglais: anglais, traduction: traduction };
 }
 
 function saveVolunteer_(data, sheet, root, replaceExisting, existingFolderUrl) {
@@ -1047,7 +1057,7 @@ function saveVolunteer_(data, sheet, root, replaceExisting, existingFolderUrl) {
     conditions_acceptees: preuveEngagements_('Bénévoles'),
 
     volunteer_motivation: clean_(data.motivation),
-    volunteer_fallback: vol.fallback, volunteer_gender: vol.genre, volunteer_languages: vol.langues, volunteer_first_aid: vol.premiers_secours,
+    volunteer_fallback: vol.fallback, volunteer_gender: vol.genre, volunteer_languages: vol.langues, volunteer_english_level: vol.anglais, volunteer_translation: vol.traduction, volunteer_first_aid: vol.premiers_secours,
     volunteer_deja_venu: vol.deja_venu, volunteer_deja_venu_detail: vol.deja_venu_detail, volunteer_other_festivals: vol.autres_festivals,
     volunteer_dates: vol.dates, volunteer_lodging: vol.hebergement, volunteer_license: vol.permis, volunteer_vehicle: vol.vehicule,
 
@@ -1129,7 +1139,7 @@ function columnsFor_(tab) {
 
   if (tab === 'Bénévoles')
 
-    return select(contact.concat(['volunteer_team_1', 'volunteer_team_2', 'volunteer_final_team', 'volunteer_fallback', 'birth_date', 'volunteer_gender', 'volunteer_languages', 'volunteer_first_aid', 'volunteer_deja_venu', 'volunteer_deja_venu_detail', 'volunteer_other_festivals', 'volunteer_dates', 'volunteer_lodging', 'volunteer_license', 'volunteer_vehicle', 'conditions_acceptees', 'volunteer_motivation', 'timestamp'], tail));
+    return select(contact.concat(['volunteer_team_1', 'volunteer_team_2', 'volunteer_final_team', 'volunteer_fallback', 'birth_date', 'volunteer_gender', 'volunteer_languages', 'volunteer_english_level', 'volunteer_translation', 'volunteer_first_aid', 'volunteer_deja_venu', 'volunteer_deja_venu_detail', 'volunteer_other_festivals', 'volunteer_dates', 'volunteer_lodging', 'volunteer_license', 'volunteer_vehicle', 'conditions_acceptees', 'volunteer_motivation', 'timestamp'], tail));
 
 
 
@@ -2295,7 +2305,7 @@ function createVolunteerSummary_(folder, row, portraitId) {
     docSection_(body, 'INFORMATIONS DE LA CANDIDATURE');
     docInfo_(body, [
       ['Si pôles complets', row.volunteer_fallback], ['Disponibilités', row.volunteer_dates], ['Hébergement', row.volunteer_lodging],
-      ['Genre', row.volunteer_gender], ['Langues', row.volunteer_languages], ['Premiers secours', row.volunteer_first_aid],
+      ['Genre', row.volunteer_gender], ['Langues', row.volunteer_languages], ['Anglais à l’oral', row.volunteer_english_level], ['Traduction des ateliers', row.volunteer_translation], ['Premiers secours', row.volunteer_first_aid],
       ['A déjà participé au festival', [row.volunteer_deja_venu, row.volunteer_deja_venu_detail].filter(Boolean).join(' : ')],
       ['Autres festivals', row.volunteer_other_festivals], ['Permis B', row.volunteer_license], ['Véhicule personnel', row.volunteer_vehicle]
     ]);
