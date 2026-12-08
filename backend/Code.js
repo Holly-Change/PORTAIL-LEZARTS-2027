@@ -117,7 +117,7 @@ function clesDeEdition_(props, prefixes) {
   });
 }
 
-const VERSION = 'm2.24';
+const VERSION = 'm2.25';
 
 const CATEGORIES = ['Artiste', 'Atelier', 'Bien-être', 'Artisan', "Services", 'Restauration', 'Autre'];
 const FT_POLES = ['Artiste'];   // m2.22 : pôles dont la fiche technique est un PDF (le sien, ou créé dans le formulaire)
@@ -981,7 +981,8 @@ function verifierBenevoleReponses_(data, teams) {
   const ofTxt = of === 'Oui' ? 'Oui' + (clean_(data.other_festivals_detail) ? ' : ' + clean_(data.other_festivals_detail) : '') : 'Non';
   // m2.24 : qui parle anglais dit son niveau à l'oral et s'il ou elle veut bien traduire des ateliers (français ↔ anglais)
   let anglais = '', traduction = '';
-  if (langues.indexOf('Anglais') >= 0) {
+  const traducteur = [data.team_1, data.team_2].concat(Array.isArray(data.teams) ? data.teams : []).some(function (t) { return /TRADUC|TRANSLAT/i.test(String(t || '')); });   // m2.25 : poste Traduction choisi
+  if (langues.indexOf('Anglais') >= 0 || traducteur) {
     anglais = clean_(data.english_level); traduction = clean_(data.translation);
     if (VOL_NIVEAUX_ANGLAIS.indexOf(anglais) < 0) return non('Indique ton niveau d’anglais à l’oral.');
     if (['Oui', 'Non', 'Peut-être'].indexOf(traduction) < 0) return non('Dis-nous si tu veux bien traduire des ateliers.');

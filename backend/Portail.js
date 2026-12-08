@@ -199,6 +199,9 @@ const TEXTES_DEFAUT = [
     "Bonjour {prenom},\n\nPetit rappel : **ton dossier final pour « {projet} » n'est pas encore arrivé.** 📎\nLa date limite est le **{date_limite}**.\n\nTu peux le remplir avec ton lien personnel :\n[Remplir mon dossier final]({lien_final})\n\nTu l'as envoyé il y a peu ? Alors c'est tout bon, ce message s'est croisé avec le tien.\n\nÀ très vite,\nL'équipe de {edition}"],
   ['benevole_rappel', '{edition} • Rappel : ton créneau de demain 📅',
     "Bonjour {prenom},\n\n**Petit rappel pour demain** 📅\n\n{planning}\n\nRendez-vous 15 minutes avant le début.\nUn empêchement ? Écris vite à {contact_benevoles}.\n\nMerci, à demain !\nL'équipe de {edition}"],
+  // m2.25 (comme MJ v3.102) : l'email du contrat bénévole est un texte modifiable ; le PDF du contrat est joint
+  ['benevole_contrat', '{edition} • Ton contrat de bénévolat ✍️',
+    "Bonjour {prenom},\n\nVoici ton contrat de bénévolat, en pièce jointe. Lis-le, puis signe-le en le faisant précéder de la mention « Lu et approuvé ».\n\nQuand c'est signé, envoie-le ici (une photo ou un PDF suffit) :\n[Envoyer mon contrat signé]({lien_contrat_benevole})\n\nMerci pour ton énergie 💛\n\nL'équipe des bénévoles"],
   ['benevole_contrat_relance', '{edition} • Il manque ton contrat signé ✍️',
     "Bonjour {prenom},\n\nMerci encore de rejoindre l'équipe des bénévoles 💛\nIl nous manque ton contrat de bénévolat signé.\n\n[Envoyer mon contrat signé]({lien_contrat_benevole})\n\nC'est simple : une photo ou un PDF suffit.\n\nL'équipe du {edition} 🌈"],
 ];
