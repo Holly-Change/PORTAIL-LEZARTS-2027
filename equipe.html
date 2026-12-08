@@ -2160,8 +2160,8 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
 </div>
 
 <script>
-const VERSION_PAGE = 'm2.24';   // version de CETTE page : comparée à celle du serveur pour repérer une page restée en mémoire
-const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxrA8B-fuNFLxkKU83vylKfuApGe05800XXqlum_I7mIRzL9VUfgC4WC9v55FTlSj12qA/exec';
+const VERSION_PAGE = 'm2.25';   // version de CETTE page : comparée à celle du serveur pour repérer une page restée en mémoire
+const SCRIPT_URL = 'https://script.google.com/macros/s/A-REMPLIR-ADRESSE-DU-SCRIPT/exec';
 const STATUTS = ['À étudier', 'Accepté', "Liste d'attente", 'Refusé'];
 const STATUTS_BENEVOLES = STATUTS.concat(['Confirmé', 'Désistement']);   // un bénévole peut aussi être confirmé, ou se désister
 // Une icône aquarelle par pôle (dossier assets/ du dépôt GitHub, noms exacts des fichiers du Drive).
@@ -2644,7 +2644,7 @@ let bplanDonnees = null, bplanJourChoisi = '', bplanEditeur = null, bplanAjout =
 function majMenuBenevolesPlanning() {
   const b = $('menu-bplanning'); if (!b) return;
   const coupe = !!(config && config.options && config.options.planning_benevoles === false);
-  const peut = !compte || compte.role !== 'referente' || (compte.poles || []).indexOf('Bénévoles') >= 0;
+  const peut = true;   // m2.25 (décision Holly) : toutes les référentes ont le planning des bénévoles (une sous-référente : ses équipes seulement)
   b.hidden = coupe || !peut;
 }
 async function chargerBPlanning() {
@@ -4672,7 +4672,7 @@ function dessinerReglages() {
   const corps = el('div', 'reglages-corps');
   mise.appendChild(menu); mise.appendChild(corps); zone.appendChild(mise);
   const restreint = !!r.restreint;   // une référente ne reçoit que ses pôles
-  const defs = restreint ? [['compte', 'Mon compte']].concat(r.poles.map((p) => ['pole:' + p.nom, nomPole(p.nom)])).concat(r.benevoles ? [['benevoles', 'Bénévoles']] : [])   // m2.24 : la référente des bénévoles règle ses réglages
+  const defs = restreint ? [['compte', 'Mon compte']].concat(r.poles.map((p) => ['pole:' + p.nom, nomPole(p.nom)])).concat(r.benevoles ? [['benevoles', 'Bénévoles']] : [['listes', 'Liste dorée et noire']])   // m2.24 : la référente des bénévoles règle ses réglages ; m2.25 : les autres référentes ont les deux listes
     : [['demarrage', 'Mise en route'], ['general', 'Général']].concat(r.poles.map((p) => ['pole:' + p.nom, nomPole(p.nom)])).concat([['benevoles', 'Bénévoles'], ['compte', 'Mon compte'], ['admin', 'Administration']]);
   const panneaux = {};
   const ouvrir = (id) => {
@@ -4689,6 +4689,7 @@ function dessinerReglages() {
   if (panneaux.general) construireGeneral(panneaux.general, r);
   r.poles.forEach((p) => construirePole(panneaux['pole:' + p.nom], p, r));
   if (panneaux.benevoles) construireBenevoles(panneaux.benevoles, r);
+  if (panneaux.listes) panneaux.listes.appendChild(blocListesPersonnes(r));   // m2.25
   if (panneaux.compte) construireCompte(panneaux.compte);
   if (panneaux.admin) { const adm = el('section', 'carte reglage-bloc reglage-admin'); adm.id = 'reglage-admin'; panneaux.admin.appendChild(adm); dessinerAdmin(); }
   // première ouverture : la Mise en route tant qu'elle n'est pas finie, sinon Général
@@ -5242,6 +5243,76 @@ function allerAuReglage(p, c, choisir) {
   return true;
 }
 
+// m2.25 (comme MJ v3.104) : la référente des bénévoles crée et gère ses sous-référentes d'équipe (compte limité au planning de ses équipes).
+function blocSousReferentes() {
+  const bloc = blocReglages('Mes sous-référentes d’équipe', 'Une sous-référente voit, modifie et envoie le planning de ses équipes seulement. Elle se connecte avec son propre code. Elle ne voit pas les emails des bénévoles. Les référentes des pôles ont aussi le planning des bénévoles (toutes les équipes).');
+  bloc.id = 'reg-sousref';
+  const zone = el('div', ''); bloc.appendChild(zone);
+  let etat = null;
+  const st = el('div', '', ''); st.setAttribute('role', 'status');
+  const montrerCode = (nom, c) => { st.textContent = ''; if (!c) return; st.appendChild(el('p', 'message ok', 'Code de départ de ' + nom + ' : à noter maintenant, il ne sera plus affiché.')); st.appendChild(el('span', 'code-initial', c)); st.appendChild(el('p', 'compte', 'Donne-le-lui par un canal privé. Elle choisira son propre code à la première connexion.')); };
+  const appel = async (corps, msg) => { const rep = await enregistrer(st, null, () => appelReglages(corps), msg); if (rep && rep.ok) { etat = rep; dessiner(); } return rep; };
+  const formulaire = (existant) => {
+    const f = el('div', 'carte'); f.appendChild(el('h4', '', existant ? 'Modifier ' + existant.nom : 'Nouvelle sous-référente'));
+    const nom = champReglage('Nom', existant ? existant.nom : '', { nom: 'sousref-nom' }); f.appendChild(nom.boite);
+    const mail = champReglage('Email (pour l’invitation)', existant ? existant.email : '', { nom: 'sousref-email', type: 'email' }); f.appendChild(mail.boite);
+    f.appendChild(el('p', 'compte', 'Ses équipes :'));
+    const choisies = existant ? (existant.equipes || []).slice() : [];
+    const boite = el('div', 'comptes-poles');
+    (etat.equipes_possibles || []).concat(choisies).filter((x, i, t) => x && t.indexOf(x) === i).forEach((e) => {
+      const lab = el('label', 'sauv-case'); const cb = document.createElement('input'); cb.type = 'checkbox'; cb.value = e; cb.checked = choisies.indexOf(e) >= 0;
+      lab.appendChild(cb); lab.appendChild(document.createTextNode(' ' + e)); boite.appendChild(lab);
+    });
+    f.appendChild(boite);
+    const autre = champReglage('Autre équipe (si elle n’est pas dans la liste)', '', { nom: 'sousref-autre', placeholder: 'ex. Cuisine' }); f.appendChild(autre.boite);
+    const ok = el('button', 'btn', existant ? 'Enregistrer' : 'Créer le compte'); ok.type = 'button'; ok.id = 'sousref-valider';
+    const non = el('button', 'btn btn-doux-clair', 'Annuler'); non.type = 'button'; non.addEventListener('click', () => { zone.textContent = ''; dessiner(); });
+    ok.addEventListener('click', async () => {
+      const eqs = Array.from(boite.querySelectorAll('input:checked')).map((x) => x.value); const a = String(autre.saisie.value || '').trim(); if (a && eqs.indexOf(a) < 0) eqs.push(a);
+      const corps = existant ? { op: 'sousref_modifier', id: existant.id } : { op: 'sousref_creer' };
+      const rep = await appel(Object.assign(corps, { nom: nom.saisie.value, email: mail.saisie.value, equipes: eqs }), existant ? 'Compte modifié' : 'Compte créé');
+      if (rep && rep.ok) montrerCode(nom.saisie.value, rep.code_initial);
+    });
+    f.appendChild(ok); f.appendChild(non);
+    zone.textContent = ''; zone.appendChild(f);
+  };
+  const dessiner = () => {
+    zone.textContent = '';
+    if (!etat) { zone.appendChild(el('p', 'compte', 'Chargement…')); return; }
+    const nv = el('button', 'btn btn-doux', '+ Nouvelle sous-référente'); nv.type = 'button'; nv.id = 'sousref-nouveau'; nv.addEventListener('click', () => { st.textContent = ''; formulaire(null); });
+    zone.appendChild(nv);
+    if (!(etat.comptes || []).length) zone.appendChild(el('p', 'compte', 'Aucune sous-référente pour l’instant.'));
+    (etat.comptes || []).forEach((c) => {
+      const l = el('div', 'compte-ligne'); l.dataset.compteId = c.id;
+      const tete = el('div', 'compte-tete'); tete.appendChild(el('strong', '', c.nom)); tete.appendChild(el('span', 'sauv-type sauv-speciale', (c.equipes || []).join(', ') || 'aucune équipe')); l.appendChild(tete);
+      l.appendChild(el('p', 'compte-detail', c.email || 'Pas d’adresse email : ajoute-la avec « Modifier » pour envoyer l’invitation.'));
+      l.appendChild(el('p', 'compte', c.invite_le ? 'Invitation envoyée le ' + c.invite_le : (c.doit_changer ? 'Code de départ pas encore changé' : 'Code personnel choisi')));
+      const bm = el('button', 'btn btn-doux-clair', 'Modifier'); bm.type = 'button'; bm.addEventListener('click', () => { st.textContent = ''; formulaire(c); });
+      const bi = el('button', 'btn btn-doux-clair', 'Envoyer l’invitation'); bi.type = 'button';
+      bi.addEventListener('click', async () => { const rep = await appel({ op: 'sousref_inviter', id: c.id }, 'Invitation envoyée'); if (rep && rep.ok && rep.envoye_a) st.appendChild(el('p', 'compte', (rep.reel ? 'Invitation envoyée à ' : 'Mode TEST : envoyée à ') + rep.envoye_a)); });
+      const br = el('button', 'btn btn-doux-clair', 'Nouveau code'); br.type = 'button';
+      br.addEventListener('click', async () => { const rep = await appel({ op: 'sousref_reinitialiser', id: c.id }, 'Code réinitialisé'); if (rep && rep.ok) montrerCode(c.nom, rep.code_initial); });
+      const bs = el('button', 'btn btn-danger', 'Supprimer'); bs.type = 'button'; let sur = false;
+      bs.addEventListener('click', async () => { if (!sur) { sur = true; bs.textContent = 'Confirmer la suppression'; return; } await appel({ op: 'sousref_supprimer', id: c.id }, 'Compte supprimé'); });
+      [bm, bi, br, bs].forEach((b) => l.appendChild(b));
+      zone.appendChild(l);
+    });
+  };
+  appelReglages({ op: 'sousref_lire' }).then((r) => { if (r && r.ok) { etat = r; dessiner(); } else { zone.textContent = ''; zone.appendChild(el('p', 'message ko', (r && r.error) || 'Impossible de charger.')); } });
+  dessiner(); bloc.appendChild(st);
+  return bloc;
+}
+// m2.25 : liste dorée et liste noire (toutes les référentes les ont)
+function blocListesPersonnes(r) {
+  const li = blocReglages('Liste dorée et liste noire', "Une personne par ligne : son nom, son email et/ou son téléphone. Une étoile dorée (liste dorée) ou un carré noir (liste noire) apparaît à côté de son nom. On la reconnaît par son email ou son téléphone, ou par son nom s'il n'y a ni l'un ni l'autre. Plus simple : sur la fiche d'un bénévole, « Liste ».");
+  const eLd = editeurPersonnesListe('Liste dorée (★)', r.listes.doree, 'reg-liste-doree'), eLn = editeurPersonnesListe('Liste noire (■)', r.listes.noire, 'reg-liste-noire');
+  li.appendChild(eLd.boite); li.appendChild(eLn.boite);
+  const sLi = el('div', ''); sLi.setAttribute('role', 'status');
+  const bL2 = el('button', 'btn', 'Enregistrer les listes'); bL2.type = 'button'; bL2.id = 'reg-enregistrer-listes-noms';
+  bL2.addEventListener('click', () => enregistrer(sLi, bL2, async () => gardeReglages(await appelReglages({ op: 'reglages_ecrire', valeurs: { liste_doree: eLd.valeur(), liste_noire: eLn.valeur() } })), 'Listes enregistrées'));
+  li.appendChild(bL2); li.appendChild(sLi);
+  return li;
+}
 function construireBenevoles(z, r) {
   const ouv = blocReglages('Ouverture', "Ferme les candidatures de bénévoles quand c'est complet. Le public voit un message clair.");
   ouv.appendChild(ligneFormulaire(r, ['benevoles', 'Candidatures de bénévoles', 'benevoles_ouverts', 'message_ferme_benevoles']));
@@ -5259,19 +5330,14 @@ function construireBenevoles(z, r) {
   const ib = blocReglages('Infos pour les bénévoles', "Ce qui s'affiche en haut du formulaire bénévoles : l'engagement demandé, ce qui est offert, les dates de présence. Une idée par ligne. Vide : rien ne s'affiche.");
   const bIb = champsEnregistrables(ib, [['infos_benevoles', 'Infos (une idée par ligne)', r.infos_benevoles || '', 'ex. Ton engagement : 5 heures par jour au maximum.', 6]]);
   bIb.id = 'reg-enregistrer-infos-benevoles'; z.appendChild(ib);
-  const li = blocReglages('Liste dorée et liste noire', "Une personne par ligne : son nom, son email et/ou son téléphone. Une étoile dorée (liste dorée) ou un carré noir (liste noire) apparaît à côté de son nom. On la reconnaît par son email ou son téléphone, ou par son nom s'il n'y a ni l'un ni l'autre. Plus simple : sur la fiche d'un bénévole, « Liste ».");
-  const eLd = editeurPersonnesListe('Liste dorée (★)', r.listes.doree, 'reg-liste-doree'), eLn = editeurPersonnesListe('Liste noire (■)', r.listes.noire, 'reg-liste-noire');
-  li.appendChild(eLd.boite); li.appendChild(eLn.boite);
-  const sLi = el('div', ''); sLi.setAttribute('role', 'status');
-  const bL2 = el('button', 'btn', 'Enregistrer les listes'); bL2.type = 'button'; bL2.id = 'reg-enregistrer-listes-noms';
-  bL2.addEventListener('click', () => enregistrer(sLi, bL2, async () => gardeReglages(await appelReglages({ op: 'reglages_ecrire', valeurs: { liste_doree: eLd.valeur(), liste_noire: eLn.valeur() } })), 'Listes enregistrées'));
-  li.appendChild(bL2); li.appendChild(sLi);
+  const li = blocListesPersonnes(r);   // m2.25 : le même bloc pour toutes les référentes
   if (!r.restreint) {   // m2.24 : les adresses de test restent à l'organisatrice principale
     const bLi = champsEnregistrables(li, [['emails_de_test', 'Adresses de test (réutilisables sans avertissement ni limite)', r.listes.test, 'une adresse par ligne', 4]]);
     bLi.id = 'reg-enregistrer-listes';
   }
   z.appendChild(li);
-  const tx = blocReglages('Emails des bénévoles', 'Les 4 emails envoyés aux bénévoles. Ils ne dépendent d\'aucun pôle.');
+  z.appendChild(blocSousReferentes());   // m2.25 (comme MJ v3.104)
+  const tx = blocReglages('Emails des bénévoles', 'Les emails envoyés aux bénévoles (dont le contrat, envoyé avec son PDF). Ils ne dépendent d\'aucun pôle.');
   r.textes.filter((t) => /^benevole_/.test(t.cle)).forEach((t) => tx.appendChild(detailTexte({
     cle: t.cle, portee: 'commun', libelle: t.libelle, objet: t.objet, corps: t.corps, defaut: t.defaut, libelleRemettre: "Remettre le texte d'origine", messageRemis: "Texte d'origine remis",
     enregistrer: async (o, c) => gardeReglages(await appelReglages({ op: 'texte_ecrire', cle: t.cle, objet: o, corps: c })),
@@ -5632,12 +5698,32 @@ function dessinerComptes(adm) {
     const zonePoles = el('div', ''); form.appendChild(zonePoles);
     let lire = () => [];
     const dessinerPoles = () => { zonePoles.textContent = ''; if (role.value === 'referente') lire = cases(zonePoles, existant ? existant.poles : []); else lire = () => []; };
-    role.addEventListener('change', dessinerPoles); dessinerPoles();
+    // m2.25 (comme MJ v3.103) : « Planning bénévoles » = sous-référente : on choisit ses équipes (elle ne verra que leurs créneaux)
+    const zoneEq = el('div', ''); form.appendChild(zoneEq);
+    let choixEq = existant ? (existant.equipes || []).slice() : [], lireEq = () => choixEq;
+    const dessinerEq = () => {
+      zoneEq.textContent = '';
+      const pc = role.value === 'referente' ? lire() : [];
+      if (pc.indexOf('Planning bénévoles') < 0 || pc.indexOf('Bénévoles') >= 0) { lireEq = () => []; return; }
+      zoneEq.appendChild(el('p', 'compte', 'Équipes de cette sous-référente : elle ne verra et ne modifiera que leurs créneaux.'));
+      const boite = el('div', 'comptes-poles'); boite.id = 'compte-equipes';
+      const toutes = ((etat && etat.equipes_possibles) || []).concat(choixEq).filter((x, i, t) => x && t.indexOf(x) === i);
+      toutes.forEach((e) => {
+        const lab = el('label', 'sauv-case'); const cb = document.createElement('input'); cb.type = 'checkbox'; cb.value = e; cb.checked = choixEq.indexOf(e) >= 0;
+        lab.appendChild(cb); lab.appendChild(document.createTextNode(' ' + e)); boite.appendChild(lab);
+      });
+      zoneEq.appendChild(boite);
+      const autre = champReglage('Autre équipe (si elle n’est pas dans la liste)', '', { nom: 'compte-equipe-autre', placeholder: 'ex. Cuisine' });
+      zoneEq.appendChild(autre.boite);
+      lireEq = () => { const l = Array.from(boite.querySelectorAll('input:checked')).map((x) => x.value); const a = String(autre.saisie.value || '').trim(); if (a && l.indexOf(a) < 0) l.push(a); choixEq = l; return l; };
+    };
+    zonePoles.addEventListener('change', () => { lireEq(); dessinerEq(); });
+    role.addEventListener('change', () => { dessinerPoles(); dessinerEq(); }); dessinerPoles(); dessinerEq();
     const ok = el('button', 'btn', existant ? 'Enregistrer' : 'Créer le compte'); ok.type = 'button'; ok.id = 'compte-valider';
     const annuler = el('button', 'btn btn-doux-clair', 'Annuler'); annuler.type = 'button'; annuler.addEventListener('click', () => { form.textContent = ''; });
     ok.addEventListener('click', async () => {
       const op = existant ? { op: 'compte_modifier', id: existant.id } : { op: 'compte_creer' };
-      const rep = await enregistrer(st, ok, () => appelAdmin(Object.assign(op, { nom: nom.saisie.value, email: mail.saisie.value, role: role.value, poles: lire() })), existant ? 'Compte modifié' : 'Compte créé');
+      const rep = await enregistrer(st, ok, () => appelAdmin(Object.assign(op, { nom: nom.saisie.value, email: mail.saisie.value, role: role.value, poles: lire(), equipes: lireEq() })), existant ? 'Compte modifié' : 'Compte créé');
       if (rep && rep.ok) { form.textContent = ''; dessiner(rep); montrerCode(nom.saisie.value, rep.code_initial); }
     });
     form.appendChild(ok); form.appendChild(annuler);
@@ -5650,7 +5736,7 @@ function dessinerComptes(adm) {
     r.comptes.forEach((c) => {
       const l = el('div', 'compte-ligne'); l.dataset.compteId = c.id;
       const tete = el('div', 'compte-tete'); tete.appendChild(el('strong', '', c.nom));
-      tete.appendChild(el('span', 'sauv-type' + (c.role === 'maitre' ? '' : ' sauv-speciale'), c.role === 'maitre' ? 'organisatrice principale' : 'référente : ' + (c.poles.join(', ') || 'aucun pôle')));
+      tete.appendChild(el('span', 'sauv-type' + (c.role === 'maitre' ? '' : ' sauv-speciale'), c.role === 'maitre' ? 'organisatrice principale' : 'référente : ' + (c.poles.join(', ') || 'aucun pôle') + ((c.equipes || []).length ? ' (' + c.equipes.join(', ') + ')' : '')));
       l.appendChild(tete);
       l.appendChild(el('p', 'compte-detail' + (c.email ? ' compte-mail' : ''), c.email ? c.email : 'Pas d’adresse email : ajoute-la avec « Modifier » pour pouvoir envoyer l’invitation.'));
       const pastilles = el('div', 'compte-pastilles');
