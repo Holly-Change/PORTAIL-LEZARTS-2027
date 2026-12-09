@@ -1651,7 +1651,7 @@ const EQ_REGLAGES_EQUIPE = {
   candidatures_debut: 'date_vide', candidatures_fin: 'date_vide', formulaire_final_debut: 'date_vide', formulaire_final_fin: 'date_vide', benevoles_debut: 'date_vide', benevoles_fin: 'date_vide'
 };
 const EQ_REGLAGES_ADMIN = { mode_envoi: 'mode', email_test: 'email', nom_expediteur: 'nom', mot_de_passe_equipe: 'motdepasse', edition: 'nom', logo_portail: 'image', image_accueil: 'image',
-  couleur_principale: 'couleur', couleur_secondaire: 'couleur', couleur_accent: 'couleur', nom_app: 'nom_vide', logo_dans_emails: 'oui_non', icone_app: 'icone' };   // m2.28 : icône de l'application
+  couleur_principale: 'couleur', couleur_secondaire: 'couleur', couleur_accent: 'couleur', nom_app: 'nom_vide', logo_dans_emails: 'oui_non', icone_app: 'icone', icone_fond: 'fond_icone' };   // m2.28 : icône de l'application
 const EQ_CHAMPS_POLE = {
   ouvert: ['Ouvert', 'oui_non'], message_ferme: ['Message si fermé', 'message'], description: ['Description courte', 'description'],
   payant: ['Payant', 'oui_non_vide'], montant: ['Montant', 'court'], montant_duo: ['Montant duo', 'court'], lien: ['Lien HelloAsso', 'lien'], a_preparer: ['À préparer', 'long'],
@@ -1687,6 +1687,7 @@ function eqValiderValeur_(type, brut) {
   if (type === 'ligne') return v.length <= 140 && v.indexOf('\n') < 0 ? { ok: true, valeur: v } : non('Cette ligne est trop longue (140 caractères au maximum, sur une seule ligne).');   // m2.15
   if (type === 'court') return v.length <= 80 && v.indexOf('\n') < 0 ? { ok: true, valeur: v } : non('Ce champ est trop long (80 caractères au maximum, sur une seule ligne).');
   if (type === 'long') return v.length <= 6000 ? { ok: true, valeur: v } : non('Le texte est trop long (6 000 caractères au maximum).');
+  if (type === 'fond_icone') return ['#FFFFFF', '#000000', 'transparent', 'principale'].indexOf(v) >= 0 ? { ok: true, valeur: v } : non('Fond inconnu.');   // m2.30
   if (type === 'icone') return v === '' || (/^data:image\/png;base64,[A-Za-z0-9+\/=]+$/.test(v) && v.length <= 48000) ? { ok: true, valeur: v } : non('L’icône doit être une image PNG de 192 px (faite par la Mise en route).');   // m2.28
   if (type === 'lien' && /script\.google\.com\/macros/i.test(v)) return non("C'est l'adresse du script, pas celle d'une page : elle n'ouvre rien. Mets l'adresse de la page (formulaire, paiement...).");
   if (type === 'lien') return v === '' || (/^https:\/\/[^\s"'<>]+$/i.test(v) && v.length <= 400) ? { ok: true, valeur: v } : non('Le lien doit commencer par https:// et ne pas contenir d\'espace.');
@@ -2282,7 +2283,7 @@ function eqAdminLire_() {
     ok: true,
     valeurs: {
       mode_envoi: String(r.mode_envoi || 'TEST').trim().toUpperCase() === 'REEL' ? 'REEL' : 'TEST',
-      icone_app: String(r.icone_app || ''), email_test: String(r.email_test || ''), nom_expediteur: String(r.nom_expediteur || ''), edition: String(r.edition || FESTIVAL),
+      icone_app: String(r.icone_app || ''), icone_fond: String(r.icone_fond || '#FFFFFF'), email_test: String(r.email_test || ''), nom_expediteur: String(r.nom_expediteur || ''), edition: String(r.edition || FESTIVAL),
       mot_de_passe_equipe: String(r.mot_de_passe_equipe || ''), logo_portail: String(r.logo_portail || ''), image_accueil: String(r.image_accueil || ''),
       couleur_principale: String(r.couleur_principale || ''), couleur_secondaire: String(r.couleur_secondaire || ''), couleur_accent: String(r.couleur_accent || ''),
       nom_app: String(r.nom_app || ''), logo_dans_emails: String(r.logo_dans_emails || 'OUI').trim().toUpperCase() === 'NON' ? 'NON' : 'OUI'
