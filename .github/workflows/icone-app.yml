@@ -3,6 +3,8 @@
 name: Icone application
 on:
   workflow_dispatch:
+  schedule:
+    - cron: "17 * * * *"   # toutes les heures : un changement d'icône dans le Portail arrive dans l'heure
   push:
     branches: [main]
     paths: ["equipe.html"]
