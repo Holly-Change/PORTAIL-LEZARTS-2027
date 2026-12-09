@@ -634,6 +634,7 @@ li .ico-btn img { width: 24px; height: 24px; }
 .marque-benevole { margin-left: 8px; font-size: 1.05em; }
 .marque-doree { color: #f2b705 !important; text-shadow: 0 0 1px #b8860b; }   /* m2.23 : étoile toujours dorée, quel que soit l'habillage */
 .marque-noire { color: #111; }
+.apercu-icone { border-radius: 16px; border: 1px solid var(--ligne); background: #fff; }   /* m2.28 */
 /* m2.24 (comme MJ v3.100) : Corbeille (Administration) : une ligne par profil, texte à gauche, bouton Restaurer à droite */
 .corbeille-ligne { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid rgba(0,0,0,.08); }
 .corbeille-ligne span { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
@@ -2160,8 +2161,8 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
 </div>
 
 <script>
-const VERSION_PAGE = 'm2.27';   // version de CETTE page : comparée à celle du serveur pour repérer une page restée en mémoire
-const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxrA8B-fuNFLxkKU83vylKfuApGe05800XXqlum_I7mIRzL9VUfgC4WC9v55FTlSj12qA/exec';
+const VERSION_PAGE = 'm2.28';   // version de CETTE page : comparée à celle du serveur pour repérer une page restée en mémoire
+const SCRIPT_URL = 'https://script.google.com/macros/s/A-REMPLIR-ADRESSE-DU-SCRIPT/exec';
 const STATUTS = ['À étudier', 'Accepté', "Liste d'attente", 'Refusé'];
 const STATUTS_BENEVOLES = STATUTS.concat(['Confirmé', 'Désistement']);   // un bénévole peut aussi être confirmé, ou se désister
 // Une icône aquarelle par pôle (dossier assets/ du dépôt GitHub, noms exacts des fichiers du Drive).
@@ -2884,7 +2885,7 @@ function logoConnexion() {
   if (/^https:\/\/script\.google\.com\/macros\/s\/[\w-]{20,}\/exec$/.test(SCRIPT_URL)) {
     setTimeout(nomParDefaut, 6000);   // le script ne répond pas : le nom du Portail plutôt qu'un titre vide
     fetch(SCRIPT_URL + '?action=config').then((r) => r.json()).then((c) => {
-      if (c && c.ok && c.habillage && window.Habillage) { Habillage.recu(c.habillage, 'portail'); montrer(); }
+      if (c && c.ok && c.habillage && window.Habillage) { Habillage.recu(c.habillage, 'portail'); montrer(); try { Habillage.icone(Object.assign({ nom_edition: c.edition || '' }, c.habillage), SCRIPT_URL); } catch (e) { /* icône facultative */ } }
       nomParDefaut();
     }).catch(nomParDefaut);
   } else nomParDefaut();
@@ -3212,7 +3213,7 @@ function imageSure(v) {
 // m2.19 : un logo est « carré » si sa largeur et sa hauteur sont proches (rapport entre 0,85 et 1,18) : lui seul reçoit l'anneau rond.
 function logoCarre(img) { const w = img.naturalWidth || 0, h = img.naturalHeight || 0; if (!w || !h) return true; const r = w / h; return r >= 0.85 && r <= 1.18; }
 function habiller() {
-  try { if (config && config.habillage && window.Habillage) Habillage.recu(config.habillage, 'portail'); } catch (e) { /* habillage facultatif */ }
+  try { if (config && config.habillage && window.Habillage) { Habillage.recu(config.habillage, 'portail'); Habillage.icone(Object.assign({ nom_edition: config.edition || '' }, config.habillage), SCRIPT_URL); } } catch (e) { /* habillage facultatif */ }
   try { if (config && config.noms_affiches) Object.assign(NOMS_AFFICHES, config.noms_affiches); } catch (e) { /* noms facultatifs */ }
   const marque = $('marque');
   marque.innerHTML = '';
@@ -3741,6 +3742,22 @@ function construireCompte(zone) {
   const c = el('section', 'carte reglage-bloc'); c.id = 'reglage-compte';
   c.appendChild(el('h2', '', 'Mon compte')); c.appendChild(lienAide('r-changer-code'));
   c.appendChild(el('p', 'compte', compte.nom + ' : ' + libelleRole(compte) + (compte.role === 'referente' ? '. Tes pôles : ' + (compte.poles || []).join(', ') + '.' : '. Tu vois tous les pôles.')));
+  if (compte.commun) {   // m2.28 : l'administratrice change son mot de passe ici (c'est le mot de passe commun)
+    const n1 = champReglage('Mon nouveau mot de passe (12 caractères au moins)', '', { type: 'password', nom: 'compte-nouveau' });
+    const n2 = champReglage('Mon nouveau mot de passe, encore une fois', '', { type: 'password', nom: 'compte-confirme' });
+    const st1 = el('div', '', ''); st1.setAttribute('role', 'status');
+    const b1 = el('button', 'btn', 'Changer mon mot de passe'); b1.type = 'button'; b1.id = 'compte-changer';
+    b1.addEventListener('click', async () => {
+      const v1 = n1.saisie.value.trim();
+      if (v1 !== n2.saisie.value.trim()) { st1.className = 'message ko'; st1.textContent = 'Les deux mots de passe ne sont pas identiques.'; return; }
+      if (v1.length < 12) { st1.className = 'message ko'; st1.textContent = 'Choisis au moins 12 caractères.'; return; }
+      if (!adminJeton) { const o = await appelReglages({ op: 'admin_login' }); if (o && o.ok) adminJeton = o.admin_token; }
+      const rep = await enregistrer(st1, b1, () => appelAdmin({ op: 'admin_ecrire', cle: 'mot_de_passe_equipe', valeur: v1 }), 'Mot de passe changé. Reconnecte-toi avec le nouveau.');
+      if (rep && rep.ok) { n1.saisie.value = ''; n2.saisie.value = ''; }
+    });
+    [n1, n2].forEach((x) => { c.appendChild(x.boite); ajouterOeil(x.saisie); }); c.appendChild(b1); c.appendChild(st1);
+    zone.appendChild(c); return;
+  }
   const a = champReglage('Mon code actuel', '', { type: 'password', nom: 'compte-actuel' });
   const n = champReglage('Mon nouveau code (8 caractères au moins)', '', { type: 'password', nom: 'compte-nouveau' });
   const k = champReglage('Mon nouveau code, encore une fois', '', { type: 'password', nom: 'compte-confirme' });
@@ -5417,6 +5434,30 @@ function blocHabillageAdmin(v) {
     ['image_accueil', "Grande image de l'accueil (adresse https ou nom de fichier)", {}],
     ['nom_app', "Nom court de l'application installée (vide : le nom de l'édition)", { placeholder: 'ex. Mon Festival' }]];
   champs.forEach((c) => { const x = champReglage(c[1], v[c[0]], Object.assign({ nom: 'admin-' + c[0] }, c[2])); s[c[0]] = x.saisie; x.saisie.addEventListener('input', apercu); bloc.appendChild(x.boite); });
+  // m2.28 : icône de l'application installée (téléphone, tablette, ordinateur) : une image choisie, posée sur un carré blanc de 192 px
+  const bi = el('div', 'champ-reglage'); bi.id = 'admin-icone-app';
+  bi.appendChild(el('label', '', "Icône de l'application (téléphone et ordinateur)"));
+  const apercuIcone = document.createElement('img'); apercuIcone.alt = "Aperçu de l'icône"; apercuIcone.width = 72; apercuIcone.height = 72; apercuIcone.className = 'apercu-icone';
+  s.icone_app = { value: v.icone_app || '' }; if (s.icone_app.value) apercuIcone.src = s.icone_app.value; else apercuIcone.hidden = true;
+  const fic = document.createElement('input'); fic.type = 'file'; fic.accept = 'image/png,image/jpeg,image/webp'; fic.id = 'admin-icone-fichier'; fic.hidden = true;
+  const bChoisir = el('label', 'btn btn-doux', '🖼️ Choisir une image (le logo)'); bChoisir.htmlFor = 'admin-icone-fichier';
+  const bRetirer = el('button', 'btn btn-doux-clair', 'Retirer (icône du Portail)'); bRetirer.type = 'button';
+  fic.addEventListener('change', () => {
+    const f = fic.files && fic.files[0]; if (!f) return;
+    const img = new Image(); const url = URL.createObjectURL(f);
+    img.onload = () => {
+      const c = document.createElement('canvas'); c.width = c.height = 192; const x = c.getContext('2d');
+      x.fillStyle = '#FFFFFF'; x.fillRect(0, 0, 192, 192);
+      const place = 192 * 0.86, r = Math.min(place / img.naturalWidth, place / img.naturalHeight), w = img.naturalWidth * r, h = img.naturalHeight * r;
+      x.imageSmoothingQuality = 'high'; x.drawImage(img, (192 - w) / 2, (192 - h) / 2, w, h);
+      s.icone_app.value = c.toDataURL('image/png'); apercuIcone.src = s.icone_app.value; apercuIcone.hidden = false; URL.revokeObjectURL(url);
+    };
+    img.src = url;
+  });
+  bRetirer.addEventListener('click', () => { s.icone_app.value = ''; apercuIcone.hidden = true; });
+  const rangI = el('div', 'rang'); [apercuIcone, bChoisir, fic, bRetirer].forEach((x) => rangI.appendChild(x)); bi.appendChild(rangI);
+  bi.appendChild(el('p', 'aide-statut', "Pose l'image sur un carré blanc. Puis « Enregistrer l'habillage ». Une application déjà installée : la désinstaller puis la réinstaller pour voir la nouvelle icône."));
+  bloc.appendChild(bi);
   const bl = el('div', 'champ-reglage'); const ll = el('label', '', 'Logo en haut des emails'); ll.htmlFor = 'reg-admin-logo_dans_emails';
   const sel = document.createElement('select'); sel.id = 'reg-admin-logo_dans_emails'; sel.dataset.champ = 'admin-logo_dans_emails';
   [['OUI', 'Oui'], ['NON', 'Non']].forEach((o) => { const op = document.createElement('option'); op.value = o[0]; op.textContent = o[1]; sel.appendChild(op); });
@@ -5438,7 +5479,7 @@ function blocHabillageAdmin(v) {
   bDefaut.addEventListener('click', () => { couleurs.forEach((c) => { s[c[0]].value = ''; s[c[0]].dispatchEvent(new Event('input')); }); apercu(); });
   bOk.addEventListener('click', () => enregistrer(st, bOk, async () => {
     let dernier = { ok: true };
-    const cles = ['couleur_principale', 'couleur_secondaire', 'couleur_accent', 'logo_portail', 'image_accueil', 'nom_app', 'logo_dans_emails'];
+    const cles = ['couleur_principale', 'couleur_secondaire', 'couleur_accent', 'logo_portail', 'image_accueil', 'nom_app', 'logo_dans_emails', 'icone_app'];
     for (let i = 0; i < cles.length; i++) {
       const k = cles[i]; const nv = String(s[k].value || '').trim();
       if (nv === String(v[k] || '').trim()) continue;
@@ -5593,12 +5634,25 @@ function blocEditionsAdmin() {
   bloc.appendChild(nom.boite); bloc.appendChild(bc); bloc.appendChild(sc);
   return bloc;
 }
+let adminOuvertureAuto = false;
 function dessinerAdmin() {
   const adm = $('reglage-admin'); if (!adm) return; adm.textContent = '';
   adm.appendChild(el('h2', '', 'Administration')); adm.appendChild(lienAide('r-reel'));
-  adm.appendChild(el('p', 'compte', "Réservé à Holly. Cette partie a son propre mot de passe : le mot de passe de l'équipe ne l'ouvre pas."));
+  const parAcces = !!(compte && compte.commun);   // m2.28 : l'administratrice (accès « Orga ») : pas de second mot de passe
+  adm.appendChild(el('p', 'compte', parAcces ? "Réservé à l'administratrice : ouvert avec ton accès." : "Réservé à l'administratrice. Cette partie a son propre mot de passe."));
   if (adminMessage) { adm.appendChild(el('p', 'message ko', adminMessage)); adminMessage = ''; }
-  if (!reglagesDonnees.admin_defini) { adm.appendChild(el('p', 'message ko', "Le mot de passe administrateur n'est pas encore défini. Dans le Google Sheet : menu Portail, « Définir le mot de passe administrateur ».")); return; }
+  if (parAcces && !adminJeton && !adminOuvertureAuto) {
+    adminOuvertureAuto = true;
+    appelReglages({ op: 'admin_login' }).then(async (rep) => {
+      if (rep && rep.ok && rep.admin_token) {
+        adminJeton = rep.admin_token; adminFin = Date.now() + (rep.duree_minutes || 30) * 60000;
+        const lu = await appelAdmin({ op: 'admin_lire' }); if (lu && lu.ok) adminDonnees = lu.valeurs;
+      }
+      adminOuvertureAuto = false; dessinerAdmin();
+    });
+    adm.appendChild(el('p', 'compte', 'Ouverture…')); return;
+  }
+  if (!parAcces && !reglagesDonnees.admin_defini) { adm.appendChild(el('p', 'message ko', "Le mot de passe administrateur n'est pas encore défini. Dans le Google Sheet : menu Portail, « Définir le mot de passe administrateur ».")); return; }
   if (!adminJeton) {
     const mdp = champReglage('Mot de passe administrateur', '', { type: 'password', nom: 'admin-mdp' });
     const bo = el('button', 'btn', "Ouvrir l'administration"); bo.type = 'button'; bo.id = 'admin-ouvrir';

@@ -122,7 +122,56 @@
   function memoriser(h) { try { localStorage.setItem(CLE, JSON.stringify(nettoyer(h))); } catch (e) { /* navigateur sans stockage : pas grave */ } }
   function memorise() { try { var t = localStorage.getItem(CLE); return t ? JSON.parse(t) : null; } catch (e) { return null; } }
 
+  /* ---------- m2.28 : l'application installée (téléphone, ordinateur) prend le logo et le nom du festival ----------
+     L'icône (réglage « icone_app », faite dans la Mise en route) et un manifeste fabriqué ici.
+     Ainsi deux Portails installés (deux festivals) ne se ressemblent plus. Gardé dans le navigateur pour être là dès l'ouverture. */
+  var CLE_ICONE = 'portail_icone_v1';
+  function carre(img, taille, marge, fond) {
+    var c = document.createElement('canvas'); c.width = c.height = taille; var x = c.getContext('2d');
+    x.fillStyle = fond; x.fillRect(0, 0, taille, taille);
+    var place = taille * (1 - 2 * marge), r = Math.min(place / img.naturalWidth, place / img.naturalHeight);
+    var w = img.naturalWidth * r, h = img.naturalHeight * r;
+    x.drawImage(img, (taille - w) / 2, (taille - h) / 2, w, h);
+    return c.toDataURL('image/png');
+  }
+  function poserIcone(o) {
+    if (!o || !o.i192) return;
+    try {
+      var base = location.href.replace(/[?#].*$/, '').replace(/[^\/]*$/, '');
+      var nom = String(o.nom || 'Portail').slice(0, 45), court = nom.length > 12 ? nom.slice(0, 12).trim() : nom;
+      var man = { id: base + 'equipe.html', name: 'Portail ' + nom, short_name: court, start_url: base + 'equipe.html', scope: base, display: 'standalone',
+        background_color: '#FFFFFF', theme_color: o.couleur || '#6B2C91', lang: 'fr',
+        icons: [{ src: o.i192, sizes: '192x192', type: 'image/png', purpose: 'any' }, { src: o.i512, sizes: '512x512', type: 'image/png', purpose: 'any' }, { src: o.m512, sizes: '512x512', type: 'image/png', purpose: 'maskable' }] };
+      var lien = document.querySelector('link[rel="manifest"]');
+      if (lien) lien.href = URL.createObjectURL(new Blob([JSON.stringify(man)], { type: 'application/manifest+json' }));
+      var pomme = document.querySelector('link[rel="apple-touch-icon"]'); if (pomme) pomme.href = o.i192;
+      var fav = document.querySelector('link[rel="icon"]'); if (fav) { fav.type = 'image/png'; fav.href = o.i192; }
+      var t = document.querySelector('meta[name="apple-mobile-web-app-title"]'); if (t) t.content = court;
+    } catch (e) { /* facultatif */ }
+  }
+  // L'icône vient du réglage « icone_app » (un PNG carré de 192 px fait dans la Mise en route), lu à part sur le script.
+  function iconeApp(h, urlScript) {
+    if (!urlScript) return;
+    fetch(urlScript + '?action=icone_app').then(function (r) { return r.json(); }).then(function (r) {
+      if (!r || !r.ok || !r.data) { try { localStorage.removeItem(CLE_ICONE); } catch (e) { /* rien */ } return; }
+      var nom = (h && (h.nom_app || h.nom_edition)) || '';
+      try { var m = JSON.parse(localStorage.getItem(CLE_ICONE) || 'null'); if (m && m.src === r.data && m.nom === nom) return; } catch (e) { /* rien */ }
+      var img = new Image();
+      img.onload = function () {
+        try {
+          var o = { src: r.data, nom: nom, couleur: h && h.couleurs && h.couleurs.principale,
+            i192: r.data, i512: carre(img, 512, 0, '#FFFFFF'), m512: carre(img, 512, 0.1, '#FFFFFF') };
+          try { localStorage.setItem(CLE_ICONE, JSON.stringify(o)); } catch (e) { /* stockage plein : l'icône vaut pour cette visite */ }
+          poserIcone(o);
+        } catch (e) { /* facultatif */ }
+      };
+      img.src = r.data;
+    }).catch(function () {});
+  }
+  try { poserIcone(JSON.parse(localStorage.getItem(CLE_ICONE) || 'null')); } catch (e) { /* rien */ }
+
   window.Habillage = {
+    icone: iconeApp,
     DEFAUT: DEFAUT,
     appliquer: appliquer,
     // À appeler quand le script a répondu : applique et garde pour la prochaine fois.
