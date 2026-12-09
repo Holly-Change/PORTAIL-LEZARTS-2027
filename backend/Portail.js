@@ -221,6 +221,7 @@ function installerPortail() {
   const suivi = creerOnglet_(classeur, P_TABS.SUIVI, SUIVI_HEADERS, []);
   creerOnglet_(classeur, P_TABS.TEXTES, ['Clé', 'Objet', 'Corps'], TEXTES_DEFAUT);
   completerTextes_(classeur.getSheetByName(P_TABS.TEXTES));
+  cacheInvalider_();   // m2.32 : on écrit ici, le cache est vidé
   nettoyerTextesContrainte_(classeur.getSheetByName(P_TABS.TEXTES));
   ajouterContratAuxTextes_(classeur.getSheetByName(P_TABS.TEXTES));
   migrerAccepteeCourte_(classeur.getSheetByName(P_TABS.TEXTES));
@@ -246,6 +247,8 @@ function installerPortail() {
   if (!ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'surSuiviModifie'; })) {
     ScriptApp.newTrigger('surSuiviModifie').forSpreadsheet(classeur).onEdit().create();
   }
+  // m2.32 : garder le script « chaud » (toutes les 5 min), pour que la première ouverture du matin soit rapide
+  try { if (!ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'garderAuChaud'; })) ScriptApp.newTrigger('garderAuChaud').timeBased().everyMinutes(5).create(); } catch (errChaud) { Logger.log('Garder au chaud : ' + errChaud.message); }
   // Sauvegarde automatique chaque nuit (une seule fois : si le déclencheur existe, on n'y touche pas).
   try { if (!eqSauvegardeAutoActive_()) eqSauvegardeAutoRegler_(true); } catch (errSauv) { Logger.log('Sauvegarde automatique : ' + errSauv.message); }
   // Textes, tarifs, liens et référentes validés : appliqués une seule fois par version, sans clic (le bouton de Réglages reste pour plus tard).
@@ -408,7 +411,7 @@ function emailsLibres_() {
   try { eqComptesLire_().forEach(function (cp) { ajouter(cp.email); }); } catch (err) { /* pas de comptes */ }
   return libres;
 }
-function lireReglages_() { return memoLire_('reg', lireReglagesBrut_); }
+function lireReglages_() { return memoLire_('reg', function () { return cacheLire_('reg', 300, lireReglagesBrut_); }); }   // m2.32 : cache 5 min
 function lireReglagesBrut_() {
   const reglages = {};
   try {
@@ -514,7 +517,7 @@ function lireTextesPoleBrut_() {
   return sortie;
 }
 
-function lireTextes_() { return memoLire_('txt', lireTextesBrut_); }
+function lireTextes_() { return memoLire_('txt', function () { return cacheLire_('txt', 300, lireTextesBrut_); }); }   // m2.32 : cache 5 min
 function lireTextesBrut_() {
   const textes = {};
   const feuille = classeur_().getSheetByName(P_TABS.TEXTES);
@@ -725,10 +728,13 @@ function messagePrepare_(cle, prepare) {
 }
 
 // Déclencheur installable : changement d'une cellule dans l'onglet Suivi
+// m2.32 : appelé toutes les 5 min : relit les réglages (garde le script et le cache prêts). Ne change rien.
+function garderAuChaud() { try { EDITION_COURANTE = null; memoVider_(); lireReglages_(); lireTextes_(); } catch (err) { /* rien */ } }
 function surSuiviModifie(e) {
   // Le Sheet modifié dit de quelle édition il s'agit (sans cela, une modification dans l'édition 2 serait lue dans l'édition 1).
   EDITION_COURANTE = null; memoVider_();
   try { const ed = editionsLire_().filter(function (x) { return x.sheetId === e.source.getId(); })[0]; if (ed) choisirEdition_(ed.id); } catch (errEd) { Logger.log('Édition du Sheet : ' + errEd.message); }
+  cacheInvalider_();   // m2.32 : une modification à la main dans le Sheet vide le cache
   const plage = e.range;
   const feuille = plage.getSheet();
   if (feuille.getName() !== P_TABS.SUIVI || plage.getRow() < 2) return;
@@ -2757,6 +2763,7 @@ function demoArreterSuite_() {
 
 function demoPoserReglage_(cle, valeur, explication) {
   const feuille = classeur_().getSheetByName(P_TABS.REGLAGES);
+  cacheInvalider_();   // m2.32 : on écrit ici, le cache est vidé
   if (!feuille) return;
   const n = Math.max(feuille.getLastRow() - 1, 0);
   const cles = n ? feuille.getRange(2, 1, n, 1).getValues() : [];

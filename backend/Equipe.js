@@ -505,7 +505,13 @@ function eqPourSess_(sess, r) {
 function equipe_(data) {
   const op = clean_(data.op);
   if (op === 'version') return { ok: true, version: VERSION };   // m2.8 : sans connexion, ne dit que la version (une page restée ouverte repère qu'elle est ancienne)
-  if (op === 'login') return eqConnexion_(String(data.password || '').trim());
+  if (op === 'login') {   // m2.32 : la connexion renvoie aussi la liste (une seule demande au lieu de deux)
+    const rl = eqConnexion_(String(data.password || '').trim());
+    if (rl && rl.ok && data.avec_liste) {
+      try { const s2 = eqSessionLire_(rl.token); if (s2 && !s2.doit_changer && eqPermission_(s2, 'list', {}) === null) rl.liste = eqFiltrerListe_(s2, cacheLire_('liste', 30, eqListe_)); } catch (errL) { /* la page demandera la liste elle-même */ }
+    }
+    return rl;
+  }
   if (op === 'logout') { const c = CacheService.getScriptCache(); if (/^[a-f0-9]{64}$/.test(clean_(data.token))) c.remove('eq_jeton_' + clean_(data.token)); if (/^[a-f0-9]{64}$/.test(clean_(data.admin_token))) c.remove('eq_admin_' + clean_(data.admin_token)); return { ok: true }; }
   const sess = eqSessionLire_(clean_(data.token));
   EXPEDITEUR_PORTAIL = sess ? String(sess.nom || '') : '';   // gardé avec chaque email envoyé depuis le Portail
@@ -550,7 +556,7 @@ function equipe_(data) {
   if (op === 'invitations_lister') return invitationsLister_(clean_(data.source));
   if (op === 'invitations_envoyer') return eqVerrouille_(function () { return invitationsEnvoyer_(clean_(data.source), data.ids); });
   if (op === 'quota_lire') return { ok: true, quota: quotaEmails_() };
-  if (op === 'list') return eqFiltrerListe_(sess, eqListe_());
+  if (op === 'list') return eqFiltrerListe_(sess, cacheLire_('liste', 30, eqListe_));   // m2.32 : 30 s, vidé à chaque changement
   if (op === 'detail') return eqDetail_(clean_(data.id));
   if (op === 'fichier_ouvrir') return eqFichierOuvrir_(data);
   if (op === 'fiche_pdf') return eqFichePdf_(data.fiche, data.dossier);
@@ -799,7 +805,7 @@ const EQ_LIBELLES_EMAIL = {
 function eqVerrouille_(travail) {
   const verrou = LockService.getScriptLock();
   if (!verrou.tryLock(30000)) return { ok: false, error: 'Un autre changement est en cours. Réessaie dans un instant.' };
-  try { return travail(); } finally { verrou.releaseLock(); }
+  try { return travail(); } finally { cacheInvalider_(); verrou.releaseLock(); }   // m2.32 : toute écriture vide le cache
 }
 
 // Comme eqVerrouille_, mais le travail peut LÂCHER le verrou pendant sa partie lente (envoi d'un email avec pièce jointe), puis le reprendre pour écrire le résultat.
@@ -811,7 +817,7 @@ function eqVerrouilleSouple_(travail) {
     liberer: function () { if (tenu) { verrou.releaseLock(); tenu = false; } },
     reprendre: function () { if (!tenu) { tenu = !!verrou.tryLock(30000); if (!tenu) Logger.log('Verrou non repris : le résultat de l\'envoi est écrit quand même.'); } }
   };
-  try { return travail(ctrl); } finally { if (tenu) verrou.releaseLock(); }
+  try { return travail(ctrl); } finally { cacheInvalider_(); if (tenu) verrou.releaseLock(); }   // m2.32
 }
 
 function eqIdValide_(id) { return /^[a-zA-Z0-9-]{8,100}$/.test(id || ''); }
@@ -1751,6 +1757,7 @@ function eqJournalReglage_(qui, cle, avant, apres) {
 function eqEcrireReglage_(cle, valeur) {
   const classeur = classeur_();
   const feuille = classeur.getSheetByName(P_TABS.REGLAGES);
+  cacheInvalider_();   // m2.32 : on écrit ici, le cache est vidé
   if (!feuille) throw new Error("L'onglet Réglages est introuvable.");
   const n = feuille.getLastRow();
   const cles = n >= 2 ? feuille.getRange(2, 1, n - 1, 1).getValues().map(function (l) { return String(l[0]).trim(); }) : [];
@@ -1959,6 +1966,7 @@ function eqEcrireTexte_(cle, objet, corps, remettre) {
   if (inconnus.length) return { ok: false, error: "Ces mots entre accolades n'existent pas : " + inconnus.join(' ') + '. Utilise les boutons sous le texte.' };
   const classeur = classeur_();
   const feuille = classeur.getSheetByName(P_TABS.TEXTES);
+  cacheInvalider_();   // m2.32 : on écrit ici, le cache est vidé
   if (!feuille) return { ok: false, error: "L'onglet Textes emails est introuvable." };
   const n = feuille.getLastRow();
   const cles = n >= 2 ? feuille.getRange(2, 1, n - 1, 1).getValues().map(function (l) { return String(l[0]).trim(); }) : [];
@@ -3576,6 +3584,7 @@ function impEcrire_(cible, exemples) {
   const c = classeur_();
   // Réglages (clé / valeur) : la ligne existante est mise à jour, une clé nouvelle est ajoutée.
   const fr = c.getSheetByName(P_TABS.REGLAGES);
+  cacheInvalider_();   // m2.32 : on écrit ici, le cache est vidé
   if (fr && Object.keys(cible.reglages).length) {
     const lignes = fr.getLastRow() >= 2 ? fr.getRange(2, 1, fr.getLastRow() - 1, 2).getValues() : [];
     Object.keys(cible.reglages).forEach(function (k) {
@@ -3657,6 +3666,7 @@ function eqEditionCloturer_(confirmation) {
   let s = null;
   try { s = eqSauvegardeCreer_('clôture'); } catch (err) { return { ok: false, error: 'La sauvegarde n’a pas pu être faite : rien n’est clôturé.' }; }
   const fr = classeur_().getSheetByName(P_TABS.REGLAGES);
+  cacheInvalider_();   // m2.32 : on écrit ici, le cache est vidé
   const lignes = fr.getLastRow() >= 2 ? fr.getRange(2, 1, fr.getLastRow() - 1, 1).getValues() : [];
   ['candidatures_ouvertes', 'formulaire_final_ouvert', 'benevoles_ouverts'].forEach(function (k) {
     const i = lignes.findIndex(function (l) { return String(l[0]).trim() === k; });

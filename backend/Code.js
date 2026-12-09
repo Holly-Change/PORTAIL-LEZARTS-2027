@@ -117,7 +117,7 @@ function clesDeEdition_(props, prefixes) {
   });
 }
 
-const VERSION = 'm2.31';
+const VERSION = 'm2.32';
 
 const CATEGORIES = ['Artiste', 'Atelier', 'Bien-être', 'Artisan', "Services", 'Restauration', 'Autre'];
 const FT_POLES = ['Artiste'];   // m2.22 : pôles dont la fiche technique est un PDF (le sien, ou créé dans le formulaire)
@@ -448,7 +448,18 @@ function limiterDemandes_(kind, data) {
 // la mémoire est vidée à chaque écriture de réglages et au début de chaque requête).
 let MEMO = {};
 function memoVider_() { MEMO = {}; }
-function invaliderConfig_() { memoVider_(); CacheService.getScriptCache().remove(cleProp_('cfg_public')); }
+function invaliderConfig_() { memoVider_(); CacheService.getScriptCache().remove(cleProp_('cfg_public')); cacheInvalider_(); }
+// m2.32 : petit cache partagé (CacheService) pour aller plus vite. Réglages et textes : 5 min ; listes : 30 s.
+// Tout changement le vide : chaque écriture du Portail (eqVerrouille_), chaque formulaire reçu, chaque modification faite à la main dans le Sheet (surSuiviModifie).
+function cacheGeneration_() { try { return CacheService.getScriptCache().get(cleProp_('cache_gen')) || '0'; } catch (err) { return 'x'; } }
+function cacheInvalider_() { try { CacheService.getScriptCache().put(cleProp_('cache_gen'), String(Date.now()) + Math.random().toString(36).slice(2, 6), 21600); } catch (err) { /* sans cache : tout est relu */ } }
+function cacheLire_(cle, secondes, lire) {
+  let c = null, k = '';
+  try { c = CacheService.getScriptCache(); k = cleProp_('c_' + cle + '_' + cacheGeneration_()); const v = c.get(k); if (v) return JSON.parse(v); } catch (err) { c = null; }
+  const r = lire();
+  try { if (c) { const j = JSON.stringify(r); if (j.length < 95000) c.put(k, j, secondes); } } catch (err) { /* trop gros : pas gardé */ }
+  return r;
+}
 function classeur_() { return MEMO.classeur || (MEMO.classeur = SpreadsheetApp.openById(edition_().sheetId)); }
 // Copie profonde : celui qui reçoit le résultat peut le modifier sans abîmer la mémoire.
 function memoLire_(cle, lire) { if (MEMO[cle] === undefined) MEMO[cle] = JSON.stringify(lire()); return JSON.parse(MEMO[cle]); }
@@ -471,6 +482,7 @@ function doPost(e) {
     if (data.honeypot) throw new Error('Requête rejetée.');
     // L'édition de cet appel : le lien porte « e » ; sans lui, un ancien lien (jeton) va à l'édition 1, un formulaire public à l'édition ouverte.
     choisirEdition_(data.e, (data.kind === 'team' || data.dossier_token || data.token) ? '' : 'ouverte');
+    if (data.kind !== 'team') cacheInvalider_();   // m2.32 : un formulaire reçu change les listes
     // Une édition en brouillon n'est pas encore ouverte au public, une édition archivée est terminée : seule l'équipe peut les consulter.
     if (data.kind !== 'team' && portailEnPause_()) throw new Error('Ce Portail est en pause. Contacte l’organisation du festival.');
     if (data.kind !== 'team' && edition_().statut === 'archivee') throw new Error('Cette édition est terminée.');
