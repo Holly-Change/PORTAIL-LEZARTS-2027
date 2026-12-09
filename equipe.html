@@ -2163,8 +2163,8 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
 
 <script>
 const CLE_DOSSIER = ':' + ((typeof location !== 'undefined' && location.pathname) || '/').replace(/[^\/]*$/, '');   // m2.31 : chaque clé du navigateur porte le dossier du Portail (plusieurs Portails sur le même site)
-const VERSION_PAGE = 'm2.32';   // version de CETTE page : comparée à celle du serveur pour repérer une page restée en mémoire
-const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxrA8B-fuNFLxkKU83vylKfuApGe05800XXqlum_I7mIRzL9VUfgC4WC9v55FTlSj12qA/exec';
+const VERSION_PAGE = 'm2.33';   // version de CETTE page : comparée à celle du serveur pour repérer une page restée en mémoire
+const SCRIPT_URL = 'https://script.google.com/macros/s/A-REMPLIR-ADRESSE-DU-SCRIPT/exec';
 const STATUTS = ['À étudier', 'Accepté', "Liste d'attente", 'Refusé'];
 const STATUTS_BENEVOLES = STATUTS.concat(['Confirmé', 'Désistement']);   // un bénévole peut aussi être confirmé, ou se désister
 // Une icône aquarelle par pôle (dossier assets/ du dépôt GitHub, noms exacts des fichiers du Drive).
@@ -2352,7 +2352,7 @@ $('btn-actualiser').addEventListener('click', () => { participants = null; benev
 function majMenuInviter() {
   const b = $('menu-inviter'); if (!b) return;
   const ref = compte && compte.role === 'referente';
-  b.hidden = !!ref || !!(config && config.options && config.options.inviter === false) || editionsListe.length < 2;
+  b.hidden = !!ref || !!(config && config.options && config.options.inviter === false) || sansFormulaires() || editionsListe.length < 2;   // m2.33 : « Inviter à nouveau » invite à candidater
 }
 let inviterDonnees = null, inviterSource = '';
 function dessinerInviter() {
@@ -4368,6 +4368,8 @@ function merContenu(id, z, st, majStatut) {
     return { ok: true, avertir: av.join(', ') };
   };
   if (id === 'festival') {
+    merTitre(z, 'Inscriptions en ligne', 'Coupé si l’équipe ajoute elle-même toutes les personnes (pas de formulaire de candidature ni de bénévoles).');   // m2.33
+    z.appendChild(interrupteurFormulaires(r));
     const a = merC1(z, r, f, vis);
     merTitre(z, 'Liens et groupes WhatsApp', 'Tous facultatifs.');
     const b = merC6(z, r, f, vis);
@@ -4852,18 +4854,26 @@ function construireValeursValidees(z) {
   z.appendChild(bloc);
 }
 
+// m2.33 : « Formulaires publics » coupé : pas de candidature ni de bénévoles en ligne. L'équipe ajoute les personnes ; les réglages des formulaires disparaissent (rien n'est supprimé).
+function sansFormulaires(r) { return r ? r.formulaires_publics === false : !!(config && config.sans_formulaires); }
+function interrupteurFormulaires(r) {
+  return simpleOuiNon('Formulaires publics (candidatures et bénévoles)', "Activé : les artistes, intervenants et bénévoles candidatent en ligne. Coupé : pas de formulaire de candidature ni de bénévoles ; l'équipe ajoute les personnes elle-même (fiche, « Coller une liste »). Le dossier final garde son propre interrupteur. Rien n'est supprimé : tout revient quand tu réactives.", !sansFormulaires(r),
+    async (v) => { const rep = gardeReglages(await appelReglages({ op: 'reglages_ecrire', valeurs: { formulaires_publics: v ? 'OUI' : 'NON' } })); if (config) config.sans_formulaires = !v; if (rep && rep.ok !== false) dessinerReglages(); return rep; }, 'formulaires_publics');
+}
 function construireGeneral(z, r) {
+  const sans = sansFormulaires(r);
+  const fp = blocReglages('Inscriptions en ligne', ''); fp.appendChild(interrupteurFormulaires(r)); z.appendChild(fp);
   // Ouvertures : candidatures et dossier final (les bénévoles ont leur propre onglet)
   const ouv = blocReglages('Ouvertures des formulaires', "Ferme un formulaire quand il est complet. Le public voit un message clair, rien n'est supprimé.");
-  [['candidatures', 'Candidatures', 'candidatures_ouvertes', 'message_ferme_candidatures'], ['formulaire_final', 'Dossier final', 'formulaire_final_ouvert', 'message_ferme_formulaire_final']].forEach((f) => ouv.appendChild(ligneFormulaire(r, f)));
+  (sans ? [] : [['candidatures', 'Candidatures', 'candidatures_ouvertes', 'message_ferme_candidatures']]).concat([['formulaire_final', 'Dossier final', 'formulaire_final_ouvert', 'message_ferme_formulaire_final']]).forEach((f) => ouv.appendChild(ligneFormulaire(r, f)));
   z.appendChild(ouv);
   // Dates et liens
   const dl = blocReglages('Dates et liens', 'Ces dates et ces liens se remplissent tout seuls dans les emails.');
-  const bDL = champsEnregistrables(dl, [['date_reponses', 'Date des réponses', r.dates.date_reponses, 'ex. 15 janvier 2027'], ['date_limite_dossier', 'Date limite du dossier final', r.dates.date_limite_dossier, 'ex. 31 janvier 2027'],
+  const bDL = champsEnregistrables(dl, (sans ? [] : [['date_reponses', 'Date des réponses', r.dates.date_reponses, 'ex. 15 janvier 2027']]).concat([['date_limite_dossier', 'Date limite du dossier final', r.dates.date_limite_dossier, 'ex. 31 janvier 2027'],
     ['invite_jours_avant', 'Ajout ou changement d’invité possible jusqu’à combien de jours avant le premier jour du festival ? (10 par défaut ; chaque pôle peut avoir le sien)', r.dates.invite_jours_avant, 'ex. 10'],
     ['lien_faq', 'Lien de la FAQ', r.liens.lien_faq, 'https://'], ['lien_infos_pratiques', 'Lien des infos pratiques', r.liens.lien_infos_pratiques, 'https://'],
     ['lien_whatsapp', 'Lien du groupe WhatsApp (général, si un pôle n’a pas le sien)', r.liens.lien_whatsapp, 'https://'], ['lien_whatsapp_benevoles', 'Lien du groupe WhatsApp des bénévoles', r.liens.lien_whatsapp_benevoles, 'https://'], ['lien_formulaire_final', 'Lien du formulaire du dossier final', r.liens.lien_formulaire_final, 'https://'],
-    ['lien_dossier_images', "Dossier Drive des visuels (bouton « Dossier images » dans le menu)", r.liens.lien_dossier_images, 'https://']]
+    ['lien_dossier_images', "Dossier Drive des visuels (bouton « Dossier images » dans le menu)", r.liens.lien_dossier_images, 'https://']])
     .concat(config && config.options && config.options.chantier === false ? [] : [['jours_chantier', 'Journées chantier, avant ou après le festival (montage, déco, toilettes, rangement) : les dates, séparées par des virgules. Elles sont proposées aux bénévoles.', (r.festival || {}).jours_chantier || '', 'ex. 2027-07-31, 2027-08-01']]));   // m2.6
   bDL.id = 'reg-enregistrer-dates';
   z.appendChild(dl);
@@ -4875,9 +4885,9 @@ function construireGeneral(z, r) {
   // Fenêtres d'ouverture des trois formulaires (facultatif)
   const fe = blocReglages("Ouverture et fermeture des formulaires", "Facultatif : le formulaire s'ouvre et se ferme tout seul. Le premier jour et le dernier jour sont compris (heure de Paris). L'interrupteur « fermé » reste prioritaire. Laisse vide pour ne pas limiter.");
   const dfen = (r.dates || {});
-  const bFE = champsEnregistrables(fe, [['candidatures_debut', 'Candidatures : premier jour', dfen.candidatures_debut, '', 0, { type: 'date' }], ['candidatures_fin', 'Candidatures : dernier jour', dfen.candidatures_fin, '', 0, { type: 'date' }],
+  const bFE = champsEnregistrables(fe, (sans ? [] : [['candidatures_debut', 'Candidatures : premier jour', dfen.candidatures_debut, '', 0, { type: 'date' }], ['candidatures_fin', 'Candidatures : dernier jour', dfen.candidatures_fin, '', 0, { type: 'date' }]]).concat([
     ['formulaire_final_debut', 'Dossier final : premier jour', dfen.formulaire_final_debut, '', 0, { type: 'date' }], ['formulaire_final_fin', 'Dossier final : dernier jour', dfen.formulaire_final_fin, '', 0, { type: 'date' }],
-    ['benevoles_debut', 'Bénévoles : premier jour', dfen.benevoles_debut, '', 0, { type: 'date' }], ['benevoles_fin', 'Bénévoles : dernier jour', dfen.benevoles_fin, '', 0, { type: 'date' }]]);
+  ]).concat(sans ? [] : [['benevoles_debut', 'Bénévoles : premier jour', dfen.benevoles_debut, '', 0, { type: 'date' }], ['benevoles_fin', 'Bénévoles : dernier jour', dfen.benevoles_fin, '', 0, { type: 'date' }]]));
   bFE.id = 'reg-enregistrer-fenetres';
   z.appendChild(fe);
   // Textes, tarifs et référentes validés : on voit d'abord ce qui changerait
@@ -4900,7 +4910,7 @@ function construireGeneral(z, r) {
   dd.appendChild(bDo); dd.appendChild(sDo); z.appendChild(dd);
   // Textes communs : la base de tous les pôles
   const tx = blocReglages('Textes communs des emails', "Ces textes servent à tous les pôles qui n'ont pas leur propre texte. Pour changer un email pour un seul pôle, ouvre l'onglet du pôle, puis « Emails ».");
-  r.textes.filter((t) => !/^benevole_/.test(t.cle)).forEach((t) => tx.appendChild(detailTexte({
+  r.textes.filter((t) => !/^benevole_/.test(t.cle) && !(sans && t.cle === 'recue')).forEach((t) => tx.appendChild(detailTexte({
     cle: t.cle, portee: 'commun', libelle: t.libelle, objet: t.objet, corps: t.corps, defaut: t.defaut, libelleRemettre: "Remettre le texte d'origine", messageRemis: "Texte d'origine remis",
     enregistrer: async (o, c) => gardeReglages(await appelReglages({ op: 'texte_ecrire', cle: t.cle, objet: o, corps: c })),
     remettre: async () => gardeReglages(await appelReglages({ op: 'texte_ecrire', cle: t.cle, remettre: true })) })));
@@ -5071,7 +5081,7 @@ function construirePole(z, p, r) {
   const barre = el('div', 'onglets onglets-pole'); barre.setAttribute('role', 'tablist');
   // m2.8 : Formulaire 1 (questions + aperçu en direct), Formulaire 2 (à fournir + aperçu du dossier), Emails (+ comme reçus, test), Vérifier.
   const parties = { infos: el('div', 'onglet-contenu'), questions: el('div', 'onglet-contenu'), fournir: el('div', 'onglet-contenu'), emails: el('div', 'onglet-contenu'), verifier: el('div', 'onglet-contenu') };
-  const noms = [['infos', 'Infos'], ['questions', 'Formulaire 1 : candidature'], ['fournir', 'Formulaire 2 : dossier final'], ['emails', 'Emails'], ['verifier', 'Vérifier']];
+  const noms = [['infos', 'Infos'], ['questions', 'Formulaire 1 : candidature'], ['fournir', 'Formulaire 2 : dossier final'], ['emails', 'Emails'], ['verifier', 'Vérifier']].filter((n) => !(n[0] === 'questions' && sansFormulaires(r)));   // m2.33
   let questionsFaites = false, verifierFait = false;
   const choisir = (k) => { REGLAGES_SOUS_ONGLETS[p.nom] = k; if (k === 'questions' && !questionsFaites) { questionsFaites = true; parties.questions.appendChild(boutonVoirFormulaire(p, '1')); const gq = el('div', ''); parties.questions.appendChild(gq); construireQuestions(gq, p); }
     if (k === 'verifier') { verifierFait = true; construireVerifier(parties.verifier, p, choisir); } noms.forEach((n) => { parties[n[0]].hidden = n[0] !== k; barre.querySelector('[data-sous="' + n[0] + '"]').setAttribute('aria-selected', String(n[0] === k)); }); };
@@ -5079,7 +5089,7 @@ function construirePole(z, p, r) {
   z.appendChild(barre); noms.forEach((n) => z.appendChild(parties[n[0]]));
   // --- Infos
   const inf = parties.infos;
-  inf.appendChild(ligneOuverture({ cle: 'pole:' + p.nom, libelle: 'Candidatures du pôle ' + nomPole(p.nom), ouvert: p.ouvert, raison: p.raison_date || '', raisonDe: (rep) => rep.pole_raison || '', message: p.message_ferme, defaut: r.message_pole_defaut.replace('{pole}', p.nom),
+  if (!sansFormulaires(r)) inf.appendChild(ligneOuverture({ cle: 'pole:' + p.nom, libelle: 'Candidatures du pôle ' + nomPole(p.nom), ouvert: p.ouvert, raison: p.raison_date || '', raisonDe: (rep) => rep.pole_raison || '', message: p.message_ferme, defaut: r.message_pole_defaut.replace('{pole}', p.nom),
     changer: async (neuf) => gardeReglages(await appelReglages({ op: 'pole_ecrire', nom: p.nom, champs: { ouvert: neuf ? 'OUI' : 'NON' } })),
     enregistrerMessage: async (txt) => gardeReglages(await appelReglages({ op: 'pole_ecrire', nom: p.nom, champs: { message_ferme: txt } })) }));
   const det = el('section', 'carte reglage-bloc'); det.dataset.pole = p.nom; det.appendChild(el('h2', '', 'Paiement, référente et conditions')); det.appendChild(lienAide('r-pole'));
@@ -5158,7 +5168,7 @@ function construirePole(z, p, r) {
     remettre: async () => gardeReglages(await appelReglages({ op: 'texte_ecrire', pole: p.nom, cle: t.cle, remettre: true })) })));
   em.appendChild(blocEmailsRecus(p));   // m2.8 : comme la personne les reçoit, et un test vers soi
   em.appendChild(bl);
-  choisir(REGLAGES_SOUS_ONGLETS[p.nom] || 'infos');
+  choisir(noms.some((n) => n[0] === REGLAGES_SOUS_ONGLETS[p.nom]) ? REGLAGES_SOUS_ONGLETS[p.nom] : 'infos');
 }
 
 // m2.12 : « Ce que la personne doit préparer » (dossier final), dans les Réglages du pôle et dans la Mise en route (auto = enregistrement automatique)
@@ -5373,7 +5383,7 @@ function blocListesPersonnes(r) {
 function construireBenevoles(z, r) {
   const ouv = blocReglages('Ouverture', "Ferme les candidatures de bénévoles quand c'est complet. Le public voit un message clair.");
   ouv.appendChild(ligneFormulaire(r, ['benevoles', 'Candidatures de bénévoles', 'benevoles_ouverts', 'message_ferme_benevoles']));
-  z.appendChild(ouv);
+  if (!sansFormulaires(r)) z.appendChild(ouv);   // m2.33
   const ad = blocReglages('Adresse des réponses', "Quand un bénévole répond à un email, la réponse arrive à cette adresse.");
   const eb = champReglage('Email du responsable des bénévoles', r.emails.email_benevoles, { nom: 'email_benevoles', placeholder: 'benevoles@...' }); ad.appendChild(eb.boite);
   const sEm = el('div', '', ''); sEm.setAttribute('role', 'status'); const bEm = el('button', 'btn', 'Enregistrer'); bEm.type = 'button'; bEm.id = 'reg-enregistrer-emails';
@@ -5395,7 +5405,7 @@ function construireBenevoles(z, r) {
   z.appendChild(li);
   z.appendChild(blocSousReferentes());   // m2.25 (comme MJ v3.104)
   const tx = blocReglages('Emails des bénévoles', 'Les emails envoyés aux bénévoles (dont le contrat, envoyé avec son PDF). Ils ne dépendent d\'aucun pôle.');
-  r.textes.filter((t) => /^benevole_/.test(t.cle)).forEach((t) => tx.appendChild(detailTexte({
+  r.textes.filter((t) => /^benevole_/.test(t.cle) && !(sansFormulaires(r) && t.cle === 'benevole_recue')).forEach((t) => tx.appendChild(detailTexte({
     cle: t.cle, portee: 'commun', libelle: t.libelle, objet: t.objet, corps: t.corps, defaut: t.defaut, libelleRemettre: "Remettre le texte d'origine", messageRemis: "Texte d'origine remis",
     enregistrer: async (o, c) => gardeReglages(await appelReglages({ op: 'texte_ecrire', cle: t.cle, objet: o, corps: c })),
     remettre: async () => gardeReglages(await appelReglages({ op: 'texte_ecrire', cle: t.cle, remettre: true })) })));
