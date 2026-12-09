@@ -26,11 +26,20 @@ jobs:
           open('/tmp/fond.txt','w').write(d.get('fond') or '#FFFFFF')
           PY
           [ -f /tmp/ic.png ] || exit 0
-          F=$(cat /tmp/fond.txt); [ "$F" = transparent ] && F=none
-          mkdir -p assets/client
-          for t in 192 512; do convert -size ${t}x${t} xc:"$F" \( /tmp/ic.png -resize ${t}x${t} \) -gravity center -composite PNG32:assets/client/icon-$t.png; done
-          cp assets/client/icon-512.png assets/client/icon-maskable-512.png
-          convert -size 180x180 xc:"${F/none/#FFFFFF}" \( /tmp/ic.png -resize 180x180 \) -gravity center -composite assets/client/apple-touch-icon.png
+          pip install -q pillow
+          python3 - <<'PY'
+          from PIL import Image
+          import os
+          f=open('/tmp/fond.txt').read().strip()
+          ic=Image.open('/tmp/ic.png').convert('RGBA')
+          os.makedirs('assets/client',exist_ok=True)
+          def fab(t,fond,nom):
+              bg=Image.new('RGBA',(t,t),(0,0,0,0) if fond=='transparent' else fond)
+              bg.alpha_composite(ic.resize((t,t),Image.LANCZOS))
+              bg.save('assets/client/'+nom)
+          fab(192,f,'icon-192.png'); fab(512,f,'icon-512.png'); fab(512,f,'icon-maskable-512.png')
+          fab(180,'#FFFFFF' if f=='transparent' else f,'apple-touch-icon.png')
+          PY
           python3 - <<'PY'
           import json
           m=json.load(open('manifest.webmanifest'))
