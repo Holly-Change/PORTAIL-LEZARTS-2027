@@ -2160,8 +2160,8 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
 </div>
 
 <script>
-const VERSION_PAGE = 'm2.26';   // version de CETTE page : comparée à celle du serveur pour repérer une page restée en mémoire
-const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxrA8B-fuNFLxkKU83vylKfuApGe05800XXqlum_I7mIRzL9VUfgC4WC9v55FTlSj12qA/exec';
+const VERSION_PAGE = 'm2.27';   // version de CETTE page : comparée à celle du serveur pour repérer une page restée en mémoire
+const SCRIPT_URL = 'https://script.google.com/macros/s/A-REMPLIR-ADRESSE-DU-SCRIPT/exec';
 const STATUTS = ['À étudier', 'Accepté', "Liste d'attente", 'Refusé'];
 const STATUTS_BENEVOLES = STATUTS.concat(['Confirmé', 'Désistement']);   // un bénévole peut aussi être confirmé, ou se désister
 // Une icône aquarelle par pôle (dossier assets/ du dépôt GitHub, noms exacts des fichiers du Drive).
@@ -4233,7 +4233,7 @@ function merC7(z, r, f, vis) {
     z.appendChild(t);
     z.appendChild(merEditeurListe('postes_benevoles'));
     // m2.13 : liste dorée et liste noire, ici aussi (et sur la fiche de chaque bénévole : « Liste »)
-    titre('Liste dorée et liste noire', 'Une personne par ligne : son nom, son email et/ou son téléphone. Une étoile dorée ★ ou un carré noir ■ apparaît à côté de son nom. La liste noire n’est jamais invitée à nouveau. Plus simple : depuis la fiche d’un bénévole, « Liste ».');
+    titre('Liste dorée et liste noire', 'Une personne par ligne : son nom, son email et/ou son téléphone. Une étoile dorée ★ ou un carré noir ■ apparaît à côté de son nom. La liste noire vaut pour tous les formulaires : ce que la personne envoie passe sur « Refusé », l’email de refus est préparé, tu l’envoies quand tu veux. La liste noire n’est jamais invitée à nouveau. Plus simple : depuis la fiche d’un bénévole, « Liste ».');
     const L0 = r.listes || {};
     const eld = editeurPersonnesListe('Liste dorée ★', L0.doree, 'as-liste-doree'), eln = editeurPersonnesListe('Liste noire ■', L0.noire, 'as-liste-noire');
     z.appendChild(eld.boite); z.appendChild(eln.boite);
@@ -4747,7 +4747,23 @@ function editeurPersonnesListe(titre, texte, id) {
   };
   const a = el('button', 'btn btn-doux-clair', '+ Ajouter une personne'); a.type = 'button';
   a.addEventListener('click', () => { gens.push({ nom: '', email: '', tel: '' }); dessiner(); const ns = z.querySelectorAll('input[type="text"]'); if (ns.length) ns[ns.length - 1].focus(); });
-  b.appendChild(a); dessiner();
+  b.appendChild(a);
+  // m2.27 : coller toute une liste d'un coup (copiée d'un Sheet, d'Excel ou d'un texte) : une personne par ligne, nom, email et/ou téléphone dans n'importe quel ordre
+  const coller = el('button', 'btn btn-doux-clair', '📋 Coller une liste'); coller.type = 'button'; b.appendChild(coller);
+  const zc = el('div', ''); zc.hidden = true; b.appendChild(zc);
+  const ta = document.createElement('textarea'); ta.rows = 6; ta.placeholder = 'Une personne par ligne, par exemple :\nLéa Martin  lea@exemple.org  06 12 34 56 78\nPaul Roux : 07 11 22 33 44'; ta.setAttribute('aria-label', titre + ', liste à coller');
+  const ajouter = el('button', 'btn', 'Ajouter ces personnes'); ajouter.type = 'button';
+  const info = el('p', 'aide-statut', ''); info.setAttribute('role', 'status');
+  [ta, ajouter, info].forEach((x) => zc.appendChild(x));
+  coller.addEventListener('click', () => { zc.hidden = !zc.hidden; if (!zc.hidden) ta.focus(); });
+  ajouter.addEventListener('click', () => {
+    const cle = (g) => (g.email || '').toLowerCase() || String(g.tel || '').replace(/\D/g, '').slice(-9) || String(g.nom || '').toLowerCase();
+    const deja = new Set(gens.map(cle)); let n = 0, doublons = 0;
+    lirePersonnesListe(ta.value).forEach((g) => { const k = cle(g); if (!k) return; if (deja.has(k)) { doublons++; return; } deja.add(k); gens.push(g); n++; });
+    ta.value = ''; dessiner(); signaler();
+    info.textContent = n + ' personne(s) ajoutée(s)' + (doublons ? ', ' + doublons + ' déjà dans la liste' : '') + '. Pense à enregistrer.';
+  });
+  dessiner();
   return { boite: b, valeur: () => gens.map((g) => [g.nom.trim(), g.email.trim(), g.tel.trim()].filter(Boolean).join(' : ')).filter(Boolean).join('\n') };
 }
 
@@ -5304,7 +5320,7 @@ function blocSousReferentes() {
 }
 // m2.25 : liste dorée et liste noire (toutes les référentes les ont)
 function blocListesPersonnes(r) {
-  const li = blocReglages('Liste dorée et liste noire', "Une personne par ligne : son nom, son email et/ou son téléphone. Une étoile dorée (liste dorée) ou un carré noir (liste noire) apparaît à côté de son nom. On la reconnaît par son email ou son téléphone, ou par son nom s'il n'y a ni l'un ni l'autre. Plus simple : sur la fiche d'un bénévole, « Liste ».");
+  const li = blocReglages('Liste dorée et liste noire', "Une personne par ligne : son nom, son email et/ou son téléphone. Une étoile dorée (liste dorée) ou un carré noir (liste noire) apparaît à côté de son nom. La liste noire vaut pour tous les formulaires : ce que la personne envoie passe sur « Refusé », l’email de refus est préparé, tu l’envoies quand tu veux. On la reconnaît par son email ou son téléphone, ou par son nom s'il n'y a ni l'un ni l'autre. Plus simple : sur la fiche d'un bénévole, « Liste ».");
   const eLd = editeurPersonnesListe('Liste dorée (★)', r.listes.doree, 'reg-liste-doree'), eLn = editeurPersonnesListe('Liste noire (■)', r.listes.noire, 'reg-liste-noire');
   li.appendChild(eLd.boite); li.appendChild(eLn.boite);
   const sLi = el('div', ''); sLi.setAttribute('role', 'status');
