@@ -770,6 +770,7 @@ function eqConfig_() {
     logo: optionActive_('personnalisation') ? eqImageSure_(r.logo_portail) : '',
     image: optionActive_('personnalisation') ? eqImageSure_(r.image_accueil) : '',
     options: optionsActives_(),
+    sans_formulaires: sansFormulaires_(r),   // m2.33
     licence: (function () { const l = licenceEtat_(); return { pause: l.pause }; })(),
     premier_jour: dateIso_(r.premier_jour),   // m2.6 : le compte à rebours du menu
     edition: String(r.edition || FESTIVAL),
@@ -1646,6 +1647,7 @@ const EQ_LIBELLES_TEXTES = {
   relance_dossier: 'Rappel automatique : dossier final pas encore reçu', benevole_rappel: 'Bénévole : rappel la veille du créneau (automatique)'
 };
 const EQ_REGLAGES_EQUIPE = {
+  formulaires_publics: 'oui_non',   // m2.33
   candidatures_ouvertes: 'oui_non', formulaire_final_ouvert: 'oui_non', benevoles_ouverts: 'oui_non',
   message_ferme_candidatures: 'message', message_ferme_formulaire_final: 'message', message_ferme_benevoles: 'message',
   date_reponses: 'court', date_limite_dossier: 'court', invite_jours_avant: 'court',
@@ -1774,11 +1776,12 @@ function eqEcrireReglage_(cle, valeur) {
 function eqFermetures_(r) {
   const f = [];
   const ferme = function (cle) { return String(r[cle] || 'OUI').trim().toUpperCase() === 'NON'; };
-  if (ferme('candidatures_ouvertes')) f.push('Candidatures');
+  const sans = sansFormulaires_(r);   // m2.33 : sans formulaires publics, ce n'est pas « fermé » : on ne l'annonce pas
+  if (!sans && ferme('candidatures_ouvertes')) f.push('Candidatures');
   if (ferme('formulaire_final_ouvert')) f.push('Dossier final');
-  if (ferme('benevoles_ouverts')) f.push('Bénévoles');
+  if (!sans && ferme('benevoles_ouverts')) f.push('Bénévoles');
   const tous = lirePolesTous_();
-  CATEGORIES.forEach(function (nom) { const p = tous[normaliserNom_(nom)]; if (p && !poleOuvert_(p)) f.push('Pôle ' + nom); });
+  if (!sans) CATEGORIES.forEach(function (nom) { const p = tous[normaliserNom_(nom)]; if (p && !poleOuvert_(p)) f.push('Pôle ' + nom); });
   return f;
 }
 
@@ -1815,6 +1818,7 @@ function eqReglagesLire_() {
   TEXTES_DEFAUT.forEach(function (l) { defauts[l[0]] = { objet: l[1], corps: l[2] }; });
   return {
     ok: true,
+    formulaires_publics: non('formulaires_publics'),   // m2.33
     ouvertures: { candidatures: non('candidatures_ouvertes'), formulaire_final: non('formulaire_final_ouvert'), benevoles: non('benevoles_ouverts') },
     ouvertures_raisons: eqRaisonsGlobales_(),
     messages: { candidatures: String(r.message_ferme_candidatures || ''), formulaire_final: String(r.message_ferme_formulaire_final || ''), benevoles: String(r.message_ferme_benevoles || '') },

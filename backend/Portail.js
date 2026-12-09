@@ -71,6 +71,7 @@ const EMAIL_PAR_STATUT = {
 const REGLAGES_DEFAUT = [
   ['premier_jour', '', 'Premier jour du festival (AAAA-MM-JJ) : les jours proposés dans le Planning.'],
   ['dernier_jour', '', 'Dernier jour du festival (AAAA-MM-JJ).'],
+  ['formulaires_publics', 'OUI', 'OUI ou NON. NON : pas de formulaire de candidature ni de bénévoles en ligne, l’équipe ajoute les personnes elle-même. Rien n’est supprimé.'],   // m2.33
   ['candidatures_ouvertes', 'OUI', 'OUI ou NON. NON affiche « fermé » à la place du formulaire de candidature.'],
   ['formulaire_final_ouvert', 'OUI', 'OUI ou NON, pour le formulaire final.'],
   ['benevoles_ouverts', 'OUI', 'OUI ou NON, pour le formulaire bénévoles.'],
@@ -152,6 +153,7 @@ const POLE_DESCRIPTION_DEFAUT = {
 function messageFerme_(cle, reglages) {
   const r = reglages || lireReglages_();
   const perso = String(r['message_ferme_' + cle] || '').trim();
+  if (cle !== 'formulaire_final' && sansFormulaires_(r)) return 'Pas d’inscription en ligne pour ce festival : l’équipe contacte directement les personnes.';   // m2.33
   const f = fenetreFermee_(r[cle + '_debut'], r[cle + '_fin']);
   if (String(r[cle + (cle === 'benevoles' ? '_ouverts' : (cle === 'candidatures' ? '_ouvertes' : '_ouvert'))] || 'OUI').trim().toUpperCase() !== 'NON') {
     if (f === 'pas_encore') return (cle === 'benevoles' ? 'Les candidatures bénévoles ouvrent le ' : (cle === 'formulaire_final' ? 'Le dossier final ouvre le ' : 'Les candidatures ouvrent le ')) + dateFr_(dateIso_(r[cle + '_debut'])) + '.';
@@ -478,7 +480,9 @@ function raisonFermeturePole_(p) {
 }
 function poleOuvert_(p) { return raisonFermeturePole_(p) === ''; }
 const CLES_FENETRE = { candidatures_ouvertes: 'candidatures', formulaire_final_ouvert: 'formulaire_final', benevoles_ouverts: 'benevoles' };
+function sansFormulaires_(r) { return String((r || lireReglages_()).formulaires_publics || 'OUI').trim().toUpperCase() === 'NON'; }   // m2.33
 function ouvertGlobal_(cle, r) {
+  if ((cle === 'candidatures_ouvertes' || cle === 'benevoles_ouverts') && sansFormulaires_(r)) return false;
   if (String(r[cle] || 'OUI').trim().toUpperCase() === 'NON') return false;
   const pre = CLES_FENETRE[cle];
   return !pre || fenetreFermee_(r[pre + '_debut'], r[pre + '_fin']) === '';
@@ -2076,6 +2080,7 @@ function configPublique_() {
       contact: String(p.afficher_contact || '').trim().toUpperCase() === 'OUI' && p.referent ? { nom: String(p.referent), email: String(p.email_referent || '') } : null });
   });
   const config = { ok: true, version: VERSION, festival: FESTIVAL, habillage: habillage_(r),
+    sans_formulaires: sansFormulaires_(r),   // m2.33
     ouvert: { candidatures: ouvertDe('candidatures_ouvertes'), formulaire_final: ouvertDe('formulaire_final_ouvert'), benevoles: ouvertDe('benevoles_ouverts') },
     messages_fermes: { candidatures: messageFerme_('candidatures', r), formulaire_final: messageFerme_('formulaire_final', r), benevoles: messageFerme_('benevoles', r) },
     contrat_obligatoire: String(r.contrat_obligatoire || 'OUI').trim().toUpperCase() !== 'NON',
