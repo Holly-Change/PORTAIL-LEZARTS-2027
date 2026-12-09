@@ -2160,8 +2160,8 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
 </div>
 
 <script>
-const VERSION_PAGE = 'm2.25';   // version de CETTE page : comparée à celle du serveur pour repérer une page restée en mémoire
-const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxrA8B-fuNFLxkKU83vylKfuApGe05800XXqlum_I7mIRzL9VUfgC4WC9v55FTlSj12qA/exec';
+const VERSION_PAGE = 'm2.26';   // version de CETTE page : comparée à celle du serveur pour repérer une page restée en mémoire
+const SCRIPT_URL = 'https://script.google.com/macros/s/A-REMPLIR-ADRESSE-DU-SCRIPT/exec';
 const STATUTS = ['À étudier', 'Accepté', "Liste d'attente", 'Refusé'];
 const STATUTS_BENEVOLES = STATUTS.concat(['Confirmé', 'Désistement']);   // un bénévole peut aussi être confirmé, ou se désister
 // Une icône aquarelle par pôle (dossier assets/ du dépôt GitHub, noms exacts des fichiers du Drive).
@@ -6687,7 +6687,7 @@ function dessinerCandidatures() {
     const c1 = document.createElement('div');
     const projet = document.createElement('div'); projet.className = 'projet';
     if (groupeC) projet.appendChild(groupeC.caseLigne(i));   // m2.15
-    projet.appendChild(document.createTextNode(i.projet));
+    projet.appendChild(document.createTextNode(i.projet)); if (i.marque) projet.appendChild(marqueBenevole(i.marque));   // m2.26
     const qui = document.createElement('div'); qui.className = 'meta'; qui.textContent = i.prenom + ' ' + i.nom + ' - ' + i.email;
     c1.appendChild(projet); c1.appendChild(qui);
     const c2 = document.createElement('div');
@@ -6777,7 +6777,7 @@ function dessinerParticipants() {
     const c1 = document.createElement('div');
     const nom = document.createElement('div'); nom.className = 'projet';
     if (groupeP) nom.appendChild(groupeP.caseLigne(i));   // m2.15
-    nom.appendChild(document.createTextNode(i.nom));
+    nom.appendChild(document.createTextNode(i.nom)); if (i.marque) nom.appendChild(marqueBenevole(i.marque));   // m2.26
     const sous = document.createElement('div'); sous.className = 'meta'; sous.textContent = (i.sous_titre ? i.sous_titre + ' - ' : '') + i.email;
     c1.appendChild(nom); c1.appendChild(sous);
     const c2 = document.createElement('div');
@@ -7596,7 +7596,7 @@ function dessinerDetail(d, listes, mode) {
   image.appendChild(el('span', 'initiale', (d.projet || '?').trim().charAt(0).toUpperCase()));
   const entete = el('div', 'fiche-texte detail-entete');
   const titreFiche = el('h1', '', d.projet);
-  if (genre === 'benevole' && d.marque) titreFiche.appendChild(marqueBenevole(d.marque));
+  if (d.marque) titreFiche.appendChild(marqueBenevole(d.marque));   // m2.26 : toutes les fiches
   entete.appendChild(titreFiche);
   if (genre === 'benevole') entete.appendChild(choixListeBenevole(d, titreFiche));
   const puces = el('div', 'puces');
