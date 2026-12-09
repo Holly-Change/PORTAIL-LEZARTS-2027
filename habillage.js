@@ -13,7 +13,9 @@
 (function () {
   'use strict';
   var DEFAUT = { principale: '#6B2C91', secondaire: '#0A7A8F', accent: '#E0A93B' };
-  var CLE = 'portail_habillage_v1';
+  // m2.29 : une mémoire par Portail (plusieurs Portails sur le même site github.io ne se mélangent pas)
+  var DOSSIER = ((typeof location !== 'undefined' && location.pathname) || '/').replace(/[^\/]*$/, '');
+  var CLE = 'portail_habillage_v1:' + DOSSIER;
 
   /* ---------- Petits outils de couleur ---------- */
   function hexSur(v, d) { v = String(v || '').trim(); return /^#[0-9a-f]{6}$/i.test(v) ? v.toUpperCase() : d; }
@@ -125,10 +127,10 @@
   /* ---------- m2.28 : l'application installée (téléphone, ordinateur) prend le logo et le nom du festival ----------
      L'icône (réglage « icone_app », faite dans la Mise en route) et un manifeste fabriqué ici.
      Ainsi deux Portails installés (deux festivals) ne se ressemblent plus. Gardé dans le navigateur pour être là dès l'ouverture. */
-  var CLE_ICONE = 'portail_icone_v1';
+  var CLE_ICONE = 'portail_icone_v1:' + DOSSIER;
   function carre(img, taille, marge, fond) {
     var c = document.createElement('canvas'); c.width = c.height = taille; var x = c.getContext('2d');
-    x.fillStyle = fond; x.fillRect(0, 0, taille, taille);
+    if (fond !== 'transparent') { x.fillStyle = fond; x.fillRect(0, 0, taille, taille); }
     var place = taille * (1 - 2 * marge), r = Math.min(place / img.naturalWidth, place / img.naturalHeight);
     var w = img.naturalWidth * r, h = img.naturalHeight * r;
     x.drawImage(img, (taille - w) / 2, (taille - h) / 2, w, h);
@@ -160,7 +162,7 @@
       img.onload = function () {
         try {
           var o = { src: r.data, nom: nom, couleur: h && h.couleurs && h.couleurs.principale,
-            i192: r.data, i512: carre(img, 512, 0, '#FFFFFF'), m512: carre(img, 512, 0.1, '#FFFFFF') };
+            i192: r.data, i512: carre(img, 512, 0, 'transparent'), m512: carre(img, 512, 0, 'transparent') };
           try { localStorage.setItem(CLE_ICONE, JSON.stringify(o)); } catch (e) { /* stockage plein : l'icône vaut pour cette visite */ }
           poserIcone(o);
         } catch (e) { /* facultatif */ }
