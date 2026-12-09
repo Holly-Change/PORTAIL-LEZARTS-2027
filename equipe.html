@@ -634,6 +634,7 @@ li .ico-btn img { width: 24px; height: 24px; }
 .marque-benevole { margin-left: 8px; font-size: 1.05em; }
 .marque-doree { color: #f2b705 !important; text-shadow: 0 0 1px #b8860b; }   /* m2.23 : étoile toujours dorée, quel que soit l'habillage */
 .marque-noire { color: #111; }
+.annonce-flottante { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 9999; max-width: 90vw; box-shadow: 0 6px 24px rgba(0,0,0,.18); }   /* m2.32 */
 .apercu-icone { border-radius: 16px; border: 1px solid var(--ligne); background: #fff; }   /* m2.28 */
 /* m2.24 (comme MJ v3.100) : Corbeille (Administration) : une ligne par profil, texte à gauche, bouton Restaurer à droite */
 .corbeille-ligne { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid rgba(0,0,0,.08); }
@@ -2162,8 +2163,8 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
 
 <script>
 const CLE_DOSSIER = ':' + ((typeof location !== 'undefined' && location.pathname) || '/').replace(/[^\/]*$/, '');   // m2.31 : chaque clé du navigateur porte le dossier du Portail (plusieurs Portails sur le même site)
-const VERSION_PAGE = 'm2.31';   // version de CETTE page : comparée à celle du serveur pour repérer une page restée en mémoire
-const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxrA8B-fuNFLxkKU83vylKfuApGe05800XXqlum_I7mIRzL9VUfgC4WC9v55FTlSj12qA/exec';
+const VERSION_PAGE = 'm2.32';   // version de CETTE page : comparée à celle du serveur pour repérer une page restée en mémoire
+const SCRIPT_URL = 'https://script.google.com/macros/s/A-REMPLIR-ADRESSE-DU-SCRIPT/exec';
 const STATUTS = ['À étudier', 'Accepté', "Liste d'attente", 'Refusé'];
 const STATUTS_BENEVOLES = STATUTS.concat(['Confirmé', 'Désistement']);   // un bénévole peut aussi être confirmé, ou se désister
 // Une icône aquarelle par pôle (dossier assets/ du dépôt GitHub, noms exacts des fichiers du Drive).
@@ -2284,7 +2285,7 @@ function bandeauEnvoi(etat) {
 
 function oublierJeton() {
   jeton = '';
-  try { sessionStorage.removeItem('equipe_jeton' + CLE_DOSSIER); } catch (e) { /* stockage indisponible */ }
+  try { sessionStorage.removeItem('equipe_jeton' + CLE_DOSSIER); sessionStorage.removeItem('equipe_derniere' + CLE_DOSSIER); } catch (e) { /* stockage indisponible */ }
 }
 
 function montrerConnexion(message) {
@@ -2318,13 +2319,13 @@ $('form-connexion').addEventListener('submit', async (e) => {
   bouton.disabled = true;
   bouton.textContent = 'Connexion en cours';
   try {
-    const r = await appel({ op: 'login', password: $('mot-de-passe').value });
+    const r = await appel({ op: 'login', password: $('mot-de-passe').value, avec_liste: true });   // m2.32 : la liste arrive avec la connexion
     if (r.ok && r.token) {
       jeton = r.token;
       try { sessionStorage.setItem('equipe_jeton' + CLE_DOSSIER, jeton); } catch (err) { /* stockage indisponible */ }
       setTimeout(() => { $('mot-de-passe').value = ''; }, 2000);   // pas tout de suite : le navigateur propose d'abord d'enregistrer le mot de passe
       if (r.compte) compte = r.compte;
-      if (compte.doit_changer) montrerChangementCode(); else await charger();
+      if (compte.doit_changer) montrerChangementCode(); else await charger(r.liste && r.liste.ok ? r.liste : null);
     } else {
       erreur.textContent = r.error || 'Connexion impossible.';
     }
@@ -2779,7 +2780,11 @@ function bplanCarte(c) {
   c.benevoles.forEach((id) => {
     const p = el('span', 'bplan-chip', bplanPrenom(id));
     const x = el('button', 'bplan-chip-x', '✕'); x.type = 'button'; x.setAttribute('aria-label', 'Retirer ' + bplanPrenom(id) + ' du créneau');
-    x.addEventListener('click', async () => { const r = await appelReglages({ op: 'bplan_affecter', creneau: c.id, benevole: id, retirer: true }); if (r && r.ok) { bplanDonnees = r; dessinerBPlanning(); } });
+    x.addEventListener('click', async () => {   // m2.32 : retiré tout de suite ; remis si l'enregistrement échoue
+      const avant = c.benevoles.slice(); c.benevoles = c.benevoles.filter((v) => v !== id); dessinerBPlanning();
+      let r = null; try { r = await appelReglages({ op: 'bplan_affecter', creneau: c.id, benevole: id, retirer: true }); } catch (e) { r = null; }
+      if (r && r.ok) { bplanDonnees = r; dessinerBPlanning(); } else { c.benevoles = avant; dessinerBPlanning(); alert0((r && r.error) || 'Pas enregistré : le serveur ne répond pas. La personne est remise sur le créneau.'); }
+    });
     p.appendChild(x); gens.appendChild(p);
   });
   if (libres > 0) { const a = el('button', 'bplan-ajouter', '+ Ajouter quelqu’un'); a.type = 'button'; a.addEventListener('click', () => { bplanAjout = c.id; bplanEditeur = null; dessinerBPlanning(); }); gens.appendChild(a); }
@@ -3143,26 +3148,40 @@ async function chargerEditions() {
     dessinerEditions();
   } catch (err) { /* la liste des éditions est un confort : sans elle le Portail marche comme avant */ }
 }
-async function charger() {
+// m2.32 : la dernière liste reçue est gardée pour cette session (fermer le navigateur l'efface) : elle s'affiche tout de suite, puis la vraie arrive
+const CLE_DERNIERE = 'equipe_derniere' + CLE_DOSSIER;
+function garderDerniere(r) { try { sessionStorage.setItem(CLE_DERNIERE, JSON.stringify({ jeton: jeton, edition: editionCourante || '', r: r })); } catch (e) { /* trop gros ou stockage indisponible */ } }
+function lireDerniere() { try { const o = JSON.parse(sessionStorage.getItem(CLE_DERNIERE) || 'null'); return o && o.jeton === jeton && o.edition === (editionCourante || '') ? o.r : null; } catch (e) { return null; } }
+let affichageRapide = false;
+function afficherListe(r, rapide) {
+  if (r.compte) compte = r.compte;
+  derniereMajVue = Date.now();
+  items = r.items || []; inscriptions = null;
+  config = r.config || {};
+  versionServeur = r.version || '';
+  $('ecran-connexion').hidden = true;
+  $('app').hidden = false;
+  habiller();
+  appliquerRole();
+  if (rapide || !affichageRapide) naviguer(vue === 'detail' ? 'candidatures' : vue);
+  else if (vue !== 'detail') naviguer(vue);   // la vraie liste remplace la liste gardée, sans quitter une fiche ouverte
+  affichageRapide = !!rapide;
+}
+async function charger(listeDejaRecue) {
+  const gardee = !listeDejaRecue && lireDerniere();
+  if (gardee) { try { afficherListe(gardee, true); } catch (e) { /* on attend la vraie liste */ } }
   try {
-    const r = await appel({ op: 'list', token: jeton });
+    const r = listeDejaRecue || await appel({ op: 'list', token: jeton });
     if (r.auth === false) { oublierJeton(); montrerConnexion(r.error || 'Session expirée. Reconnecte-toi.'); return; }
     if (r.doit_changer) { if (r.compte) compte = r.compte; montrerChangementCode(); return; }
     if (!r.ok) throw new Error(r.error || 'Erreur');
-    if (r.compte) compte = r.compte;
-    derniereMajVue = Date.now();
-    items = r.items || []; inscriptions = null;
-    config = r.config || {};
-    versionServeur = r.version || '';
-    $('ecran-connexion').hidden = true;
-    $('app').hidden = false;
-    habiller();
-    appliquerRole();
-    naviguer(vue === 'detail' ? 'candidatures' : vue);
+    garderDerniere(r);
+    afficherListe(r, false);
     chargerEditions();
     majExport(); majBandeauPause(); majMenuInviter(); majMenuProgramme(); majMenuBenevolesPlanning();
     chargerEnArrierePlan();
   } catch (err) {
+    if (gardee) return;   // m2.32 : la liste gardée reste affichée ; « Actualiser » réessaiera
     montrerConnexion('Impossible de charger les données. Réessaie dans un instant.');
   }
 }
@@ -3255,6 +3274,8 @@ function habiller() {
 }
 
 // Étoile (liste dorée) ou carré noir (liste noire) à côté du nom d'un bénévole.
+// m2.32 : petit message d'échec, sans boîte du navigateur
+function alert0(texte) { const z = $('annonce-erreur') || (() => { const n = el('div', 'message ko annonce-flottante'); n.id = 'annonce-erreur'; n.setAttribute('role', 'alert'); document.body.appendChild(n); return n; })(); z.textContent = texte; z.hidden = false; clearTimeout(alert0.t); alert0.t = setTimeout(() => { z.hidden = true; }, 6000); }
 function marqueBenevole(m) {
   const s = document.createElement('span');
   s.className = 'marque-benevole marque-' + m;
@@ -3274,10 +3295,12 @@ function choixListeBenevole(d, titreFiche) {
     x.setAttribute('aria-pressed', String((d.marque || '') === o[0]));
     x.addEventListener('click', async () => {
       if ((d.marque || '') === o[0]) return;
-      boutons.forEach((y) => { y.disabled = true; });
-      const rep = await appel({ op: 'benevole_marquer', token: jeton, id: d.id, marque: o[0] });
-      boutons.forEach((y) => { y.disabled = false; });
-      if (!rep || !rep.ok) { st.textContent = (rep && rep.error) || 'Impossible pour le moment.'; return; }
+      // m2.32 : tout de suite à l'écran ; en cas d'échec, retour en arrière et message
+      const avant = d.marque || '';
+      const montrer = (m) => { boutons.forEach((y) => y.setAttribute('aria-pressed', String(y.dataset.marque === m))); const v = titreFiche.querySelector('.marque-benevole'); if (v) v.remove(); if (m) titreFiche.appendChild(marqueBenevole(m)); };
+      montrer(o[0]); st.textContent = 'Enregistrement…';
+      let rep = null; try { rep = await appel({ op: 'benevole_marquer', token: jeton, id: d.id, marque: o[0] }); } catch (e) { rep = null; }
+      if (!rep || !rep.ok) { montrer(avant); st.textContent = 'Pas enregistré : ' + ((rep && rep.error) || 'le serveur ne répond pas') + '. Retour à l’état d’avant.'; return; }
       d.marque = rep.marque;
       boutons.forEach((y) => y.setAttribute('aria-pressed', String(y.dataset.marque === d.marque)));
       const vieille = titreFiche.querySelector('.marque-benevole'); if (vieille) vieille.remove();
@@ -7815,19 +7838,24 @@ function dessinerDetail(d, listes, mode) {
     });
   }
   async function changer(piste, valeur) {
-    verrouiller(true); message.className = 'message'; message.textContent = ''; message.appendChild(roue('Enregistrement...'));
+    // m2.32 : le changement s'affiche tout de suite ; si l'enregistrement échoue, l'écran revient en arrière et le dit
+    const avant = Object.assign({}, statuts);
+    statuts = Object.assign({}, statuts, { [piste]: valeur }); try { majListes(genre, d, statuts); } catch (e) { /* liste redessinée au retour */ }
+    message.className = 'message'; message.textContent = ''; message.appendChild(roue('Enregistrement...'));
     try {
       delete detailsPrets[cleDetail];
       const r = await appel({ op: 'status', token: jeton, id: sid, piste: piste, valeur: valeur });
       if (sessionExpiree(r)) return;
+      if (!r.ok && !r.statuts) { statuts = avant; try { majListes(genre, d, statuts); } catch (e) { /* rien */ } }
       if (r.statuts) { statuts = r.statuts; majListes(genre, d, statuts); }
       if ('email_pret' in r) { redessinerEmail(r.email_pret); majEmailAEnvoyer(genre, d, r.email_pret); }
       if (r.emails) redessinerHistorique(r.emails);
       message.className = 'message ' + (r.ok ? 'ok' : 'ko');
       message.textContent = r.ok ? '✓ Statut enregistré : ' + (piste === 'Sélection' ? valeur : nomPiste(piste) + ' : ' + valeur) : (r.message || r.error || 'Changement refusé.');
     } catch (err) {
-      message.className = 'message ko'; message.textContent = 'Le serveur ne répond pas. Réessaie.';
-    } finally { redessinerStatuts(); verrouiller(false); redessinerAlerte(); redessinerRemplir(); }
+      statuts = avant; try { majListes(genre, d, statuts); } catch (e) { /* rien */ }
+      message.className = 'message ko'; message.textContent = 'Pas enregistré : le serveur ne répond pas. Le statut est revenu en arrière. Réessaie.';
+    } finally { redessinerStatuts(); redessinerAlerte(); redessinerRemplir(); }
   }
   const alerte = el('p', 'alerte');
   function redessinerAlerte() {
