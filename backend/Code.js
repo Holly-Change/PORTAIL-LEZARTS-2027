@@ -117,7 +117,7 @@ function clesDeEdition_(props, prefixes) {
   });
 }
 
-const VERSION = 'm2.27';
+const VERSION = 'm2.28';
 
 const CATEGORIES = ['Artiste', 'Atelier', 'Bien-être', 'Artisan', "Services", 'Restauration', 'Autre'];
 const FT_POLES = ['Artiste'];   // m2.22 : pôles dont la fiche technique est un PDF (le sien, ou créé dans le formulaire)
@@ -373,6 +373,9 @@ function doGet(e) {
   if (e && e.parameter && (e.parameter.action === 'config' || e.parameter.action === 'conditions_pdf') && portailEnPause_()) return json_({ ok: false, error: 'Ce Portail est en pause. Contacte l’organisation du festival.' });
   if (e && e.parameter && (e.parameter.action === 'config' || e.parameter.action === 'conditions_pdf') && (edition_().statut === 'archivee' || edition_().statut === 'brouillon')) return json_({ ok: false, error: edition_().statut === 'archivee' ? 'Cette édition est terminée.' : 'Cette édition n’est pas encore ouverte.' });
   if (e && e.parameter && e.parameter.action === 'config') return json_(configPublique_());
+  // m2.28 : le logo du festival en image (data:) pour fabriquer l'icône de l'application installée (téléphone et ordinateur).
+  // Le logo est déjà public (il s'affiche sur la page de connexion). Gardé 6 h en cache.
+  if (e && e.parameter && e.parameter.action === 'icone_app') return json_(iconeApp_());
   if (e && e.parameter && e.parameter.action === 'conditions_pdf') {
     try { return json_(pdfConditions_(e.parameter.pole)); } catch (err) { return json_({ ok: false, error: String(err.message || err) }); }
   }

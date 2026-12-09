@@ -216,8 +216,10 @@ function eqCompteInviter_(id) {
   const portail = base.replace(/index\.html$/, '').replace(/\/?$/, '/') + 'equipe.html';
   let code = eqCodeAleatoire_();
   while (!eqCodeLibre_(code, id)) code = eqCodeAleatoire_();
-  const reel = String(r.mode_envoi || 'TEST').trim().toUpperCase() === 'REEL';
-  const destinataire = reel ? comptes[i].email : (r.email_test || Session.getEffectiveUser().getEmail());
+  // m2.28 (Holly, 9 déc) : l'invitation d'un compte de l'équipe part TOUJOURS à la vraie adresse, même en mode TEST :
+  // c'est un email interne, demandé à la main, et l'équipe doit pouvoir entrer dans le Portail avant l'ouverture.
+  const reel = true;
+  const destinataire = comptes[i].email;
   const edition = r.edition || FESTIVAL;
   const dossierBase = portail.replace(/equipe\.html$/, '');
   const poles = comptes[i].role === 'maitre' ? 'tous les pôles' : (comptes[i].poles || []).map(nomAffiche_).join(', ');
@@ -602,6 +604,8 @@ function equipe_(data) {
   if (op === 'donnees_ecrire') return eqVerrouille_(function () { return eqEcrireDonnees_(data.texte); });
   if (op === 'contrat_personne_televerser') return eqVerrouille_(function () { return eqContratPersonneTeleverser_(clean_(data.id), data.nom, data.contenu); });
   if (op === 'contrat_personne_retirer') return eqVerrouille_(function () { return eqContratPersonneRetirer_(clean_(data.id)); });
+  // m2.28 (Holly, 9 déc) : un seul mot de passe. L'accès de l'administratrice (mot de passe commun, « Orga ») ouvre l'Administration sans second mot de passe.
+  if (op === 'admin_login' && sess.id === 'commun') return eqAdminOuvrirParAcces_();
   if (op === 'admin_login') return eqAdminLogin_(String(data.password || ''));
   const OPS_ADMIN = EQ_OPS_ADMIN;
   if (OPS_ADMIN.indexOf(op) >= 0) {
@@ -1647,7 +1651,7 @@ const EQ_REGLAGES_EQUIPE = {
   candidatures_debut: 'date_vide', candidatures_fin: 'date_vide', formulaire_final_debut: 'date_vide', formulaire_final_fin: 'date_vide', benevoles_debut: 'date_vide', benevoles_fin: 'date_vide'
 };
 const EQ_REGLAGES_ADMIN = { mode_envoi: 'mode', email_test: 'email', nom_expediteur: 'nom', mot_de_passe_equipe: 'motdepasse', edition: 'nom', logo_portail: 'image', image_accueil: 'image',
-  couleur_principale: 'couleur', couleur_secondaire: 'couleur', couleur_accent: 'couleur', nom_app: 'nom_vide', logo_dans_emails: 'oui_non' };
+  couleur_principale: 'couleur', couleur_secondaire: 'couleur', couleur_accent: 'couleur', nom_app: 'nom_vide', logo_dans_emails: 'oui_non', icone_app: 'icone' };   // m2.28 : icône de l'application
 const EQ_CHAMPS_POLE = {
   ouvert: ['Ouvert', 'oui_non'], message_ferme: ['Message si fermé', 'message'], description: ['Description courte', 'description'],
   payant: ['Payant', 'oui_non_vide'], montant: ['Montant', 'court'], montant_duo: ['Montant duo', 'court'], lien: ['Lien HelloAsso', 'lien'], a_preparer: ['À préparer', 'long'],
@@ -1683,6 +1687,7 @@ function eqValiderValeur_(type, brut) {
   if (type === 'ligne') return v.length <= 140 && v.indexOf('\n') < 0 ? { ok: true, valeur: v } : non('Cette ligne est trop longue (140 caractères au maximum, sur une seule ligne).');   // m2.15
   if (type === 'court') return v.length <= 80 && v.indexOf('\n') < 0 ? { ok: true, valeur: v } : non('Ce champ est trop long (80 caractères au maximum, sur une seule ligne).');
   if (type === 'long') return v.length <= 6000 ? { ok: true, valeur: v } : non('Le texte est trop long (6 000 caractères au maximum).');
+  if (type === 'icone') return v === '' || (/^data:image\/png;base64,[A-Za-z0-9+\/=]+$/.test(v) && v.length <= 48000) ? { ok: true, valeur: v } : non('L’icône doit être une image PNG de 192 px (faite par la Mise en route).');   // m2.28
   if (type === 'lien' && /script\.google\.com\/macros/i.test(v)) return non("C'est l'adresse du script, pas celle d'une page : elle n'ouvre rien. Mets l'adresse de la page (formulaire, paiement...).");
   if (type === 'lien') return v === '' || (/^https:\/\/[^\s"'<>]+$/i.test(v) && v.length <= 400) ? { ok: true, valeur: v } : non('Le lien doit commencer par https:// et ne pas contenir d\'espace.');
   // m2.10 : plusieurs adresses (une par personne qui suit le pôle), séparées par des virgules
@@ -2236,8 +2241,16 @@ function eqAdminDefini_() {
 }
 function eqAdminValide_(jeton) {
   const attendu = PropertiesService.getScriptProperties().getProperty('admin_hash');
-  if (!attendu || !/^[a-f0-9]{64}$/.test(jeton)) return false;
-  return CacheService.getScriptCache().get('eq_admin_' + jeton) === attendu;
+  if (!/^[a-f0-9]{64}$/.test(jeton)) return false;
+  const v = CacheService.getScriptCache().get('eq_admin_' + jeton);
+  return (!!attendu && v === attendu) || v === EQ_ADMIN_PAR_ACCES;   // m2.28 : ouvert par l'accès de l'administratrice
+}
+const EQ_ADMIN_PAR_ACCES = 'acces-administratrice';
+function eqAdminOuvrirParAcces_() {
+  const jeton = Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '');
+  CacheService.getScriptCache().put('eq_admin_' + jeton, EQ_ADMIN_PAR_ACCES, EQ_ADMIN_SESSION_SECONDES);
+  eqJournalReglage_('Administratrice', 'Administration ouverte (son accès)', '', 'ouverte');
+  return { ok: true, admin_token: jeton, duree_minutes: EQ_ADMIN_SESSION_SECONDES / 60, par_acces: true };
 }
 function eqAdminLogin_(motDePasse) {
   const props = PropertiesService.getScriptProperties();
@@ -2269,7 +2282,7 @@ function eqAdminLire_() {
     ok: true,
     valeurs: {
       mode_envoi: String(r.mode_envoi || 'TEST').trim().toUpperCase() === 'REEL' ? 'REEL' : 'TEST',
-      email_test: String(r.email_test || ''), nom_expediteur: String(r.nom_expediteur || ''), edition: String(r.edition || FESTIVAL),
+      icone_app: String(r.icone_app || ''), email_test: String(r.email_test || ''), nom_expediteur: String(r.nom_expediteur || ''), edition: String(r.edition || FESTIVAL),
       mot_de_passe_equipe: String(r.mot_de_passe_equipe || ''), logo_portail: String(r.logo_portail || ''), image_accueil: String(r.image_accueil || ''),
       couleur_principale: String(r.couleur_principale || ''), couleur_secondaire: String(r.couleur_secondaire || ''), couleur_accent: String(r.couleur_accent || ''),
       nom_app: String(r.nom_app || ''), logo_dans_emails: String(r.logo_dans_emails || 'OUI').trim().toUpperCase() === 'NON' ? 'NON' : 'OUI'

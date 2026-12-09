@@ -127,6 +127,7 @@ const REGLAGES_DEFAUT = [
   ['couleur_secondaire', '', 'Habillage : couleur secondaire (#RRGGBB). Fonds doux, menu. Vide : turquoise du Portail.'],
   ['couleur_accent', '', 'Habillage : couleur d\'accent (#RRGGBB). Petits détails, pastilles. Vide : or du Portail.'],
   ['nom_app', '', "Habillage : nom court de l'application installée et de l'écran de démarrage. Vide : le nom de l'édition."],
+  ['icone_app', '', "Habillage : icône de l'application installée (téléphone, ordinateur). Se règle dans la Mise en route, Habillage : ne pas écrire ici."],
   ['logo_dans_emails', 'OUI', "OUI : le logo du festival (réglage logo_portail) apparaît en haut des emails. NON : pas de logo."]
 ];
 
@@ -2040,6 +2041,12 @@ function questionsEcrire_(pole, liste) {
   return { ok: true, liste: v.liste };
 }
 
+// m2.28 : l'icône de l'application installée (téléphone, ordinateur), fabriquée dans la Mise en route (Habillage) et rangée dans Réglages.
+// Une image PNG carrée de 192 px, en texte (data:). Lue à part, pour ne pas alourdir la configuration.
+function iconeApp_() {
+  const v = String(lireReglages_().icone_app || '');
+  return /^data:image\/png;base64,[A-Za-z0-9+\/=]+$/.test(v) ? { ok: true, data: v } : { ok: false, error: 'Pas d’icône.' };
+}
 function configPublique_() {
   const cache = CacheService.getScriptCache();
   const memo = cache.get(cleProp_('cfg_public'));
