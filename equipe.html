@@ -2161,8 +2161,9 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
 </div>
 
 <script>
-const VERSION_PAGE = 'm2.30';   // version de CETTE page : comparée à celle du serveur pour repérer une page restée en mémoire
-const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxrA8B-fuNFLxkKU83vylKfuApGe05800XXqlum_I7mIRzL9VUfgC4WC9v55FTlSj12qA/exec';
+const CLE_DOSSIER = ':' + ((typeof location !== 'undefined' && location.pathname) || '/').replace(/[^\/]*$/, '');   // m2.31 : chaque clé du navigateur porte le dossier du Portail (plusieurs Portails sur le même site)
+const VERSION_PAGE = 'm2.31';   // version de CETTE page : comparée à celle du serveur pour repérer une page restée en mémoire
+const SCRIPT_URL = 'https://script.google.com/macros/s/A-REMPLIR-ADRESSE-DU-SCRIPT/exec';
 const STATUTS = ['À étudier', 'Accepté', "Liste d'attente", 'Refusé'];
 const STATUTS_BENEVOLES = STATUTS.concat(['Confirmé', 'Désistement']);   // un bénévole peut aussi être confirmé, ou se désister
 // Une icône aquarelle par pôle (dossier assets/ du dépôt GitHub, noms exacts des fichiers du Drive).
@@ -2251,10 +2252,10 @@ let filtreStatut = 'Tous';
 let filtreOrigine = 'Toutes';
 let derniereListe = [];
 
-try { jeton = sessionStorage.getItem('equipe_jeton') || ''; } catch (e) { jeton = ''; }
+try { jeton = sessionStorage.getItem('equipe_jeton' + CLE_DOSSIER) || ''; } catch (e) { jeton = ''; }
 
 // L'édition sur laquelle l'équipe travaille (choisie dans le menu, gardée pour la session). Vide = l'édition 1 / celle que le serveur propose.
-let editionCourante = ''; try { editionCourante = sessionStorage.getItem('equipe_edition') || ''; } catch (err) { editionCourante = ''; }
+let editionCourante = ''; try { editionCourante = sessionStorage.getItem('equipe_edition' + CLE_DOSSIER) || ''; } catch (err) { editionCourante = ''; }
 let editionsListe = [];
 async function appel(corps, delaiMs) {
   const ctl = delaiMs && typeof AbortController === 'function' ? new AbortController() : null;
@@ -2283,7 +2284,7 @@ function bandeauEnvoi(etat) {
 
 function oublierJeton() {
   jeton = '';
-  try { sessionStorage.removeItem('equipe_jeton'); } catch (e) { /* stockage indisponible */ }
+  try { sessionStorage.removeItem('equipe_jeton' + CLE_DOSSIER); } catch (e) { /* stockage indisponible */ }
 }
 
 function montrerConnexion(message) {
@@ -2320,7 +2321,7 @@ $('form-connexion').addEventListener('submit', async (e) => {
     const r = await appel({ op: 'login', password: $('mot-de-passe').value });
     if (r.ok && r.token) {
       jeton = r.token;
-      try { sessionStorage.setItem('equipe_jeton', jeton); } catch (err) { /* stockage indisponible */ }
+      try { sessionStorage.setItem('equipe_jeton' + CLE_DOSSIER, jeton); } catch (err) { /* stockage indisponible */ }
       setTimeout(() => { $('mot-de-passe').value = ''; }, 2000);   // pas tout de suite : le navigateur propose d'abord d'enregistrer le mot de passe
       if (r.compte) compte = r.compte;
       if (compte.doit_changer) montrerChangementCode(); else await charger();
@@ -3118,7 +3119,7 @@ function dessinerLieux() {
 function majBandeauPause() { const b = $('bandeau-pause'); if (b) b.hidden = !(config && config.licence && config.licence.pause); }
 function nomStatutEdition(s) { return ({ brouillon: 'Brouillon', ouverte: 'Ouverte', fermee: 'Fermée', archivee: 'Archivée' })[s] || s; }
 function rechargerPage() { location.reload(); }
-function changerEdition(id) { editionCourante = id || ''; try { sessionStorage.setItem('equipe_edition', editionCourante); } catch (err) { /* stockage indisponible */ } rechargerPage(); }
+function changerEdition(id) { editionCourante = id || ''; try { sessionStorage.setItem('equipe_edition' + CLE_DOSSIER, editionCourante); } catch (err) { /* stockage indisponible */ } rechargerPage(); }
 function dessinerEditions() {
   try { majMenuInviter(); } catch (e) { /* menu facultatif */ }   // m2.20
   const boite = $('edition-choix'); if (!boite) return;
@@ -3136,8 +3137,8 @@ async function chargerEditions() {
     const r = await appel({ op: 'editions_lire', token: jeton });
     if (!r || !r.ok) return;
     editionsListe = r.editions || [];
-    if (editionCourante && !editionsListe.some((x) => x.id === editionCourante)) { editionCourante = ''; try { sessionStorage.removeItem('equipe_edition'); } catch (err) { /* rien */ } }
-    let stocke = ''; try { stocke = sessionStorage.getItem('equipe_edition') || ''; } catch (err) { stocke = ''; }
+    if (editionCourante && !editionsListe.some((x) => x.id === editionCourante)) { editionCourante = ''; try { sessionStorage.removeItem('equipe_edition' + CLE_DOSSIER); } catch (err) { /* rien */ } }
+    let stocke = ''; try { stocke = sessionStorage.getItem('equipe_edition' + CLE_DOSSIER) || ''; } catch (err) { stocke = ''; }
     if (!stocke && r.defaut && r.defaut !== r.courante) { changerEdition(r.defaut); return; }   // seule une autre édition est ouverte : on y va
     dessinerEditions();
   } catch (err) { /* la liste des éditions est un confort : sans elle le Portail marche comme avant */ }
@@ -3724,7 +3725,7 @@ $('form-code').addEventListener('submit', async (e) => {
     const r = await appel({ op: 'mon_code_changer', token: jeton, ancien: $('code-ancien').value, nouveau: $('code-nouveau').value });
     if (r.ok && r.token) {
       jeton = r.token; compte = r.compte || compte;
-      try { sessionStorage.setItem('equipe_jeton', jeton); } catch (err) { /* stockage indisponible */ }
+      try { sessionStorage.setItem('equipe_jeton' + CLE_DOSSIER, jeton); } catch (err) { /* stockage indisponible */ }
       $('ecran-code').hidden = true; await charger();
     } else erreur.textContent = r.error || 'Impossible de changer le code.';
   } catch (err) { erreur.textContent = 'Le serveur ne répond pas. Réessaie.'; }
@@ -3768,7 +3769,7 @@ function construireCompte(zone) {
     const rep = await enregistrer(st, b, () => appelReglages({ op: 'mon_code_changer', ancien: a.saisie.value, nouveau: n.saisie.value }), 'Code changé. Tes autres connexions sont fermées.');
     if (rep && rep.ok && rep.token) {
       jeton = rep.token; compte = rep.compte || compte;
-      try { sessionStorage.setItem('equipe_jeton', jeton); } catch (err) { /* stockage indisponible */ }
+      try { sessionStorage.setItem('equipe_jeton' + CLE_DOSSIER, jeton); } catch (err) { /* stockage indisponible */ }
       a.saisie.value = ''; n.saisie.value = ''; k.saisie.value = '';
     }
   });
@@ -8304,9 +8305,9 @@ async function verifierVersionPage(force) {
   let r = null;
   try { r = await appel({ op: 'version' }, 8000); } catch (err) { return; }
   if (!r || !r.ok || !/^m\d/.test(String(r.version || '')) || r.version === VERSION_PAGE) return;
-  let deja = false; try { deja = sessionStorage.getItem('equipe_rechargee') === r.version; } catch (err) { deja = false; }
+  let deja = false; try { deja = sessionStorage.getItem('equipe_rechargee' + CLE_DOSSIER) === r.version; } catch (err) { deja = false; }
   if (!$('ecran-connexion').hidden && !deja) {
-    try { sessionStorage.setItem('equipe_rechargee', r.version); } catch (err) { /* navigateur sans stockage */ }
+    try { sessionStorage.setItem('equipe_rechargee' + CLE_DOSSIER, r.version); } catch (err) { /* navigateur sans stockage */ }
     location.reload();
     return;
   }
