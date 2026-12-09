@@ -654,6 +654,7 @@ function equipe_(data) {
 
 // Candidatures + statuts du Suivi, les plus récentes d'abord.
 function eqListe_() {
+  const marquesL = eqListesBenevoles_();   // m2.26 : la liste dorée / noire marque toutes les personnes
   const classeur = classeur_();
   const cand = classeur.getSheetByName(P_TABS.CANDIDATURES);
   const suivi = classeur.getSheetByName(P_TABS.SUIVI);
@@ -682,7 +683,8 @@ function eqListe_() {
         prenom: v[H.indexOf('Prénom')], nom: v[H.indexOf('Nom')], email: v[H.indexOf('Email')], telephone: telFr_(v[H.indexOf('Téléphone')]),
         dossier: String(v[H.indexOf('Dossier Drive')] || ''), fiche: String(v[H.indexOf('Fiche')] || ''),
         selection: s['Sélection'] || '', dossier_final: s['Dossier final'] || '', paiement: s['Paiement'] || '', confirmation: s['Confirmation'] || '',
-        alerte: String(s['Alerte'] || ''), email_a_envoyer: !!enAttente[id], origine: String(s['Origine'] || '')
+        alerte: String(s['Alerte'] || ''), email_a_envoyer: !!enAttente[id], origine: String(s['Origine'] || ''),
+        marque: eqMarquePers_(marquesL, v[H.indexOf('Email')], v[H.indexOf('Prénom')] + ' ' + v[H.indexOf('Nom')], v[H.indexOf('Téléphone')])   // m2.26 (comme MJ v3.105)
       });
     });
   }
@@ -1075,6 +1077,7 @@ function eqDetail_(id) {
   c.origine = String((trouverSuivi_(id) || {})['Origine'] || '');
   c.contrat_signe = eqContratSigneDe_(id);
   c.contrat_requis = contratObligatoire_();
+  c.marque = eqMarquePers_(eqListesBenevoles_(), c.email, (c.prenom || '') + ' ' + (c.nom || ''), c.telephone);   // m2.26
   c.envoi_en_cours = envoiEnCoursPour_(id);   // un envoi commencé et pas fini : { statut: 'En cours' | 'Interrompu', depuis, detail }
   c.interventions = interventionsDe_(id, c);   // Workshops : une ou deux interventions et leur décision (null pour les autres pôles)
   return { ok: true, detail: c, listes: SUIVI_LISTES, mode: eqConfig_().mode };
@@ -1195,6 +1198,7 @@ function eqSuiviLignes_() {
 function eqDateTri_(valeur) { const d = dateCellule_(valeur); return d ? d.getTime() : 0; }
 
 function eqListeParticipants_() {
+  const marquesP = eqListesBenevoles_();
   const parId = {};
   eqSuiviLignes_().forEach(function (l) { parId[String(l.id)] = l; });
   const enAttente = {};
@@ -1208,6 +1212,7 @@ function eqListeParticipants_() {
       items.push({
         id: String(o.submission_id), tab: TABS[categorie], pole: pole, nom: String(o.name || ''),
         sous_titre: String(o.subtitle || o.title_pro || o.artist_type || ''), email: String(o.email || ''),
+        marque: eqMarquePers_(marquesP, o.email, o.name || (String(o.first_name || '') + ' ' + String(o.last_name || '')), o.phone),   // m2.26
         date: eqDate_(o.timestamp), _t: eqDateTri_(o.timestamp), dossier: String(o.drive_folder || ''), fiche: String(o.document_url || ''),
         suivi_id: s ? String(s.id) : '', sans_suivi: !s, selection: s ? (s['Sélection'] || '') : '', dossier_final: s ? (s['Dossier final'] || '') : '',
         paiement: s ? (s['Paiement'] || '') : '', confirmation: s ? (s['Confirmation'] || '') : '', alerte: s ? String(s['Alerte'] || '') : '',
@@ -1301,6 +1306,8 @@ function eqDansListe_(liste, email, nom, tel) {
     return (e.email && a && e.email === a) || (et && t && et === t) || (!e.email && !et && n && eqNomSimple_(e.nom) === n);
   });
 }
+// m2.26 (comme MJ v3.105) : la même liste dorée / noire marque toutes les personnes (candidatures, participants, bénévoles)
+function eqMarquePers_(m, email, nom, tel) { return eqMarqueBenevole_(email, m.doree, m.noire, nom, tel); }
 // Marque d'un bénévole : liste noire (carré noir) avant liste dorée (étoile), sinon rien.
 function eqMarqueBenevole_(email, doree, noire, nom, tel) {
   if (eqDansListe_(noire, email, nom, tel)) return 'noire';
