@@ -106,8 +106,8 @@ const REGLAGES_DEFAUT = [
   ['message_ferme_candidatures', '', 'Message montré au public quand les candidatures sont fermées. Vide : message habituel.'],
   ['message_ferme_formulaire_final', '', 'Message montré au public quand le dossier final est fermé. Vide : message habituel.'],
   ['message_ferme_benevoles', '', 'Message montré au public quand les bénévoles sont fermés. Vide : message habituel.'],
-  ['liste_doree', '', 'Liste dorée des bénévoles : une personne par ligne (nom, email et/ou téléphone). Une étoile dorée apparaît à côté de leur nom.'],
-  ['liste_noire', '', 'Liste noire des bénévoles : une personne par ligne (nom, email et/ou téléphone). Un carré noir apparaît à côté de leur nom.'],
+  ['liste_doree', '', 'Liste dorée (globale) : une personne par ligne (nom, email et/ou téléphone). Une étoile dorée apparaît à côté de leur nom.'],
+  ['liste_noire', '', 'Liste noire (globale) : une personne par ligne (nom, email et/ou téléphone). Carré noir à côté de son nom ; tout formulaire qu’elle envoie est mis sur « Refusé », email de refus préparé (pas envoyé tout seul).'],
   ['lien_dossier_images', '', "Adresse (https) du dossier Drive des visuels du festival : un bouton « Dossier images » apparaît dans le menu du Portail."],
   ['postes_benevoles', "Accueil : accueillir les participants et remettre les bracelets.\nInstallation et rangement : monter et démonter les espaces, la signalétique.\nBar et restauration : préparer et servir, ranger et nettoyer.\nPropreté et tri : veiller à la propreté du site et au tri des déchets.\nPoint info : répondre aux questions et orienter les participants.\nRenfort : venir en aide sur n'importe quel poste.", "Postes bénévoles du formulaire : un poste par ligne, « NOM : description ». Les bénévoles en choisissent deux."],
   ['types_artistes', "Concert\nDanse\nSpectacle\nCercle de chants\nDJ", "Types de proposition pour le pôle Artiste : un par ligne."],
@@ -666,7 +666,20 @@ function ajouterSuivi_(p, envoyerAccuse) {
     // L'accusé de réception est automatique : il part sans validation humaine.
     const prepare = preparerEmail_(benevole ? 'benevole_recue' : 'recue', lireLigneSuivi_(feuille, numero), false);
     if (prepare.ligneJournal && prepare.statut === 'À envoyer') envoyerLigneJournal_(prepare.ligneJournal);
+    refuserSiListeNoire_(feuille, numero, p);
   }
+}
+// m2.27 (décision Holly, 9 déc) : la liste noire est globale. Une personne sur la liste noire qui envoie un formulaire (tout pôle, bénévoles)
+// est mise tout de suite sur « Refusé » (carré noir dans le Portail). L'email de refus est PRÉPARÉ, jamais envoyé tout seul : l'équipe l'envoie.
+function refuserSiListeNoire_(feuille, numero, p) {
+  try {
+    const noire = eqListesBenevoles_().noire;
+    if (!noire.length || !eqDansListe_(noire, p.email, (p.prenom || '') + ' ' + (p.nom || ''), p.telephone)) return false;
+    changerStatut_(feuille, numero, 'Sélection', 'Refusé');
+    const col = SUIVI_HEADERS.indexOf('Notes') + 1;
+    if (col) { const c = feuille.getRange(numero, col); c.setValue(('Liste noire : refusé automatiquement. ' + String(c.getValue() || '')).trim()); }
+    return true;
+  } catch (err) { Logger.log('Liste noire : ' + err.message); return false; }
 }
 
 function controleConfirmation_(ligne) {
@@ -2120,7 +2133,7 @@ function recevoirCandidature_(data) {
     let avertissement = '';
     try {
       const invitation = clean_(data.invitation_token) ? invitationPourJeton_(clean_(data.invitation_token)) : null;
-      ajouterSuivi_({ id: data.submission_id, pole: pole, projet: projet, formule: formule, prenom: prenom, nom: nom, email: email, notes: dossier.getUrl(), origine: invitation ? 'Réinvité' : '' }, true);
+      ajouterSuivi_({ id: data.submission_id, pole: pole, projet: projet, formule: formule, prenom: prenom, nom: nom, email: email, telephone: clean_(data.phone), notes: dossier.getUrl(), origine: invitation ? 'Réinvité' : '' }, true);
       if (invitation) { try { invitationMarquerRecue_(invitation); } catch (errInv) { Logger.log('Invitation : ' + errInv.message); } }
     } catch (err) {
       avertissement = String(err && err.message ? err.message : err);
@@ -2397,7 +2410,7 @@ function ecrireColonnesReponses_(onglet, reponses) {
 function ajouterSuiviBenevole_(ligne, urlDossier) {
   const id = String(ligne.submission_id || '');
   if (!id || trouverSuivi_(id)) return;   // déjà là : renvoi après une coupure, on ne double rien
-  ajouterSuivi_({ id: id, pole: POLE_BENEVOLE, projet: ligne.name, formule: 'Individuel', prenom: ligne.first_name, nom: ligne.last_name, email: ligne.email, notes: urlDossier || '' }, true);
+  ajouterSuivi_({ id: id, pole: POLE_BENEVOLE, projet: ligne.name, formule: 'Individuel', prenom: ligne.first_name, nom: ligne.last_name, email: ligne.email, telephone: ligne.phone, notes: urlDossier || '' }, true);
 }
 
 
