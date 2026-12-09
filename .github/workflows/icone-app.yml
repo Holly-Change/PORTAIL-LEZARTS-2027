@@ -1,0 +1,44 @@
+# Icône de l'application installée : fabrique les fichiers d'icône à partir du réglage « icone_app »
+# (choisi dans le Portail, Administration > Habillage). Lancé à la main ou après une mise à jour des pages.
+name: Icone application
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["equipe.html"]
+permissions:
+  contents: write
+jobs:
+  icone:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Lire l'icône sur le script et fabriquer les fichiers
+        run: |
+          URL=$(grep -o "https://script.google.com/macros/s/[A-Za-z0-9_-]*/exec" equipe.html | head -1)
+          [ -n "$URL" ] || { echo "Adresse du script introuvable"; exit 0; }
+          curl -sL "$URL?action=icone_app" -o /tmp/ic.json
+          python3 - <<'PY'
+          import json,base64,sys
+          d=json.load(open('/tmp/ic.json'))
+          if not d.get('ok'): print('Pas d icône réglée'); sys.exit(0)
+          open('/tmp/ic.png','wb').write(base64.b64decode(d['data'].split(',',1)[1]))
+          open('/tmp/fond.txt','w').write(d.get('fond') or '#FFFFFF')
+          PY
+          [ -f /tmp/ic.png ] || exit 0
+          F=$(cat /tmp/fond.txt); [ "$F" = transparent ] && F=none
+          mkdir -p assets/client
+          for t in 192 512; do convert -size ${t}x${t} xc:"$F" \( /tmp/ic.png -resize ${t}x${t} \) -gravity center -composite PNG32:assets/client/icon-$t.png; done
+          cp assets/client/icon-512.png assets/client/icon-maskable-512.png
+          convert -size 180x180 xc:"${F/none/#FFFFFF}" \( /tmp/ic.png -resize 180x180 \) -gravity center -composite assets/client/apple-touch-icon.png
+          python3 - <<'PY'
+          import json
+          m=json.load(open('manifest.webmanifest'))
+          m['icons']=[{"src":"assets/client/icon-192.png","sizes":"192x192","type":"image/png","purpose":"any"},{"src":"assets/client/icon-512.png","sizes":"512x512","type":"image/png","purpose":"any"},{"src":"assets/client/icon-maskable-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}]
+          open('manifest.webmanifest','w').write(json.dumps(m,ensure_ascii=False,indent=2))
+          h=open('equipe.html').read().replace('href="assets/apple-touch-icon.png"','href="assets/client/apple-touch-icon.png"')
+          open('equipe.html','w').write(h)
+          PY
+          git config user.name "deploy-bot"; git config user.email "deploy-bot@users.noreply.github.com"
+          git add assets/client manifest.webmanifest equipe.html
+          git diff --cached --quiet && echo "Rien de nouveau" || (git commit -m "Icône de l'application (depuis le Portail)" && git push)
