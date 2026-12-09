@@ -1,8 +1,8 @@
 {
   "id": "./equipe.html",
-  "name": "Portail Festival",
-  "short_name": "Portail",
-  "description": "Le portail des équipes du festival : candidatures, dossiers et emails.",
+  "name": "Portail Lez'Arts 2027",
+  "short_name": "Lez'Arts",
+  "description": "Le portail des équipes du festival Lez'Arts 2027 : candidatures, dossiers et emails.",
   "lang": "fr",
   "dir": "ltr",
   "start_url": "./equipe.html",
