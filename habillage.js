@@ -156,13 +156,13 @@
     if (!urlScript) return;
     fetch(urlScript + '?action=icone_app').then(function (r) { return r.json(); }).then(function (r) {
       if (!r || !r.ok || !r.data) { try { localStorage.removeItem(CLE_ICONE); } catch (e) { /* rien */ } return; }
-      var nom = (h && (h.nom_app || h.nom_edition)) || '';
-      try { var m = JSON.parse(localStorage.getItem(CLE_ICONE) || 'null'); if (m && m.src === r.data && m.nom === nom) return; } catch (e) { /* rien */ }
+      var nom = (h && (h.nom_app || h.nom_edition)) || '', fond = r.fond || '#FFFFFF';
+      try { var m = JSON.parse(localStorage.getItem(CLE_ICONE) || 'null'); if (m && m.src === r.data && m.nom === nom && m.fond === fond) return; } catch (e) { /* rien */ }
       var img = new Image();
       img.onload = function () {
         try {
-          var o = { src: r.data, nom: nom, couleur: h && h.couleurs && h.couleurs.principale,
-            i192: r.data, i512: carre(img, 512, 0, 'transparent'), m512: carre(img, 512, 0, 'transparent') };
+          var o = { src: r.data, nom: nom, fond: fond, couleur: h && h.couleurs && h.couleurs.principale,
+            i192: carre(img, 192, 0, fond), i512: carre(img, 512, 0, fond), m512: carre(img, 512, 0, fond) };   // m2.30 : le fond est posé ici
           try { localStorage.setItem(CLE_ICONE, JSON.stringify(o)); } catch (e) { /* stockage plein : l'icône vaut pour cette visite */ }
           poserIcone(o);
         } catch (e) { /* facultatif */ }

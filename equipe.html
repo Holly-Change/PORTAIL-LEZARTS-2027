@@ -2161,8 +2161,8 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
 </div>
 
 <script>
-const VERSION_PAGE = 'm2.29';   // version de CETTE page : comparée à celle du serveur pour repérer une page restée en mémoire
-const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxrA8B-fuNFLxkKU83vylKfuApGe05800XXqlum_I7mIRzL9VUfgC4WC9v55FTlSj12qA/exec';
+const VERSION_PAGE = 'm2.30';   // version de CETTE page : comparée à celle du serveur pour repérer une page restée en mémoire
+const SCRIPT_URL = 'https://script.google.com/macros/s/A-REMPLIR-ADRESSE-DU-SCRIPT/exec';
 const STATUTS = ['À étudier', 'Accepté', "Liste d'attente", 'Refusé'];
 const STATUTS_BENEVOLES = STATUTS.concat(['Confirmé', 'Désistement']);   // un bénévole peut aussi être confirmé, ou se désister
 // Une icône aquarelle par pôle (dossier assets/ du dépôt GitHub, noms exacts des fichiers du Drive).
@@ -5442,30 +5442,28 @@ function blocHabillageAdmin(v) {
   const fic = document.createElement('input'); fic.type = 'file'; fic.accept = 'image/png,image/jpeg,image/webp'; fic.id = 'admin-icone-fichier'; fic.hidden = true;
   const bChoisir = el('label', 'btn btn-doux', '🖼️ Choisir une image (le logo)'); bChoisir.htmlFor = 'admin-icone-fichier';
   const bRetirer = el('button', 'btn btn-doux-clair', 'Retirer (icône du Portail)'); bRetirer.type = 'button';
-  // m2.29 : fond de l'icône au choix (blanc, noir, transparent, couleur principale), aperçu tout de suite
+  // m2.30 : l'image est gardée SANS fond ; le fond se choisit à part et se change sans reprendre l'image
   const fondSel = document.createElement('select'); fondSel.id = 'admin-icone-fond'; fondSel.setAttribute('aria-label', "Fond de l'icône");
   [['#FFFFFF', 'Fond blanc'], ['#000000', 'Fond noir'], ['transparent', 'Fond transparent'], ['principale', 'Fond couleur principale']].forEach((o) => { const op = document.createElement('option'); op.value = o[0]; op.textContent = o[1]; fondSel.appendChild(op); });
-  let imageIcone = null;
-  const dessinerIcone = () => {
-    if (!imageIcone) return;
-    let fond = fondSel.value; if (fond === 'principale') fond = (/^#[0-9a-f]{6}$/i.test(String(s.couleur_principale.value || '').trim()) ? s.couleur_principale.value.trim() : D.principale);
-    const c = document.createElement('canvas'); c.width = c.height = 192; const x = c.getContext('2d');
-    if (fond !== 'transparent') { x.fillStyle = fond; x.fillRect(0, 0, 192, 192); }
-    const place = 192 * 0.86, r = Math.min(place / imageIcone.naturalWidth, place / imageIcone.naturalHeight), w = imageIcone.naturalWidth * r, h = imageIcone.naturalHeight * r;
-    x.imageSmoothingQuality = 'high'; x.drawImage(imageIcone, (192 - w) / 2, (192 - h) / 2, w, h);
-    s.icone_app.value = c.toDataURL('image/png'); apercuIcone.src = s.icone_app.value; apercuIcone.hidden = false;
-    apercuIcone.style.background = fond === 'transparent' ? 'repeating-conic-gradient(#ddd 0 25%, #fff 0 50%) 0 0 / 16px 16px' : '';
-  };
-  fondSel.addEventListener('change', dessinerIcone);
+  fondSel.value = ['#FFFFFF', '#000000', 'transparent', 'principale'].indexOf(v.icone_fond) >= 0 ? v.icone_fond : '#FFFFFF';
+  s.icone_fond = fondSel;
+  const couleurFond = () => { const f = fondSel.value; return f === 'principale' ? (/^#[0-9a-f]{6}$/i.test(String(s.couleur_principale.value || '').trim()) ? s.couleur_principale.value.trim() : D.principale) : f; };
+  const montrerFond = () => { const f = couleurFond(); apercuIcone.style.background = f === 'transparent' ? 'repeating-conic-gradient(#ddd 0 25%, #fff 0 50%) 0 0 / 16px 16px' : f; };
+  fondSel.addEventListener('change', montrerFond); montrerFond();
   fic.addEventListener('change', () => {
     const f = fic.files && fic.files[0]; if (!f) return;
     const img = new Image(); const url = URL.createObjectURL(f);
-    img.onload = () => { imageIcone = img; dessinerIcone(); URL.revokeObjectURL(url); };
+    img.onload = () => {
+      const c = document.createElement('canvas'); c.width = c.height = 192; const x = c.getContext('2d');
+      const place = 192 * 0.86, r = Math.min(place / img.naturalWidth, place / img.naturalHeight), w = img.naturalWidth * r, h = img.naturalHeight * r;
+      x.imageSmoothingQuality = 'high'; x.drawImage(img, (192 - w) / 2, (192 - h) / 2, w, h);
+      s.icone_app.value = c.toDataURL('image/png'); apercuIcone.src = s.icone_app.value; apercuIcone.hidden = false; montrerFond(); URL.revokeObjectURL(url);
+    };
     img.src = url;
   });
   bRetirer.addEventListener('click', () => { s.icone_app.value = ''; apercuIcone.hidden = true; });
   const rangI = el('div', 'rang'); [apercuIcone, bChoisir, fic, fondSel, bRetirer].forEach((x) => rangI.appendChild(x)); bi.appendChild(rangI);
-  bi.appendChild(el('p', 'aide-statut', "Choisis l'image, puis le fond (un logo blanc : fond noir ou couleur principale). Puis « Enregistrer l'habillage ». Une application déjà installée : la désinstaller puis la réinstaller pour voir la nouvelle icône."));
+  bi.appendChild(el('p', 'aide-statut', "Choisis l'image, puis le fond (un logo blanc : fond noir ou couleur principale). Le fond se change à tout moment, sans reprendre l'image. Puis « Enregistrer l'habillage ». Une application déjà installée : la désinstaller puis la réinstaller pour voir la nouvelle icône."));
   bloc.appendChild(bi);
   const bl = el('div', 'champ-reglage'); const ll = el('label', '', 'Logo en haut des emails'); ll.htmlFor = 'reg-admin-logo_dans_emails';
   const sel = document.createElement('select'); sel.id = 'reg-admin-logo_dans_emails'; sel.dataset.champ = 'admin-logo_dans_emails';
@@ -5488,7 +5486,7 @@ function blocHabillageAdmin(v) {
   bDefaut.addEventListener('click', () => { couleurs.forEach((c) => { s[c[0]].value = ''; s[c[0]].dispatchEvent(new Event('input')); }); apercu(); });
   bOk.addEventListener('click', () => enregistrer(st, bOk, async () => {
     let dernier = { ok: true };
-    const cles = ['couleur_principale', 'couleur_secondaire', 'couleur_accent', 'logo_portail', 'image_accueil', 'nom_app', 'logo_dans_emails', 'icone_app'];
+    const cles = ['couleur_principale', 'couleur_secondaire', 'couleur_accent', 'logo_portail', 'image_accueil', 'nom_app', 'logo_dans_emails', 'icone_app', 'icone_fond'];
     for (let i = 0; i < cles.length; i++) {
       const k = cles[i]; const nv = String(s[k].value || '').trim();
       if (nv === String(v[k] || '').trim()) continue;
