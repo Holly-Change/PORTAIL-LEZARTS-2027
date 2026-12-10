@@ -35,11 +35,15 @@ jobs:
           f=open('/tmp/fond.txt').read().strip()
           ic=Image.open('/tmp/ic.png').convert('RGBA')
           os.makedirs('assets/client',exist_ok=True)
-          def fab(t,fond,nom):
+          from PIL import ImageDraw
+          def fab(t,fond,nom,arrondi=False):
               bg=Image.new('RGBA',(t,t),(0,0,0,0) if fond=='transparent' else fond)
               bg.alpha_composite(ic.resize((t,t),Image.LANCZOS))
+              if arrondi:   # coins arrondis (ordinateur, Android sans masque) : les coins deviennent transparents
+                  m=Image.new('L',(t*4,t*4),0); ImageDraw.Draw(m).rounded_rectangle([0,0,t*4-1,t*4-1],radius=int(t*4*0.22),fill=255)
+                  m=m.resize((t,t),Image.LANCZOS); a=bg.getchannel('A'); from PIL import ImageChops; bg.putalpha(ImageChops.multiply(a,m))
               bg.save('assets/client/'+nom)
-          fab(192,f,'icon-192.png'); fab(512,f,'icon-512.png'); fab(512,f,'icon-maskable-512.png')
+          fab(192,f,'icon-192.png',True); fab(512,f,'icon-512.png',True); fab(512,f,'icon-maskable-512.png')   # l'icône « maskable » reste pleine : le téléphone la découpe lui-même
           fab(180,'#FFFFFF' if f=='transparent' else f,'apple-touch-icon.png')
           PY
           python3 - <<'PY'
