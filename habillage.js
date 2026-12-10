@@ -145,6 +145,7 @@
         background_color: '#FFFFFF', theme_color: o.couleur || '#6B2C91', lang: 'fr',
         icons: [{ src: o.i192, sizes: '192x192', type: 'image/png', purpose: 'any' }, { src: o.i512, sizes: '512x512', type: 'image/png', purpose: 'any' }, { src: o.m512, sizes: '512x512', type: 'image/png', purpose: 'maskable' }] };
       var lien = document.querySelector('link[rel="manifest"]');
+      if (lien && lien.getAttribute('data-client') === '1') lien = null;   // m2.34 : un Portail qui a ses propres icônes garde son manifeste (le changer en route empêche Chrome de proposer l'installation)
       if (lien) lien.href = URL.createObjectURL(new Blob([JSON.stringify(man)], { type: 'application/manifest+json' }));
       var pomme = document.querySelector('link[rel="apple-touch-icon"]'); if (pomme) pomme.href = o.i192;
       var fav = document.querySelector('link[rel="icon"]'); if (fav) { fav.type = 'image/png'; fav.href = o.i192; }

@@ -570,6 +570,14 @@ h1, h2, h3 { font-family: var(--police-titres); font-weight: 600; letter-spacing
 .vol-chantier-titre { font-weight: 800; margin: 8px 0 4px; }
 .recu-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
 .recu-photo { margin: 0; }
+/* m2.34 : modification des textes et des photos */
+.contenu-champ { margin: 0 0 14px; }
+.contenu-champ label { display: block; font-weight: 700; margin-bottom: 4px; }
+.contenu-champ textarea, .contenu-champ input { width: 100%; box-sizing: border-box; }
+.contenu-photo { position: relative; }
+.contenu-photo img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 10px; display: block; }
+.contenu-photo.retiree img { opacity: .3; }
+.contenu-photo .puce { margin-top: 6px; }
 .recu-photo img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 12px; display: block; background: #F1ECFA; }
 .recu-photo figcaption { font-size: .8rem; color: #5C667D; margin-top: 3px; overflow-wrap: anywhere; }
 /* v3.80 : page « dossier reçu » en sections */
@@ -1346,9 +1354,23 @@ html[data-etape] .zone-depot, html[data-etape] .ajout-photo { border-color: var(
         <div class="recu-carte-titre">📍 Ton accueil au festival</div>
         <div id="recu-accueil"></div>
       </div>
+      <div id="recu-contenu-carte" class="recu-carte" style="display:none">
+        <div class="recu-carte-titre">✏️ Tes textes et tes photos</div>
+        <p id="recu-contenu-info" class="aide"></p>
+        <div class="actions"><button type="button" class="btn btn-modif" id="btn-modif-contenu">✏️ Modifier mes textes et mes photos</button></div>
+      </div>
       <div id="recu-liste"></div>
-      <p class="aide" style="margin-top:18px">Pour changer autre chose, écris à ta référente.</p>
-      <p class="aide" id="refaire-ligne"><a href="#" id="lien-refaire">Refaire tout mon dossier</a></p>
+      <p class="aide" style="margin-top:18px">Pour changer ton contrat ou un autre document, écris à ta référente.</p>
+    </section>
+
+    <section class="ecran" id="ecran-contenu">
+      <p class="surtitre">Ton dossier final</p>
+      <h2>Modifier mes textes et mes photos</h2>
+      <p>Change ce qu'il faut, puis enregistre. Ta référente est prévenue automatiquement. Tes anciennes photos sont gardées par l'équipe.</p>
+      <div id="contenu-textes"></div>
+      <div id="contenu-photos"></div>
+      <div class="erreur" id="erreur-contenu" role="alert"></div>
+      <div class="actions"><button type="button" class="btn secondaire" id="btn-contenu-annuler">Annuler</button><button type="button" class="btn" id="btn-contenu-enregistrer">Enregistrer mes modifications</button></div>
     </section>
 
     <section class="ecran" id="ecran-modif">
@@ -1416,9 +1438,9 @@ html[data-etape] .zone-depot, html[data-etape] .ajout-photo { border-color: var(
    ne jamais les renommer sans changer le script Apps Script aussi.
    ================================================================ */
 const CONFIG = {
-  version:   'm2.33',   // affiche en bas de page, doit correspondre au script
+  version:   'm2.34',   // affiche en bas de page, doit correspondre au script
   festival:  '',             // nom affiché : vient de l'habillage (réglages du client)
-  scriptUrl: 'https://script.google.com/macros/s/AKfycbxrA8B-fuNFLxkKU83vylKfuApGe05800XXqlum_I7mIRzL9VUfgC4WC9v55FTlSj12qA/exec',
+  scriptUrl: 'https://script.google.com/macros/s/A-REMPLIR-ADRESSE-DU-SCRIPT/exec',
   categories: ['Artiste', 'Atelier', 'Bien-être', 'Artisan', "Services", 'Restauration', 'Autre'],
   typesArtiste: ['Concert', 'Danse', 'Spectacle', 'Cercle de chants', 'DJ'],   // remplacés par le réglage « types_artistes »
   couleursConfettis: ['#A44FC4', '#6E5BD0', '#2BB8C4', '#F0663C', '#E0A93B'],
@@ -1517,13 +1539,14 @@ async function ouvrirDossierPersonnel(jeton) {
     $('btn-modif-accueil').textContent = '✏️ Modifier l’invité et l’accueil de ' + qui;
     $('modif-titre').textContent = 'L’invité et l’accueil de ' + qui;
     $('modif-intro').textContent = 'Change ce qu’il faut, puis enregistre. ' + qui + ' ne reçoit rien.';
-    $('refaire-ligne').hidden = true;   // refaire tout un dossier reste le choix de la personne
+    // m2.34 : plus de « Refaire tout mon dossier »
   } else etat.par = '';
   if (rep.contacts) { CONFIG.contacts.fab = String(rep.contacts.fab || ''); }
-  // v3.70 : dossier déjà reçu : on montre ce qui a été envoyé (jamais un formulaire vide) ; « ?refaire=1 » rouvre le formulaire complet.
+  // v3.70 : dossier déjà reçu : on montre ce qui a été envoyé (jamais un formulaire vide).
   if (rep.invite) etat.invite = rep.invite;   // m2.5 : invité possible ? date limite ?
   if (rep.type_atelier) etat.typeAtelier = rep.type_atelier;   // m2.22 : 2e type d'atelier (ex. Immersion)
-  if (rep.recu && !/[?&]refaire=1/.test(location.search)) { etat.category = rep.pole; etat.recu = rep.recu; afficherRecu(); return; }
+  if (rep.recu) {   // m2.34 : « ?refaire=1 » ne rouvre plus un formulaire vide (il n'aurait rien remplacé)
+  etat.category = rep.pole; etat.recu = rep.recu; afficherRecu(); return; }
   const puce = Array.from($('puces-categorie').querySelectorAll('.puce')).find(b => frTexte(b) === nomPole(rep.pole));
   if (puce) puce.click();
   $('puces-categorie').classList.add('verrouille');
@@ -1777,6 +1800,10 @@ function afficherRecu(message) {
   if (r.pole_accueil && r.modifiable) { bouton.style.display = ''; info.textContent = (r.invite_possible ? 'Tu peux ajouter ou changer ton invité' : 'Tu peux modifier ton accueil') + (r.limite ? ' jusqu’au ' + r.limite + ' inclus, avec ce même lien.' : ' avec ce même lien, quand tu veux.'); }
   else if (r.pole_accueil) { bouton.style.display = 'none'; info.textContent = 'Les modifications sont closes depuis le ' + r.limite + '. Écris à ta référente.'; }
   else { bouton.style.display = 'none'; info.textContent = ''; }
+  // m2.34 : textes et photos
+  const cc = $('recu-contenu-carte'), ci = $('recu-contenu-info'), bc = $('btn-modif-contenu');
+  if (r.contenu) { cc.style.display = 'block'; if (r.contenu_modifiable) { bc.style.display = ''; ci.textContent = 'Tu peux changer tes textes et tes photos' + (r.limite ? ' jusqu’au ' + r.limite + ' inclus, avec ce même lien.' : ' avec ce même lien.'); } else { bc.style.display = 'none'; ci.textContent = 'Les modifications sont closes depuis le ' + r.limite + '. Écris à ta référente.'; } }
+  else cc.style.display = 'none';
   aller('recu');
 }
 function ouvrirModifAccueil() {
@@ -1801,9 +1828,99 @@ async function enregistrerModifAccueil() {
   bouton.disabled = false;
 }
 $('btn-modif-accueil').addEventListener('click', ouvrirModifAccueil);
+// m2.34 : textes et photos du dossier final, modifiables avec le lien personnel jusqu'à la même date que l'invité. Rien n'est supprimé côté équipe.
+let contenuPhotos = { principale: '', galerie_ajout: [], galerie_retirer: [], portraits: [] };
+function contenuReduire(fichier, largeur, hauteur) {   // hauteur donnée = recadrage au centre (photo principale) ; sinon côté le plus long = largeur
+  return new Promise((ok, ko) => {
+    const lecteur = new FileReader();
+    lecteur.onerror = () => ko(new Error('lecture'));
+    lecteur.onload = () => { const im = new Image(); im.onerror = () => ko(new Error('image')); im.onload = () => {
+      const c = document.createElement('canvas'), ctx = c.getContext('2d');
+      let format = im.width > im.height * 1.15 ? 'landscape' : (im.height > im.width * 1.15 ? 'portrait' : 'square');
+      if (hauteur) { c.width = largeur; c.height = hauteur; const k = Math.max(largeur / im.width, hauteur / im.height); const w = im.width * k, h = im.height * k; ctx.drawImage(im, (largeur - w) / 2, (hauteur - h) / 2, w, h); }
+      else { const k = Math.min(1, largeur / Math.max(im.width, im.height)); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); ctx.drawImage(im, 0, 0, c.width, c.height); }
+      let q = 0.85, d = c.toDataURL('image/jpeg', q);
+      while (d.length * 0.75 > 700 * 1024 && q > 0.5) { q -= 0.07; d = c.toDataURL('image/jpeg', q); }
+      ok({ data: d, format: format });
+    }; im.src = lecteur.result; };
+    lecteur.readAsDataURL(fichier);
+  });
+}
+function contenuBoutonFichier(texte, quand, reduire) {
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'puce'; b.textContent = texte;
+  const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.hidden = true;
+  b.addEventListener('click', () => i.click());
+  i.addEventListener('change', async () => { const f = i.files && i.files[0]; i.value = ''; if (!f) return; try { quand(await (reduire || quandReduire)(f)); } catch (e) { erreur('contenu', 'Cette image ne peut pas être lue. Essaie une photo en JPEG ou PNG.'); } });
+  const z = document.createElement('span'); z.appendChild(b); z.appendChild(i); return z;
+}
+let quandReduire = (f) => contenuReduire(f, 1600);
+function ouvrirModifContenu() {
+  const r = etat.recu || {}, PH = r.photos || {}, vignette = id => 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w640';
+  contenuPhotos = { principale: '', galerie_ajout: [], galerie_retirer: [], portraits: [] };
+  const zt = $('contenu-textes'); zt.textContent = '';
+  (r.contenu || []).forEach(c => {
+    const d = document.createElement('div'); d.className = 'contenu-champ';
+    const l = document.createElement('label'); l.textContent = c.label; l.htmlFor = 'contenu_' + c.key;
+    const ch = document.createElement(c.long ? 'textarea' : 'input'); ch.id = 'contenu_' + c.key; ch.dataset.cle = c.key; ch.maxLength = c.max; ch.value = c.valeur || '';
+    if (c.long) ch.rows = c.key === 'post_content' ? 8 : 5;
+    d.appendChild(l); d.appendChild(ch); zt.appendChild(d);
+  });
+  const zp = $('contenu-photos'); zp.textContent = '';
+  const titre = (t) => { const h = document.createElement('h3'); h.textContent = t; zp.appendChild(h); };
+  const grille = () => { const g = document.createElement('div'); g.className = 'recu-photos'; zp.appendChild(g); return g; };
+  const vign = (g, src, legende) => { const f = document.createElement('figure'); f.className = 'recu-photo contenu-photo'; const im = document.createElement('img'); im.alt = legende; im.src = src; const c = document.createElement('figcaption'); c.textContent = legende; f.appendChild(im); f.appendChild(c); g.appendChild(f); return f; };
+  // Photo principale
+  titre('Photo principale');
+  const gp = grille(), fp = vign(gp, PH.principale ? vignette(PH.principale) : '', 'Photo principale');
+  fp.appendChild(contenuBoutonFichier('Remplacer', (x) => { contenuPhotos.principale = x.data; fp.querySelector('img').src = x.data; }, (f) => contenuReduire(f, 1200, 630)));
+  // Galerie
+  titre('Galerie (' + (r.galerie_max || 6) + ' photos au plus)');
+  const gg = grille();
+  const compte = () => (PH.galerie || []).length - contenuPhotos.galerie_retirer.length + contenuPhotos.galerie_ajout.length;
+  (PH.galerie || []).forEach((id, i) => {
+    const f = vign(gg, vignette(id), 'Galerie ' + (i + 1));
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'puce'; b.textContent = 'Retirer';
+    b.addEventListener('click', () => { const k = contenuPhotos.galerie_retirer.indexOf(id); if (k >= 0) { if (compte() >= (r.galerie_max || 6)) { erreur('contenu', 'La galerie est pleine : retire une autre photo d’abord.'); return; } contenuPhotos.galerie_retirer.splice(k, 1); f.classList.remove('retiree'); b.textContent = 'Retirer'; } else { contenuPhotos.galerie_retirer.push(id); f.classList.add('retiree'); b.textContent = 'Garder'; } });
+    f.appendChild(b);
+  });
+  const ajout = document.createElement('div'); ajout.className = 'actions';
+  ajout.appendChild(contenuBoutonFichier('➕ Ajouter une photo', (x) => {
+    if (compte() >= (r.galerie_max || 6)) { erreur('contenu', 'La galerie compte au plus ' + (r.galerie_max || 6) + ' photos : retire une photo d’abord.'); return; }
+    contenuPhotos.galerie_ajout.push(x); const f = vign(gg, x.data, 'Nouvelle photo');
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'puce'; b.textContent = 'Enlever';
+    b.addEventListener('click', () => { contenuPhotos.galerie_ajout = contenuPhotos.galerie_ajout.filter(y => y !== x); f.remove(); }); f.appendChild(b);
+  }));
+  zp.appendChild(ajout);
+  // Portraits des personnes du groupe
+  if ((r.membres || []).length) {
+    titre('Portraits');
+    const gr = grille();
+    r.membres.forEach((nom, i) => {
+      const id = (PH.portraits || [])[i], f = vign(gr, id ? vignette(id) : '', nom);
+      f.appendChild(contenuBoutonFichier('Remplacer', (x) => { contenuPhotos.portraits = contenuPhotos.portraits.filter(p => p.index !== i).concat([{ index: i, data: x.data }]); f.querySelector('img').src = x.data; }));
+    });
+  }
+  $('erreur-contenu').classList.remove('visible');
+  aller('contenu');
+}
+async function enregistrerModifContenu() {
+  const valeurs = {};
+  document.querySelectorAll('#contenu-textes [data-cle]').forEach(ch => { valeurs[ch.dataset.cle] = ch.value; });
+  const bouton = $('btn-contenu-enregistrer'); bouton.disabled = true; bouton.textContent = 'Enregistrement…';
+  try {
+    const rep = await (await fetch(CONFIG.scriptUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: jsonEd({ kind: 'dossier_modifier_contenu', token: etat.jeton, valeurs: valeurs, photos: contenuPhotos }) })).json();
+    if (rep && rep.ok && rep.rien) afficherRecu('Rien n’a changé.');
+    else if (rep && rep.ok) { if (rep.recu) etat.recu = rep.recu; afficherRecu('✅ Modifications enregistrées le ' + rep.date + '. Ta référente est prévenue.'); }
+    else erreur('contenu', (rep && rep.error) || 'Impossible d’enregistrer pour le moment. Réessaie.');
+  } catch (e) { erreur('contenu', 'Impossible d’enregistrer pour le moment. Vérifie ta connexion et réessaie.'); }
+  bouton.disabled = false; bouton.textContent = 'Enregistrer mes modifications';
+}
+$('btn-modif-contenu').addEventListener('click', ouvrirModifContenu);
+$('btn-contenu-annuler').addEventListener('click', () => aller('recu'));
+$('btn-contenu-enregistrer').addEventListener('click', enregistrerModifContenu);
 $('btn-modif-annuler').addEventListener('click', () => aller('recu'));
 $('btn-modif-enregistrer').addEventListener('click', enregistrerModifAccueil);
-$('lien-refaire').addEventListener('click', (e) => { e.preventDefault(); if (confirm('Refaire tout ton dossier ? Ce que tu as déjà envoyé sera remplacé quand tu enverras le nouveau.')) location.href = location.href + (location.search ? '&' : '?') + 'refaire=1'; });
+// m2.34 : « Refaire tout mon dossier » retiré : un dossier déjà reçu n'était pas remplacé. « Modifier mes textes et mes photos » le remplace.
 $('btn-brouillon').addEventListener('click', () => brouillonEnvoyer(true));
 // v3.66 : le navigateur d'un téléphone peut recharger la page quand on part chercher une photo ou un lien dans une autre appli.
 // Les réponses écrites sont donc enregistrées 2 secondes après chaque modification, juste avant d'ouvrir le choix d'un fichier, et quand la page est quittée.

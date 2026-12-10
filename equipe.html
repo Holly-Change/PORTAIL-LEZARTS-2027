@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <title>Portail Lez'Arts 2027</title>
-<link rel="manifest" href="manifest.webmanifest">
+<link rel="manifest" href="manifest.webmanifest" data-client="1">
 <meta name="theme-color" content="#6B2C91">
 <link rel="apple-touch-icon" href="assets/client/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1947,6 +1947,9 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
     <p class="aide-installer">Installe le Portail sur ton écran d’accueil : il s’ouvre en plein écran, comme une application.</p>
     <p class="aide-ios" id="aide-ios" hidden>Sur iPhone ou iPad : touche le bouton Partager (le carré avec une flèche vers le haut), fais défiler, touche « Sur l’écran d’accueil », puis « Ajouter ».</p>
   </div>
+  <div class="installer" id="deja-installee" hidden>   <!-- m2.34 : l'application est déjà installée -->
+    <p class="aide-installer"><strong>L’application est déjà installée.</strong> Ouvre « <span id="nom-appli">Portail</span> » depuis ton écran d’accueil ou ton bureau. Sur ordinateur, tu peux aussi cliquer sur l’icône « Ouvrir dans l’application », à droite de la barre d’adresse.</p>
+  </div>
 </section>
 <section id="ecran-code" hidden>
   <form class="connexion" id="form-code" autocomplete="off">
@@ -2163,8 +2166,8 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
 
 <script>
 const CLE_DOSSIER = ':' + ((typeof location !== 'undefined' && location.pathname) || '/').replace(/[^\/]*$/, '');   // m2.31 : chaque clé du navigateur porte le dossier du Portail (plusieurs Portails sur le même site)
-const VERSION_PAGE = 'm2.33';   // version de CETTE page : comparée à celle du serveur pour repérer une page restée en mémoire
-const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxrA8B-fuNFLxkKU83vylKfuApGe05800XXqlum_I7mIRzL9VUfgC4WC9v55FTlSj12qA/exec';
+const VERSION_PAGE = 'm2.34';   // version de CETTE page : comparée à celle du serveur pour repérer une page restée en mémoire
+const SCRIPT_URL = 'https://script.google.com/macros/s/A-REMPLIR-ADRESSE-DU-SCRIPT/exec';
 const STATUTS = ['À étudier', 'Accepté', "Liste d'attente", 'Refusé'];
 const STATUTS_BENEVOLES = STATUTS.concat(['Confirmé', 'Désistement']);   // un bénévole peut aussi être confirmé, ou se désister
 // Une icône aquarelle par pôle (dossier assets/ du dépôt GitHub, noms exacts des fichiers du Drive).
@@ -4870,7 +4873,7 @@ function construireGeneral(z, r) {
   // Dates et liens
   const dl = blocReglages('Dates et liens', 'Ces dates et ces liens se remplissent tout seuls dans les emails.');
   const bDL = champsEnregistrables(dl, (sans ? [] : [['date_reponses', 'Date des réponses', r.dates.date_reponses, 'ex. 15 janvier 2027']]).concat([['date_limite_dossier', 'Date limite du dossier final', r.dates.date_limite_dossier, 'ex. 31 janvier 2027'],
-    ['invite_jours_avant', 'Ajout ou changement d’invité possible jusqu’à combien de jours avant le premier jour du festival ? (10 par défaut ; chaque pôle peut avoir le sien)', r.dates.invite_jours_avant, 'ex. 10'],
+    ['invite_jours_avant', 'Invité, accueil, textes et photos modifiables (lien personnel) jusqu’à combien de jours avant le premier jour du festival ? (10 par défaut ; chaque pôle peut avoir le sien)', r.dates.invite_jours_avant, 'ex. 10'],
     ['lien_faq', 'Lien de la FAQ', r.liens.lien_faq, 'https://'], ['lien_infos_pratiques', 'Lien des infos pratiques', r.liens.lien_infos_pratiques, 'https://'],
     ['lien_whatsapp', 'Lien du groupe WhatsApp (général, si un pôle n’a pas le sien)', r.liens.lien_whatsapp, 'https://'], ['lien_whatsapp_benevoles', 'Lien du groupe WhatsApp des bénévoles', r.liens.lien_whatsapp_benevoles, 'https://'], ['lien_formulaire_final', 'Lien du formulaire du dossier final', r.liens.lien_formulaire_final, 'https://'],
     ['lien_dossier_images', "Dossier Drive des visuels (bouton « Dossier images » dans le menu)", r.liens.lien_dossier_images, 'https://']])
@@ -8307,9 +8310,17 @@ if (jeton) { charger(); } else { montrerConnexion(''); }
   const autonome = () => (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
   const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   let invite = null;
-  const maj = () => { bloc.hidden = blocM.hidden = autonome() || !(invite || ios); };
+  const maj = () => { bloc.hidden = blocM.hidden = autonome() || !(invite || ios); if (invite || autonome()) montrerDeja(false); };
+  // m2.34 : déjà installée ? Le navigateur ne propose plus l'installation : on dit où l'ouvrir (une page web ne peut pas ouvrir l'application elle-même).
+  const deja = $('deja-installee');
+  const montrerDeja = (oui) => { if (!deja) return; deja.hidden = !oui; if (oui) { const n = document.querySelector('meta[name="apple-mobile-web-app-title"]'); $('nom-appli').textContent = document.title || (n && n.content) || 'Portail'; } };
+  if (!autonome() && !ios) {
+    if (navigator.getInstalledRelatedApps) navigator.getInstalledRelatedApps().then((l) => { if (l && l.length && !invite) montrerDeja(true); }).catch(() => {});
+    // Chrome et Edge proposent l'installation en quelques secondes ; sans proposition, c'est en général qu'elle est déjà installée
+    if ('onbeforeinstallprompt' in window) setTimeout(() => { if (!invite && !autonome()) montrerDeja(true); }, 4000);
+  }
   window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); invite = e; maj(); });
-  window.addEventListener('appinstalled', () => { invite = null; bloc.hidden = blocM.hidden = true; });
+  window.addEventListener('appinstalled', () => { invite = null; bloc.hidden = blocM.hidden = true; montrerDeja(true); });
   const cliquer = async () => {
     if (invite) {
       const proposition = invite; invite = null;          // une proposition ne sert qu'une fois
