@@ -2166,8 +2166,8 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
 
 <script>
 const CLE_DOSSIER = ':' + ((typeof location !== 'undefined' && location.pathname) || '/').replace(/[^\/]*$/, '');   // m2.31 : chaque clé du navigateur porte le dossier du Portail (plusieurs Portails sur le même site)
-const VERSION_PAGE = 'm2.35';   // version de CETTE page : comparée à celle du serveur pour repérer une page restée en mémoire
-const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxrA8B-fuNFLxkKU83vylKfuApGe05800XXqlum_I7mIRzL9VUfgC4WC9v55FTlSj12qA/exec';
+const VERSION_PAGE = 'm2.36';   // version de CETTE page : comparée à celle du serveur pour repérer une page restée en mémoire
+const SCRIPT_URL = 'https://script.google.com/macros/s/A-REMPLIR-ADRESSE-DU-SCRIPT/exec';
 const STATUTS = ['À étudier', 'Accepté', "Liste d'attente", 'Refusé'];
 const STATUTS_BENEVOLES = STATUTS.concat(['Confirmé', 'Désistement']);   // un bénévole peut aussi être confirmé, ou se désister
 // Une icône aquarelle par pôle (dossier assets/ du dépôt GitHub, noms exacts des fichiers du Drive).
@@ -2322,7 +2322,8 @@ $('form-connexion').addEventListener('submit', async (e) => {
   bouton.disabled = true;
   bouton.textContent = 'Connexion en cours';
   try {
-    const r = await appel({ op: 'login', password: $('mot-de-passe').value, avec_liste: true });   // m2.32 : la liste arrive avec la connexion
+    // m2.36 : la connexion seule (petite réponse), avec une limite de temps ; la liste se charge ensuite. La réponse « connexion + liste » d'un seul coup se perdait dans certains onglets Chrome.
+    const r = await appel({ op: 'login', password: $('mot-de-passe').value }, 25000);
     if (r.ok && r.token) {
       jeton = r.token;
       try { sessionStorage.setItem('equipe_jeton' + CLE_DOSSIER, jeton); } catch (err) { /* stockage indisponible */ }
@@ -2333,7 +2334,7 @@ $('form-connexion').addEventListener('submit', async (e) => {
       erreur.textContent = r.error || 'Connexion impossible.';
     }
   } catch (err) {
-    erreur.textContent = 'Le serveur ne répond pas. Vérifie ta connexion et réessaie.';
+    erreur.textContent = err && err.name === 'AbortError' ? 'Le serveur met trop de temps à répondre. Réessaie, ou ouvre le Portail depuis l’application installée ou une fenêtre privée.' : 'Le serveur ne répond pas. Vérifie ta connexion et réessaie.';
   } finally {
     bouton.disabled = false;
     bouton.textContent = 'Se connecter';
@@ -3174,7 +3175,8 @@ async function charger(listeDejaRecue) {
   const gardee = !listeDejaRecue && lireDerniere();
   if (gardee) { try { afficherListe(gardee, true); } catch (e) { /* on attend la vraie liste */ } }
   try {
-    const r = listeDejaRecue || await appel({ op: 'list', token: jeton });
+    let r = listeDejaRecue;   // m2.36 : limite de temps, puis un second essai
+    if (!r) { try { r = await appel({ op: 'list', token: jeton }, 30000); } catch (e1) { if (e1 && e1.name === 'AbortError') r = await appel({ op: 'list', token: jeton }, 30000); else throw e1; } }
     if (r.auth === false) { oublierJeton(); montrerConnexion(r.error || 'Session expirée. Reconnecte-toi.'); return; }
     if (r.doit_changer) { if (r.compte) compte = r.compte; montrerChangementCode(); return; }
     if (!r.ok) throw new Error(r.error || 'Erreur');
