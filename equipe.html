@@ -2166,8 +2166,8 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
 
 <script>
 const CLE_DOSSIER = ':' + ((typeof location !== 'undefined' && location.pathname) || '/').replace(/[^\/]*$/, '');   // m2.31 : chaque clé du navigateur porte le dossier du Portail (plusieurs Portails sur le même site)
-const VERSION_PAGE = 'm2.36';   // version de CETTE page : comparée à celle du serveur pour repérer une page restée en mémoire
-const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxrA8B-fuNFLxkKU83vylKfuApGe05800XXqlum_I7mIRzL9VUfgC4WC9v55FTlSj12qA/exec';
+const VERSION_PAGE = 'm2.37';   // version de CETTE page : comparée à celle du serveur pour repérer une page restée en mémoire
+const SCRIPT_URL = 'https://script.google.com/macros/s/A-REMPLIR-ADRESSE-DU-SCRIPT/exec';
 const STATUTS = ['À étudier', 'Accepté', "Liste d'attente", 'Refusé'];
 const STATUTS_BENEVOLES = STATUTS.concat(['Confirmé', 'Désistement']);   // un bénévole peut aussi être confirmé, ou se désister
 // Une icône aquarelle par pôle (dossier assets/ du dépôt GitHub, noms exacts des fichiers du Drive).
@@ -7640,6 +7640,28 @@ function carteAccueil(d) {
   boite.appendChild(modif); boite.appendChild(st); boite.appendChild(zone);
   return boite;
 }
+// m2.37 : déplacer une candidature déposée dans le mauvais pôle. Pas d'email : logistique interne.
+function blocChangerPole(d) {
+  const boite = carte('Changer de pôle'); boite.id = 'zone-changer-pole';
+  boite.appendChild(el('p', 'meta', "Candidature déposée dans le mauvais pôle ? Elle passe dans le bon avec ses réponses, son suivi et son dossier Drive. Aucun email n'est envoyé. Possible tant que le dossier final n'est pas reçu."));
+  const choix = el('select'); choix.id = 'changer-pole-choix'; choix.setAttribute('aria-label', 'Nouveau pôle');
+  choix.appendChild(new Option('Choisir le nouveau pôle', ''));
+  ORDRE_POLES.filter((p) => p !== d.pole).forEach((p) => choix.appendChild(new Option(nomPole(p), p)));
+  const b = el('button', 'btn btn-doux-clair', 'Changer de pôle'); b.type = 'button';
+  const etat = el('p', 'compte'); etat.setAttribute('role', 'status');
+  b.addEventListener('click', async () => {
+    if (!choix.value) { etat.textContent = 'Choisis d’abord le nouveau pôle.'; return; }
+    b.disabled = true; etat.textContent = 'En cours...';
+    let rep = null; try { rep = await appel({ op: 'pole_changer', token: jeton, id: d.id, pole: choix.value }, 60000); } catch (e) { rep = null; }
+    if (sessionExpiree(rep)) return;
+    b.disabled = false;
+    if (rep && rep.ok) { etat.textContent = 'Fait : la fiche est maintenant dans ' + nomPole(rep.pole) + '.' + (rep.note || ''); participants = null; await charger(); }
+    else etat.textContent = (rep && rep.error) || "Cela n'a pas pu se faire. Rien n'a changé, tu peux réessayer.";
+  });
+  const ligne = el('div', 'actions'); ligne.appendChild(choix); ligne.appendChild(b);
+  boite.appendChild(ligne); boite.appendChild(etat);
+  return boite;
+}
 function blocCorbeilleProfil(genre, d) {
   const boite = carte('Mettre à la corbeille'); boite.id = 'zone-corbeille';
   boite.appendChild(el('p', 'meta', "Retire cette personne du portail : sa fiche, son suivi et ses emails quittent le Sheet, et son dossier Drive est déplacé dans le dossier « Corbeille ». Rien n'est perdu : l'administrateur peut tout remettre en place (Administration, Corbeille)."));
@@ -8292,6 +8314,7 @@ function dessinerDetail(d, listes, mode) {
     ordre.forEach((bloc) => { if (bloc) zone.appendChild(bloc); });
   }
   if (champApresOuverture) { const s = champApresOuverture; champApresOuverture = ''; setTimeout(() => allerAuChamp(s), 60); }
+  if (genre === 'candidature') zone.appendChild(blocChangerPole(d));   // m2.37
   zone.appendChild(blocCorbeilleProfil(genre, d));      // tout en bas : chaque référente peut mettre à la corbeille (récupérable)
   zone.appendChild(blocSuppressionProfil(genre, d));    // suppression définitive : réservée à l'administrateur
 }
@@ -8369,5 +8392,6 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 window.addEventListener('focus', () => verifierVersionPage(false));
 if (!/A-REMPLIR/.test(SCRIPT_URL)) verifierVersionPage(true);
 </script>
+<script>/* m2.37 : un identifiant PROPRE à ce Portail (plusieurs Portails sur le même site : avec le même identifiant, Chrome remplaçait le mot de passe de l'un par celui de l'autre) */ (function () { try { var d = location.pathname.split('/').filter(Boolean)[0] || 'portail'; document.getElementById('identifiant-connexion').value = 'Portail Festival · ' + decodeURIComponent(d); } catch (e) { /* valeur par défaut */ } })();</script>
 </body>
 </html>
