@@ -94,7 +94,7 @@ const REGLAGES_DEFAUT = [
   ['iban_obligatoire', 'OUI', 'OUI : l\'IBAN est obligatoire pour les artistes et les Workshops (le versement se fait par virement). NON : il redevient facultatif.'],
   ['lien_whatsapp_benevoles', '', 'Facultatif : le groupe WhatsApp des bénévoles. La ligne apparaît dans l\'email de bienvenue des bénévoles, et disparaît si elle est vide.'],
   ['lien_whatsapp', '', 'Facultatif : la ligne est retirée de l\'email si vide (chaque pôle peut avoir son propre lien).'],
-  ['invite_jours_avant', '10', "Nombre de jours avant le premier jour du festival jusqu'auquel les personnes peuvent ajouter ou changer leur invité avec leur lien (10 par défaut). Chaque pôle peut avoir le sien (Réglages, pôle)."],
+  ['invite_jours_avant', '10', "Nombre de jours avant le premier jour du festival jusqu'auquel les personnes peuvent, avec leur lien, changer leur invité, leur accueil, leurs textes et leurs photos (10 par défaut). Chaque pôle peut avoir le sien (Réglages, pôle)."],
   ['contact_fab', '', 'Contact technique (artistes et ateliers), montré seulement dans le dossier final.'],
   ['contact_eric', '', 'Contact sur place pour les artistes, montré seulement dans le dossier final.'],
   ['date_reponses', '', 'Exemple : 10 janvier.'],
@@ -3261,7 +3261,9 @@ function dossierRecuResume_(d) {
     if (ligne.drive_folder) { const ph = findPhotos_(folderFromUrl_(ligne.drive_folder)); photos = { principale: ph.featured || '', galerie: ph.gallery || [], portraits: ph.portraits || [] }; }
   } catch (errPh) { Logger.log('Résumé reçu : photos : ' + errPh.message); }
   const lim = limiteModifAccueil_(d.pole);
-  return { date: String(ligne.timestamp || ''), photos: photos, items: items, accueil: String(ligne.accueil || ''), accueil_data: donnees, modifiable: poleAccueil_(d.pole) && !lim.passee, limite: lim.texte, pole_accueil: poleAccueil_(d.pole), invite_possible: inviteRegles_(d.pole).possible };
+  return { date: String(ligne.timestamp || ''), photos: photos, items: items, accueil: String(ligne.accueil || ''), accueil_data: donnees, modifiable: poleAccueil_(d.pole) && !lim.passee, limite: lim.texte, pole_accueil: poleAccueil_(d.pole), invite_possible: inviteRegles_(d.pole).possible,
+    contenu: contenuModifiable_(d.pole, tab, ligne), contenu_modifiable: !lim.passee, galerie_max: CONTENU_GALERIE_MAX,   // m2.34 : textes et photos modifiables jusqu'à la même date
+    membres: [1, 2, 3, 4, 5, 6, 7, 8].map(function (i) { return String(ligne['member_' + i + '_name'] || '').trim(); }).filter(Boolean) };
 }
 function modifierAccueilDossier_(data) {
   const d = dossierPourJeton_(clean_(data.token));
@@ -3291,6 +3293,120 @@ function accueilEcrire_(id, pole, tab, projet, accueil, qui) {
     f.appendRow([Utilities.formatDate(new Date(), 'Europe/Paris', 'dd/MM/yyyy HH:mm'), String(id), String(pole), String(projet || ''), 'Accueil et invité', avant, verif.texte, qui === 'Équipe' && typeof EQ_AUTEUR !== 'undefined' && EQ_AUTEUR ? EQ_AUTEUR : qui]);
   } finally { verrou.releaseLock(); }
   return { avant: avant, accueil: verif.texte, accueil_data: propre };
+}
+// =====================================================================
+// m2.34 (Holly, 10 déc) : après l'envoi du dossier final, la personne peut changer ses TEXTES et ses PHOTOS avec son lien personnel,
+// jusqu'à la même date que l'invité (premier jour du festival moins « Jours pour changer l'invité » du pôle, ou « invite_jours_avant », 10 par défaut).
+// Pas le contrat ni les autres documents (la personne écrit à sa référente). Rien n'est supprimé : les anciennes photos vont dans « Photos/Anciennes photos ».
+// Chaque changement est gardé dans « Modifications dossier » et la référente du pôle reçoit un email avec la liste.
+// =====================================================================
+const CONTENU_GALERIE_MAX = 6;
+const CONTENU_CLES = [['title_pro', 300], ['subtitle', 300], ['post_content', 6000], ['bio', 3000], ['instagram', 300], ['facebook', 300], ['website', 300], ['other_link', 300], ['video_url', 300], ['photo_credit', 150]];
+function contenuClesPour_(pole, ligne) {
+  const cles = CONTENU_CLES.filter(function (c) { return !(c[0] === 'title_pro' && pole === 'Artiste'); }).map(function (c) { return { key: c[0], max: c[1] }; });
+  for (let i = 1; i <= 8; i++) if (String((ligne || {})['member_' + i + '_name'] || '').trim()) cles.push({ key: 'member_' + i + '_bio', max: 3000, membre: String(ligne['member_' + i + '_name']).trim() });
+  return cles;
+}
+function contenuModifiable_(pole, tab, ligne) {
+  const colonnes = columnsFor_(tab);
+  return contenuClesPour_(pole, ligne).filter(function (c) { return colonnes.some(function (x) { return x.key === c.key; }); }).map(function (c) {
+    const col = colonnes.filter(function (x) { return x.key === c.key; })[0];
+    return { key: c.key, label: c.membre ? 'Présentation : ' + c.membre : (col ? col.label : c.key), valeur: String(ligne[c.key] || ''), max: c.max, long: c.max > 300 };
+  });
+}
+function contenuImage_(v) { return typeof v === 'string' && /^data:image\/jpeg;base64,/.test(v) && v.length < 1500000; }
+function modifierContenuDossier_(data) {
+  const d = dossierPourJeton_(clean_(data.token));
+  if (!d) throw new Error("Ce lien n'est plus valide. Demande un nouveau lien à ta référente.");
+  const tab = TABS[d.pole], classeur = classeur_();
+  if (!tab) throw new Error('Pôle inconnu.');
+  const ligne = existingRow_(classeur, tab, d.id);
+  if (!ligne) throw new Error("Ton dossier final n'est pas encore reçu : remplis-le d'abord.");
+  const lim = limiteModifAccueil_(d.pole);
+  if (lim.passee) throw new Error('Les modifications sont closes depuis le ' + lim.texte + '. Écris à ta référente.');
+  const valeurs = (data.valeurs && typeof data.valeurs === 'object') ? data.valeurs : {};
+  const changes = [], maj = { submission_id: d.id };
+  contenuModifiable_(d.pole, tab, ligne).forEach(function (c) {
+    if (!Object.prototype.hasOwnProperty.call(valeurs, c.key)) return;
+    const neuf = clean_(valeurs[c.key]).slice(0, c.max), avant = String(ligne[c.key] || '');
+    if (neuf === avant.trim()) return;
+    maj[c.key] = neuf; changes.push([c.label, avant, neuf]);
+  });
+  const minPres = PRESENTATION_MIN[d.pole] || 0;
+  if (maj.post_content !== undefined && minPres && maj.post_content.length < minPres) throw new Error('La présentation doit faire au moins ' + minPres + ' caractères (elle en fait ' + maj.post_content.length + ').');
+  if (maj.title_pro !== undefined && d.pole !== 'Artiste') maj.post_title = maj.title_pro || String(ligne.name || '');
+  // Photos
+  const ph = data.photos && typeof data.photos === 'object' ? data.photos : {};
+  const principale = contenuImage_(ph.principale) ? ph.principale : '';
+  const ajouts = (Array.isArray(ph.galerie_ajout) ? ph.galerie_ajout : []).filter(function (x) { return x && contenuImage_(x.data); });
+  const retraits = (Array.isArray(ph.galerie_retirer) ? ph.galerie_retirer : []).map(String);
+  const portraits = (Array.isArray(ph.portraits) ? ph.portraits : []).filter(function (x) { return x && contenuImage_(x.data) && /^[0-7]$/.test(String(x.index)); });
+  const notesPhotos = [];
+  if (principale || ajouts.length || retraits.length || portraits.length) {
+    if (!ligne.drive_folder) throw new Error("Ton dossier photo est introuvable. Écris à ta référente.");
+    const dossier = folderFromUrl_(ligne.drive_folder), actuelles = findPhotos_(dossier);
+    retraits.forEach(function (id) { if (actuelles.gallery.indexOf(id) < 0) throw new Error('Cette photo ne fait pas partie de ton dossier.'); });
+    if (actuelles.gallery.length - retraits.length + ajouts.length > CONTENU_GALERIE_MAX) throw new Error('La galerie compte au plus ' + CONTENU_GALERIE_MAX + ' photos.');
+    const medias = dossierMediasDe_(dossier), it = medias.getFoldersByName('Photos');
+    const photosDossier = it.hasNext() ? it.next() : medias.createFolder('Photos');
+    const itA = photosDossier.getFoldersByName('Anciennes photos');
+    const anciennes = itA.hasNext() ? itA.next() : photosDossier.createFolder('Anciennes photos');
+    const ranger = function (id) { try { DriveApp.getFileById(id).moveTo(anciennes); } catch (e) { Logger.log('Modification photos : ' + e.message); } };
+    const base = slug_(String(ligne.name || d.projet || 'photo')).substring(0, 40), stamp = Utilities.formatDate(new Date(), 'Europe/Paris', 'yyyyMMdd-HHmm');
+    if (principale) {
+      if (actuelles.featured) ranger(actuelles.featured);
+      const f = saveData_(photosDossier, principale, base + '-principale.jpg', 'image/jpeg');
+      maj.featured_image = f.link; notesPhotos.push('photo principale remplacée');
+    }
+    if (retraits.length || ajouts.length) {
+      const formatsAvant = String(ligne.gallery_formats || '').split(' | ');
+      const gardes = actuelles.gallery.map(function (id, i) { return { id: id, format: formatsAvant[i] || 'square' }; }).filter(function (g) { return retraits.indexOf(g.id) < 0; });
+      retraits.forEach(ranger);
+      const itG = photosDossier.getFoldersByName('Galerie'); const galerie = itG.hasNext() ? itG.next() : photosDossier.createFolder('Galerie');
+      let n = 1 + actuelles.gallery.length + 1;   // numéros après les anciens : l'ordre de la galerie reste celui de l'envoi
+      ajouts.forEach(function (x, k) { saveData_(galerie, x.data, base + '-photo-' + (n + k) + '-' + stamp + '.jpg', 'image/jpeg'); gardes.push({ format: /^(square|portrait|landscape)$/.test(String(x.format)) ? x.format : 'square' }); });
+      maj.gallery_formats = gardes.map(function (g) { return g.format; }).join(' | ');
+      if (ajouts.length) notesPhotos.push(ajouts.length + ' photo(s) ajoutée(s) à la galerie');
+      if (retraits.length) notesPhotos.push(retraits.length + ' photo(s) retirée(s) de la galerie');
+    }
+    if (portraits.length) {
+      const itP = photosDossier.getFoldersByName('Portraits'); const dp = itP.hasNext() ? itP.next() : photosDossier.createFolder('Portraits');
+      portraits.forEach(function (x) {
+        const i = +x.index, nomM = String(ligne['member_' + (i + 1) + '_name'] || '').trim();
+        if (!nomM) return;
+        if (actuelles.portraits[i]) ranger(actuelles.portraits[i]);
+        const f = saveData_(dp, x.data, slug_(nomM).substring(0, 40) + '-portrait-' + (i + 1) + '.jpg', 'image/jpeg');
+        maj['member_' + (i + 1) + '_portrait'] = f.link; notesPhotos.push('portrait de ' + nomM + ' remplacé');
+      });
+    }
+  }
+  if (!changes.length && !notesPhotos.length) return { ok: true, rien: true };
+  const verrou = LockService.getScriptLock();
+  verrou.waitLock(25000);
+  try {
+    updateExisting_(classeur, tab, maj);
+    try { updateExisting_(classeur, 'Toutes les inscriptions', maj); } catch (e) { Logger.log('Modification dossier : Toutes les inscriptions : ' + e.message); }
+    const f = creerOnglet_(classeur, ONGLET_MODIFS, ['Date', 'Id', 'Pôle', 'Projet', 'Champ', 'Avant', 'Après', 'Par'], []);
+    const quand = Utilities.formatDate(new Date(), 'Europe/Paris', 'dd/MM/yyyy HH:mm');
+    changes.forEach(function (c) { f.appendRow([quand, String(d.id), String(d.pole), String(d.projet || ''), c[0], c[1].slice(0, 1500), c[2].slice(0, 1500), 'Participant']); });
+    if (notesPhotos.length) f.appendRow([quand, String(d.id), String(d.pole), String(d.projet || ''), 'Photos', '', notesPhotos.join(' ; '), 'Participant']);
+  } finally { verrou.releaseLock(); }
+  try { reconstruireUneFiche_(classeur, tab, existingRow_(classeur, tab, d.id)); } catch (e) { Logger.log('Modification dossier : fiche : ' + e.message); }
+  try { prevenirReferenteContenu_(d, changes, notesPhotos); } catch (e) { Logger.log('Modification dossier : email référente : ' + e.message); }
+  const recu = dossierRecuResume_(d);
+  return { ok: true, recu: recu, date: Utilities.formatDate(new Date(), 'Europe/Paris', 'dd/MM/yyyy HH:mm') };
+}
+function prevenirReferenteContenu_(d, changes, notesPhotos) {
+  const reglages = lireReglages_(), reel = String(reglages.mode_envoi || 'TEST').trim().toUpperCase() === 'REEL';
+  const p = lirePole_(d.pole) || {};
+  const vers = String(p.email_referent || '').split(/[,;]/).map(function (s) { return s.trim(); }).filter(Boolean);
+  if (!vers.length || MailApp.getRemainingDailyQuota() < 1) return;
+  const qui = d.projet || ((d.prenom || '') + ' ' + (d.nom || '')).trim() || 'Un participant';
+  const corps = 'Bonjour,\n\n' + qui + ' (' + d.pole + ') a modifié son dossier.\n\n' +
+    changes.map(function (c) { return '• ' + c[0] + '\nAvant : ' + (c[1] || '(vide)').slice(0, 800) + '\nAprès : ' + (c[2] || '(vide)').slice(0, 800); }).join('\n\n') +
+    (notesPhotos.length ? '\n\n• Photos : ' + notesPhotos.join(' ; ') + ' (les anciennes sont gardées dans « Anciennes photos »)' : '') +
+    '\n\nTout est noté dans l’onglet « Modifications dossier » du Sheet.';
+  envoyerMail_({ to: reel ? vers.join(',') : (reglages.email_test || Session.getEffectiveUser().getEmail()), subject: (reel ? '' : '[TEST pour ' + vers.join(', ') + '] ') + 'Dossier modifié : ' + qui, body: corps, name: String(reglages.nom_expediteur || FESTIVAL) });
 }
 function prevenirReferenteModif_(d, avant, apres) {
   if (avant === apres) return;
