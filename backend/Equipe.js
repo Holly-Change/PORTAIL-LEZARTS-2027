@@ -431,7 +431,7 @@ function eqPermission_(sess, op, data) {
   if (op === 'texte_ecrire') return data.pole && CATEGORIES.indexOf(clean_(data.pole)) >= 0 && eqPeutPole_(sess, clean_(data.pole)) ? null : interdit('Tu ne peux modifier que les textes de ton pôle.');
   if (EQ_OPS_BPLAN.indexOf(op) >= 0) return null;   // m2.25 (décision Holly, 8 déc) : toutes les référentes ont le planning des bénévoles ; une sous-référente est limitée à ses équipes (plus bas)
   if (op === 'iban_lire') return null;   // la porte de l'IBAN est plus bas : administrateur uniquement pour une référente
-  const concernes = ['accueil_modifier', 'profil_corbeille', 'detail', 'status', 'detail_participant', 'detail_benevole', 'benevole_contrat_relancer', 'benevole_pole_definitif', 'benevole_marquer', 'intervention_decider', 'creer_suivi', 'photos_list', 'photo', 'photo_hd', 'send_email', 'email_reessayer', 'send_libre', 'fichier_ouvrir', 'contrat_envoyer', 'personne_ajouter', 'contrat_personne_televerser', 'contrat_personne_retirer', 'remplir_lien', 'email_ignorer'];
+  const concernes = ['pole_changer', 'accueil_modifier', 'profil_corbeille', 'detail', 'status', 'detail_participant', 'detail_benevole', 'benevole_contrat_relancer', 'benevole_pole_definitif', 'benevole_marquer', 'intervention_decider', 'creer_suivi', 'photos_list', 'photo', 'photo_hd', 'send_email', 'email_reessayer', 'send_libre', 'fichier_ouvrir', 'contrat_envoyer', 'personne_ajouter', 'contrat_personne_televerser', 'contrat_personne_retirer', 'remplir_lien', 'email_ignorer'];
   if (concernes.indexOf(op) >= 0) return eqPeutPole_(sess, eqPoleDe_(op, data)) ? null : interdit("Cette personne n'est pas dans ton pôle.");
   if (EQ_OPS_ADMIN.indexOf(op) >= 0) return null;   // l'administration a son propre mot de passe
   return interdit();   // tout ce qui n'est pas prévu pour une référente lui est refusé
@@ -569,6 +569,7 @@ function equipe_(data) {
   if (op === 'personne_ajouter') return eqVerrouille_(function () { return eqPersonneAjouter_(data); });
   if (op === 'personne_email_apercu') return eqPersonneEmailApercu_(data);   // m2.21 : l'email « Ta place est confirmée » montré avant l'ajout
   if (op === 'contrat_envoyer') return eqVerrouille_(function () { return eqContratEnvoyer_(clean_(data.id)); });
+  if (op === 'pole_changer') return eqVerrouille_(function () { return eqChangerPole_(sess, clean_(data.id), clean_(data.pole)); });   // m2.37
   if (op === 'status') return eqVerrouille_(function () { return eqStatut_(clean_(data.id), clean_(data.piste), clean_(data.valeur)); });
   if (op === 'list_participants') return eqFiltrerListe_(sess, eqListeParticipants_());
   if (op === 'list_inscriptions') return eqFiltrerListe_(sess, eqInscriptions_());   // m2.6 : candidatures et participants dans une seule liste
@@ -1042,6 +1043,42 @@ function eqEmailPret_(id) {
 }
 
 // Tous les emails de cette candidature (accusé de réception compris), du plus récent au plus ancien.
+// m2.37 (référente Workshops, validé le 10 déc) : CHANGER DE PÔLE. Une candidature déposée dans le mauvais pôle passe dans le bon,
+// sans rien refaire : Candidatures, Suivi et dossier Drive suivent. Rien n'est supprimé, aucun email (logistique interne).
+// Seulement avant le dossier final (après, la fiche a un onglet de pôle à elle : on écrit à l'organisatrice).
+// Qui : l'organisatrice principale, ou une référente du pôle d'origine (elle voit la fiche). Noté dans « Modifications dossier ».
+function eqChangerPole_(sess, id, nouveau) {
+  if (!eqIdValide_(id)) return { ok: false, error: 'Fiche introuvable.' };
+  const cible = eqPoleNom_(nouveau);
+  if (!cible || CATEGORIES.indexOf(cible) < 0) return { ok: false, error: 'Pôle inconnu.' };
+  const classeur = classeur_();
+  const cand = classeur.getSheetByName(P_TABS.CANDIDATURES), suivi = classeur.getSheetByName(P_TABS.SUIVI);
+  const H = CANDIDATURES_HEADERS;
+  let ligneC = -1, valsC = null;
+  if (cand && cand.getLastRow() >= 2) cand.getRange(2, 1, cand.getLastRow() - 1, H.length).getValues().some(function (v, i) { if (String(v[H.indexOf('id')]) === id) { ligneC = i + 2; valsC = v; return true; } return false; });
+  if (ligneC < 0) return { ok: false, error: 'Seule une candidature peut changer de pôle (cette fiche n’est pas dans Candidatures).' };
+  const ancien = String(valsC[H.indexOf('Pôle')]);
+  if (ancien === cible) return { ok: false, error: 'La fiche est déjà dans ce pôle.' };
+  const s = trouverSuivi_(id) || {};
+  if (String(s['Dossier final'] || '') === 'Reçu' || (TABS[ancien] && existingRow_(classeur, TABS[ancien], id))) return { ok: false, error: 'Le dossier final est déjà reçu : la fiche ne peut plus changer de pôle d’ici. Écris à l’organisatrice.' };
+  cand.getRange(ligneC, H.indexOf('Pôle') + 1).setValue(cible);
+  if (suivi && suivi.getLastRow() >= 2) {
+    const iId = SUIVI_HEADERS.indexOf('id'), iPole = SUIVI_HEADERS.indexOf('Pôle');
+    const ids = suivi.getRange(2, iId + 1, suivi.getLastRow() - 1, 1).getValues();
+    for (let i = 0; i < ids.length; i++) if (String(ids[i][0]) === id) { suivi.getRange(i + 2, iPole + 1).setValue(cible); break; }
+  }
+  let noteDrive = '';
+  try {   // le dossier Drive passe dans « Candidatures/<nouveau pôle> » (déplacé, jamais copié ni supprimé)
+    const url = String(valsC[H.indexOf('Dossier Drive')] || '');
+    if (url) { const parent = subfolder_(subfolder_(racineEdition_(), 'Candidatures'), cible.replace(/[\\\/:*?"<>|]/g, '-')); folderFromUrl_(url).moveTo(parent); }
+  } catch (err) { noteDrive = ' (dossier Drive non déplacé : ' + err.message + ')'; }
+  try {
+    const f = creerOnglet_(classeur, ONGLET_MODIFS, ['Date', 'Id', 'Pôle', 'Projet', 'Champ', 'Avant', 'Après', 'Par'], []);
+    f.appendRow([Utilities.formatDate(new Date(), 'Europe/Paris', 'dd/MM/yyyy HH:mm'), id, cible, String(valsC[H.indexOf('Projet')] || ''), 'Pôle', ancien, cible + noteDrive, sess.nom || (sess.id === 'commun' ? 'Orga' : 'Équipe')]);
+  } catch (err) { Logger.log('Changer de pôle : journal : ' + err.message); }
+  cacheInvalider_();
+  return { ok: true, pole: cible, avant: ancien, note: noteDrive };
+}
 function eqHistorique_(id) {
   const liste = [];
   journalValeurs_().forEach(function (l) {
