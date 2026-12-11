@@ -52,7 +52,9 @@
       '--p-violet': pv, '--p-violet-t': lisible(P, pv, 7),
       '--p-turq': ps, '--p-turq-t': lisible(S, ps, 7),
       '--p-or': pa, '--p-or-t': lisible(A, pa, 7),
-      '--p-rose': pr, '--p-rose-t': lisible(A, pr, 7)
+      '--p-rose': pr, '--p-rose-t': lisible(A, pr, 7),
+      // m2.39 : bandeau d'accueil dans la couleur principale seule (mélanger les trois couleurs donnait du fluo ou de la boue)
+      '--hero-a': melange(P, '#000000', 0.1), '--hero-b': melange(P, B, 0.25), '--hero-c': melange(P, B, 0.45)
     };
   }
 
@@ -75,6 +77,7 @@
     // m2.38 : la clarté suit la couleur du client (avant : celle du modèle, d'où un vert fluo pour un vert foncé).
     // La couleur de base du modèle devient exactement celle du client ; plus clair reste plus clair, plus foncé reste plus foncé.
     var l = o[2] <= base[2] ? (base[2] ? o[2] * cl[2] / base[2] : cl[2]) : cl[2] + (o[2] - base[2]) * (1 - cl[2]) / (1 - base[2] || 1);
+    if (l > 0.45) s = Math.min(s, 0.6);   // les tons clairs restent doux (pas de fluo)
     return deTsl(cl[0] + dt * 0.3, s, Math.max(0, Math.min(1, l)));
   }
   var JETONS = null;
@@ -133,8 +136,9 @@
      L'icône (réglage « icone_app », faite dans la Mise en route) et un manifeste fabriqué ici.
      Ainsi deux Portails installés (deux festivals) ne se ressemblent plus. Gardé dans le navigateur pour être là dès l'ouverture. */
   var CLE_ICONE = 'portail_icone_v1:' + DOSSIER;
-  function carre(img, taille, marge, fond) {
+  function carre(img, taille, marge, fond, arrondi) {
     var c = document.createElement('canvas'); c.width = c.height = taille; var x = c.getContext('2d');
+    if (arrondi && x.roundRect) { x.beginPath(); x.roundRect(0, 0, taille, taille, taille * 0.22); x.clip(); }   // m2.39 : coins arrondis (ordinateur) ; l'icône « maskable » reste pleine, le téléphone la découpe
     if (fond !== 'transparent') { x.fillStyle = fond; x.fillRect(0, 0, taille, taille); }
     var place = taille * (1 - 2 * marge), r = Math.min(place / img.naturalWidth, place / img.naturalHeight);
     var w = img.naturalWidth * r, h = img.naturalHeight * r;
@@ -168,7 +172,7 @@
       img.onload = function () {
         try {
           var o = { src: r.data, nom: nom, fond: fond, couleur: h && h.couleurs && h.couleurs.principale,
-            i192: carre(img, 192, 0, fond), i512: carre(img, 512, 0, fond), m512: carre(img, 512, 0, fond) };   // m2.30 : le fond est posé ici
+            i192: carre(img, 192, 0, fond, true), i512: carre(img, 512, 0, fond, true), m512: carre(img, 512, 0, fond) };   // m2.30 : le fond est posé ici
           try { localStorage.setItem(CLE_ICONE, JSON.stringify(o)); } catch (e) { /* stockage plein : l'icône vaut pour cette visite */ }
           poserIcone(o);
         } catch (e) { /* facultatif */ }

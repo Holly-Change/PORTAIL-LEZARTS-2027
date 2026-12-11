@@ -99,7 +99,7 @@ main { padding: 0 0 40px; min-width: 0; }
 /* ---------- Accueil ---------- */
 .hero {
   position: relative; min-height: 230px; display: grid; place-items: center; padding: 28px 20px 70px;
-  background: linear-gradient(120deg, var(--hc-7f9fd0, #7f9fd0), var(--hc-a98fd6, #a98fd6) 55%, #E7A5CB); background-size: cover; background-position: center;
+  background: linear-gradient(120deg, var(--hero-a, var(--hc-7f9fd0, #7f9fd0)), var(--hero-b, var(--hc-a98fd6, #a98fd6)) 55%, var(--hero-c, #E7A5CB)); background-size: cover; background-position: center;
 }
 .hero .titre {
   background: rgba(24, 36, 78, 0.42); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.4);
@@ -792,9 +792,9 @@ li .ico-btn img { width: 24px; height: 24px; }
 .ajouter-texte { flex: 1 1 260px; min-width: 0; }
 .ajouter-texte h2 { margin: 0; font-size: 1.3rem; color: var(--navy); }
 .ajouter-texte p { margin: 4px 0 0; color: var(--doux); font-size: .95rem; line-height: 1.45; }
-.btn-ajouter { background: var(--turquoise-clair); color: var(--navy); border-color: transparent; padding: 11px 22px; font-size: 1rem; min-height: 44px; transition: filter .15s ease; }
+.btn-ajouter { background: var(--violet); color: #fff;   /* m2.39 : bouton principal dans la couleur principale (le pastel de la secondaire donnait un pêche délavé) */ border-color: transparent; padding: 11px 22px; font-size: 1rem; min-height: 44px; transition: filter .15s ease; }
 .btn-ajouter:hover { filter: brightness(0.95); }
-.btn-ajouter:focus-visible { outline: 3px solid var(--turquoise-clair); outline-offset: 3px; }
+.btn-ajouter:focus-visible { outline: 3px solid var(--violet); outline-offset: 3px; }
 .carte-ajouter .carte-ajout { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 18px; margin: 20px 0 0; padding: 22px; border: 1px solid var(--ligne); border-radius: 20px; background: rgba(255, 255, 255, 0.92); box-shadow: 0 10px 28px rgba(var(--hcr-3c2878, 60, 40, 120), 0.10); }
 .carte-ajouter .carte-ajout[hidden] { display: none; }
 .carte-ajouter .carte-ajout > h2, .carte-ajouter .carte-ajout > .meta, .carte-ajouter .carte-ajout > .lien-aide, .carte-ajouter .carte-ajout > .rang, .carte-ajouter .carte-ajout > .actions, .carte-ajouter .carte-ajout > .message, .carte-ajouter .carte-ajout > #ajout-etat, .carte-ajouter .carte-ajout > .progression { grid-column: 1 / -1; }
@@ -1917,7 +1917,7 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
 .assistant-admin { margin: 12px 0; padding: 12px; border-radius: 12px; background: #FFF7EC; }
 .demarrage-ouvrir { margin: 8px 0; font-size: 1.05rem; padding: 12px 22px; }
 </style>
-<script src="habillage.js"></script>
+<script src="habillage.js?v=m2.39"></script>
 <script>try { Habillage.depuisMemoire('portail'); } catch (e) { /* habillage facultatif */ }</script>
 <script src="questions-modele.js"></script>
 </head>
@@ -2166,8 +2166,8 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
 
 <script>
 const CLE_DOSSIER = ':' + ((typeof location !== 'undefined' && location.pathname) || '/').replace(/[^\/]*$/, '');   // m2.31 : chaque clé du navigateur porte le dossier du Portail (plusieurs Portails sur le même site)
-const VERSION_PAGE = 'm2.38';   // version de CETTE page : comparée à celle du serveur pour repérer une page restée en mémoire
-const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxrA8B-fuNFLxkKU83vylKfuApGe05800XXqlum_I7mIRzL9VUfgC4WC9v55FTlSj12qA/exec';
+const VERSION_PAGE = 'm2.39';   // version de CETTE page : comparée à celle du serveur pour repérer une page restée en mémoire
+const SCRIPT_URL = 'https://script.google.com/macros/s/A-REMPLIR-ADRESSE-DU-SCRIPT/exec';
 const STATUTS = ['À étudier', 'Accepté', "Liste d'attente", 'Refusé'];
 const STATUTS_BENEVOLES = STATUTS.concat(['Confirmé', 'Désistement']);   // un bénévole peut aussi être confirmé, ou se désister
 // Une icône aquarelle par pôle (dossier assets/ du dépôt GitHub, noms exacts des fichiers du Drive).
@@ -8342,7 +8342,7 @@ if (jeton) { charger(); } else { montrerConnexion(''); }
   if (!autonome() && !ios) {
     if (navigator.getInstalledRelatedApps) navigator.getInstalledRelatedApps().then((l) => { if (l && l.length && !invite) montrerDeja(true); }).catch(() => {});
     // Chrome et Edge proposent l'installation en quelques secondes ; sans proposition, c'est en général qu'elle est déjà installée
-    if ('onbeforeinstallprompt' in window) setTimeout(() => { if (!invite && !autonome()) montrerDeja(true); }, 4000);
+    // m2.39 : plus de supposition au bout de 4 s (elle se trompait quand Chrome proposait l'installation par la barre d'adresse)
   }
   window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); invite = e; maj(); });
   window.addEventListener('appinstalled', () => { invite = null; bloc.hidden = blocM.hidden = true; montrerDeja(true); });
