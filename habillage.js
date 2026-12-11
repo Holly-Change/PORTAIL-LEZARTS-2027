@@ -33,6 +33,8 @@
   /* ---------- Les variables de chaque page ---------- */
   function variables(page, c) {
     var P = c.principale, S = c.secondaire, A = c.accent, B = '#FFFFFF';
+    // m2.38 : une couleur trop claire pour porter du texte blanc (or, jaune…) devenait boueuse une fois foncée : on prend alors la couleur principale.
+    var porteuse = function (x) { return contraste(x, B) >= 3 ? lisible(x, B, 4.5) : lisible(P, B, 4.5); };
     var pastel = function (x, t) { return melange(x, B, t); };
     if (page === 'formulaire') {
       // Formulaire public : boutons en couleur principale, détails en secondaire et accent.
@@ -44,8 +46,8 @@
     // Portail et manuel : même décor.
     var pv = pastel(P, 0.88), ps = pastel(S, 0.85), pa = pastel(A, 0.82), pr = pastel(A, 0.88);
     return {
-      '--violet': lisible(P, B, 4.5), '--magenta': lisible(A, B, 4.5),
-      '--turquoise': lisible(S, B, 4.5), '--turquoise-vif': S, '--turquoise-clair': pastel(S, 0.55),
+      '--violet': lisible(P, B, 4.5), '--magenta': porteuse(A),
+      '--turquoise': porteuse(S), '--turquoise-vif': S, '--turquoise-clair': pastel(S, 0.55),
       '--rose-clair': pastel(A, 0.75), '--or': A,
       '--p-violet': pv, '--p-violet-t': lisible(P, pv, 7),
       '--p-turq': ps, '--p-turq-t': lisible(S, ps, 7),
@@ -70,7 +72,10 @@
     var o = enTsl(orig), base = enTsl(DEFAUT[f]), cl = enTsl(c[f]);
     var dt = ((o[0] - base[0] + 540) % 360) - 180;                    // petit écart de teinte d'origine, gardé au tiers
     var s = Math.max(0, Math.min(1, base[1] ? o[1] * cl[1] / base[1] : cl[1]));
-    return deTsl(cl[0] + dt * 0.3, s, o[2]);
+    // m2.38 : la clarté suit la couleur du client (avant : celle du modèle, d'où un vert fluo pour un vert foncé).
+    // La couleur de base du modèle devient exactement celle du client ; plus clair reste plus clair, plus foncé reste plus foncé.
+    var l = o[2] <= base[2] ? (base[2] ? o[2] * cl[2] / base[2] : cl[2]) : cl[2] + (o[2] - base[2]) * (1 - cl[2]) / (1 - base[2] || 1);
+    return deTsl(cl[0] + dt * 0.3, s, Math.max(0, Math.min(1, l)));
   }
   var JETONS = null;
   function jetons() {
