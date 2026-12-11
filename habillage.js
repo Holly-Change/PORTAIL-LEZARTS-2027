@@ -54,7 +54,7 @@
       '--p-or': pa, '--p-or-t': lisible(A, pa, 7),
       '--p-rose': pr, '--p-rose-t': lisible(A, pr, 7),
       // m2.39 : bandeau d'accueil dans la couleur principale seule (mélanger les trois couleurs donnait du fluo ou de la boue)
-      '--cd-bleu': lisible(P, B, 4.5), '--cd-bleu-clair': pastel(P, 0.9),   // m2.39 : boutons principaux (texte blanc) toujours lisibles, dans la couleur principale
+      '--bouton': lisible(P, B, 4.5), '--cd-bleu': lisible(P, B, 4.5), '--cd-bleu-clair': pastel(P, 0.9),   // m2.39 : boutons principaux (texte blanc) toujours lisibles, dans la couleur principale
       '--hero-a': melange(P, '#000000', 0.1), '--hero-b': melange(P, B, 0.25), '--hero-c': melange(P, B, 0.45)
     };
   }

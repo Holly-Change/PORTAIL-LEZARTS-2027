@@ -1786,7 +1786,7 @@ p.alerte:not(:empty) { background: #FFF1EF; border-radius: 12px; padding: 10px 1
 .verif-texte p { margin: 2px 0 0; }
 
 /* m2.8 : lisibilité. Les boutons pleins en bleu plus profond (texte blanc lisible, contraste AA). Initiales des personnes sur un gris plus foncé. */
-.btn:not(.btn-doux):not(.btn-doux-clair):not(.btn-danger) { background-color: var(--hc-4a54c2, #4A54C2); }
+.btn:not(.btn-doux):not(.btn-doux-clair):not(.btn-danger) { background-color: var(--bouton, var(--hc-4a54c2, #4A54C2)); }   /* m2.41 : couleur principale lisible quand le festival a ses couleurs */
 .insc-photo { background-color: #5A5C7A; }
 .insc-piste.non-concerne { color: #5A5C7A; }
 
@@ -1917,7 +1917,7 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
 .assistant-admin { margin: 12px 0; padding: 12px; border-radius: 12px; background: #FFF7EC; }
 .demarrage-ouvrir { margin: 8px 0; font-size: 1.05rem; padding: 12px 22px; }
 </style>
-<script src="habillage.js?v=m2.40"></script>
+<script src="habillage.js?v=m2.41"></script>
 <script>try { Habillage.depuisMemoire('portail'); } catch (e) { /* habillage facultatif */ }</script>
 <script src="questions-modele.js"></script>
 </head>
@@ -2166,8 +2166,8 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
 
 <script>
 const CLE_DOSSIER = ':' + ((typeof location !== 'undefined' && location.pathname) || '/').replace(/[^\/]*$/, '');   // m2.31 : chaque clé du navigateur porte le dossier du Portail (plusieurs Portails sur le même site)
-const VERSION_PAGE = 'm2.40';   // version de CETTE page : comparée à celle du serveur pour repérer une page restée en mémoire
-const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxrA8B-fuNFLxkKU83vylKfuApGe05800XXqlum_I7mIRzL9VUfgC4WC9v55FTlSj12qA/exec';
+const VERSION_PAGE = 'm2.41';   // version de CETTE page : comparée à celle du serveur pour repérer une page restée en mémoire
+const SCRIPT_URL = 'https://script.google.com/macros/s/A-REMPLIR-ADRESSE-DU-SCRIPT/exec';
 const STATUTS = ['À étudier', 'Accepté', "Liste d'attente", 'Refusé'];
 const STATUTS_BENEVOLES = STATUTS.concat(['Confirmé', 'Désistement']);   // un bénévole peut aussi être confirmé, ou se désister
 // Une icône aquarelle par pôle (dossier assets/ du dépôt GitHub, noms exacts des fichiers du Drive).
