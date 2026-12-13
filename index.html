@@ -734,7 +734,7 @@ html[data-etape] .zone-depot, html[data-etape] .ajout-photo { border-color: var(
 #ecran-0 .propulse { margin-top: 14px; }
 @media (prefers-reduced-motion: reduce) { .choix-carte { transition: none; } .choix-carte:hover { transform: none; } }
 </style>
-<script src="habillage.js?v=m2.41"></script>
+<script src="habillage.js?v=m2.42"></script>
 <script>try { Habillage.depuisMemoire('formulaire'); } catch (e) { /* habillage facultatif */ }</script>
 </head>
 <body data-titre-page="Inscriptions">
@@ -1438,9 +1438,9 @@ html[data-etape] .zone-depot, html[data-etape] .ajout-photo { border-color: var(
    ne jamais les renommer sans changer le script Apps Script aussi.
    ================================================================ */
 const CONFIG = {
-  version:   'm2.41',   // affiche en bas de page, doit correspondre au script
+  version:   'm2.42',   // affiche en bas de page, doit correspondre au script
   festival:  '',             // nom affiché : vient de l'habillage (réglages du client)
-  scriptUrl: 'https://script.google.com/macros/s/AKfycbxrA8B-fuNFLxkKU83vylKfuApGe05800XXqlum_I7mIRzL9VUfgC4WC9v55FTlSj12qA/exec',
+  scriptUrl: 'https://script.google.com/macros/s/A-REMPLIR-ADRESSE-DU-SCRIPT/exec',
   categories: ['Artiste', 'Atelier', 'Bien-être', 'Artisan', "Services", 'Restauration', 'Autre'],
   typesArtiste: ['Concert', 'Danse', 'Spectacle', 'Cercle de chants', 'DJ'],   // remplacés par le réglage « types_artistes »
   couleursConfettis: ['#A44FC4', '#6E5BD0', '#2BB8C4', '#F0663C', '#E0A93B'],
@@ -1523,7 +1523,8 @@ async function ouvrirDossierPersonnel(jeton) {
     const r = await fetch(CONFIG.scriptUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: jsonEd(Object.assign({ kind: 'dossier_lookup', token: jeton }, etat.par ? { par: etat.par } : {})) });   // m2.7 : « par » seulement quand l'équipe remplit
     rep = await r.json();
   } catch (e) { rep = null; }
-  if (rep && rep.ok && rep.ouvert === false) { $('ferme-message').textContent = rep.message_ferme || 'Le dossier final est fermé pour le moment.'; aller('ferme'); return; }
+  // m2.42 : un dossier déjà reçu reste visible et modifiable (jusqu'à sa date limite) même quand le formulaire est fermé aux nouveaux envois
+  if (rep && rep.ok && rep.ouvert === false && !rep.recu) { $('ferme-message').textContent = rep.message_ferme || 'Le dossier final est fermé pour le moment.'; aller('ferme'); return; }
   if (!rep || !rep.ok) {
     aller('acces'); $('acces-attente').style.display = 'none'; $('acces-lien-perso').style.display = 'block';
     erreur('acces', (rep && rep.error) || 'Impossible de vérifier ton lien pour le moment. Vérifie ta connexion et réessaie.');
