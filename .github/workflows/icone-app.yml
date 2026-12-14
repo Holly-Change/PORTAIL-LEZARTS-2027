@@ -5,9 +5,6 @@ on:
   workflow_dispatch:
   schedule:
     - cron: "17 * * * *"   # toutes les heures : un changement d'icône dans le Portail arrive dans l'heure
-  push:
-    branches: [main]
-    paths: ["equipe.html"]
 permissions:
   contents: write
 jobs:
@@ -22,7 +19,8 @@ jobs:
           curl -sL "$URL?action=icone_app" -o /tmp/ic.json
           python3 - <<'PY'
           import json,base64,sys
-          d=json.load(open('/tmp/ic.json'))
+          try: d=json.load(open('/tmp/ic.json'))
+          except Exception: print('Le script ne répond pas encore (mise à jour en cours ?) : on réessaiera à la prochaine heure'); sys.exit(0)
           if not d.get('ok'): print('Pas d icône réglée'); sys.exit(0)
           open('/tmp/ic.png','wb').write(base64.b64decode(d['data'].split(',',1)[1]))
           open('/tmp/fond.txt','w').write(d.get('fond') or '#FFFFFF')
