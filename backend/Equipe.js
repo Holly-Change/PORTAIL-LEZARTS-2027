@@ -430,6 +430,7 @@ function eqPermission_(sess, op, data) {
   if (op === 'questions_lire' || op === 'questions_ecrire') return eqPeutPole_(sess, clean_(data.pole)) && CATEGORIES.indexOf(clean_(data.pole)) >= 0 ? null : interdit('Tu ne peux modifier que les questions de ton pôle.');
   if (op === 'texte_ecrire') return data.pole && CATEGORIES.indexOf(clean_(data.pole)) >= 0 && eqPeutPole_(sess, clean_(data.pole)) ? null : interdit('Tu ne peux modifier que les textes de ton pôle.');
   if (EQ_OPS_BPLAN.indexOf(op) >= 0) return null;   // m2.25 (décision Holly, 8 déc) : toutes les référentes ont le planning des bénévoles ; une sous-référente est limitée à ses équipes (plus bas)
+  if (op === 'passerelle_liste') return null;   // m2.46 : la liste est filtrée par pôle dans eqPasserelleListe_
   if (op === 'iban_lire') return null;   // la porte de l'IBAN est plus bas : administrateur uniquement pour une référente
   const concernes = ['pole_changer', 'accueil_modifier', 'profil_corbeille', 'detail', 'status', 'detail_participant', 'detail_benevole', 'benevole_contrat_relancer', 'benevole_pole_definitif', 'benevole_marquer', 'intervention_decider', 'creer_suivi', 'photos_list', 'photo', 'photo_hd', 'send_email', 'email_reessayer', 'send_libre', 'fichier_ouvrir', 'contrat_envoyer', 'personne_ajouter', 'contrat_personne_televerser', 'contrat_personne_retirer', 'remplir_lien', 'email_ignorer'];
   if (concernes.indexOf(op) >= 0) return eqPeutPole_(sess, eqPoleDe_(op, data)) ? null : interdit("Cette personne n'est pas dans ton pôle.");
@@ -567,7 +568,8 @@ function equipe_(data) {
   if (op === 'benevole_marquer') return eqVerrouille_(function () { return eqBenevoleMarquer_(clean_(data.id), clean_(data.marque)); });   // m2.13
   if (op === 'benevole_pole_definitif') return eqVerrouille_(function () { return eqPoleDefinitif_(clean_(data.id), data.pole); });
   if (op === 'personne_ajouter') return eqVerrouille_(function () { return eqPersonneAjouter_(data); });
-  if (op === 'personne_email_apercu') return eqPersonneEmailApercu_(data);   // m2.21 : l'email « Ta place est confirmée » montré avant l'ajout
+  if (op === 'personne_email_apercu') return eqPersonneEmailApercu_(data);
+  if (op === 'passerelle_liste') return eqPasserelleListe_(sess);   // m2.46 : reprendre des personnes d'un autre festival   // m2.21 : l'email « Ta place est confirmée » montré avant l'ajout
   if (op === 'contrat_envoyer') return eqVerrouille_(function () { return eqContratEnvoyer_(clean_(data.id)); });
   if (op === 'pole_changer') return eqVerrouille_(function () { return eqChangerPole_(sess, clean_(data.id), clean_(data.pole)); });   // m2.37
   if (op === 'status') return eqVerrouille_(function () { return eqStatut_(clean_(data.id), clean_(data.piste), clean_(data.valeur)); });
@@ -1690,7 +1692,7 @@ const EQ_REGLAGES_EQUIPE = {
   date_reponses: 'court', date_limite_dossier: 'court', invite_jours_avant: 'court',
   atelier_type2_actif: 'oui_non', atelier_type1_nom: 'court', atelier_type2_nom: 'court', atelier_type2_questions: 'long',   // m2.22
   relance_dossier_active: 'oui_non', relance_dossier_jours: 'court', rappel_benevoles_actif: 'oui_non', ligne_festival: 'ligne',   // m2.15
-  lien_faq: 'lien', lien_infos_pratiques: 'lien', lien_whatsapp: 'lien', lien_whatsapp_benevoles: 'lien', lien_formulaire_final: 'lien', jours_chantier: 'dates_liste',
+  lien_faq: 'lien', passerelle_sheet: 'lien', passerelle_nom: 'court', lien_infos_pratiques: 'lien', lien_whatsapp: 'lien', lien_whatsapp_benevoles: 'lien', lien_formulaire_final: 'lien', jours_chantier: 'dates_liste',
   contrat_obligatoire: 'oui_non', code_partage_actif: 'oui_non', email_benevoles: 'email', recap_actif: 'oui_non', infos_benevoles: 'long', premier_jour: 'date_vide', dernier_jour: 'date_vide', presence_debut: 'date_vide', presence_fin: 'date_vide', demarrage_fait: 'ids', postes_benevoles: 'long', types_artistes: 'long', musiciens_volants: 'long', hebergement_artistes: 'long',
   liste_doree: 'listenoms', liste_noire: 'listenoms', emails_de_test: 'listemails', iban_obligatoire: 'oui_non', lien_dossier_images: 'lien',
   candidatures_debut: 'date_vide', candidatures_fin: 'date_vide', formulaire_final_debut: 'date_vide', formulaire_final_fin: 'date_vide', benevoles_debut: 'date_vide', benevoles_fin: 'date_vide'

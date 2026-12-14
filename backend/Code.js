@@ -117,7 +117,7 @@ function clesDeEdition_(props, prefixes) {
   });
 }
 
-const VERSION = 'm2.45';
+const VERSION = 'm2.46';
 
 const CATEGORIES = ['Artiste', 'Atelier', 'Bien-être', 'Artisan', "Services", 'Restauration', 'Autre'];
 const FT_POLES = ['Artiste'];   // m2.22 : pôles dont la fiche technique est un PDF (le sien, ou créé dans le formulaire)
@@ -501,6 +501,7 @@ function doPost(e) {
     if (data.kind === 'dossier_lookup') { stage = 'lookup'; return json_(rechercherDossier_(data)); }
     if (data.kind === 'planning_benevole') { stage = 'planning_benevole'; return json_(planningBenevolePublic_(data.token)); }   // m2.6 : page personnelle du bénévole
     if (data.kind === 'contrat_benevole') { stage = 'contrat_benevole'; return json_(contratBenevoleDeposer_(data)); }
+    if (data.kind === 'dossier_passerelle') { stage = 'passerelle'; return json_(dossierPasserelle_(data)); }   // m2.46
     if (data.kind === 'dossier_brouillon') { stage = 'brouillon'; return json_(brouillonDossier_(data)); }
     if (data.kind === 'dossier_modifier_accueil') { stage = 'modif-accueil'; return json_(modifierAccueilDossier_(data)); }
     if (data.kind === 'dossier_modifier_contenu') { stage = 'modif-contenu'; return json_(modifierContenuDossier_(data)); }   // m2.34 : textes et photos
