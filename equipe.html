@@ -1916,8 +1916,16 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
 .mer-emails-poles li.ok { color: var(--hc-1b6e56, #1B6E56); }
 .assistant-admin { margin: 12px 0; padding: 12px; border-radius: 12px; background: #FFF7EC; }
 .demarrage-ouvrir { margin: 8px 0; font-size: 1.05rem; padding: 12px 22px; }
+.passerelle-entete { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-top: 12px; padding-top: 12px; border-top: 1px solid #E3E5F2; }   /* m2.46 */
+.passerelle-recherche { margin: 8px 0 14px; padding: 10px 12px; border-radius: 12px; background: #F6F4FB; }
+.passerelle-recherche input, #passerelle-filtre { width: 100%; box-sizing: border-box; padding: 9px 10px; border-radius: 10px; border: 1.5px solid #E3E5F2; font: inherit; margin: 6px 0; }
+.passerelle-resultats .puce { margin: 4px 6px 0 0; }
+.passerelle-liste { max-height: 420px; overflow: auto; border: 1px solid #E3E5F2; border-radius: 12px; padding: 6px; }
+.passerelle-ligne { display: flex; gap: 8px; align-items: center; padding: 6px 4px; border-bottom: 1px solid #F0F1F7; }
+.passerelle-ligne span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.passerelle-ligne.deja { opacity: .55; }
 </style>
-<script src="habillage.js?v=m2.45"></script>
+<script src="habillage.js?v=m2.46"></script>
 <script>try { Habillage.depuisMemoire('portail'); } catch (e) { /* habillage facultatif */ }</script>
 <script src="questions-modele.js"></script>
 </head>
@@ -2043,6 +2051,8 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
           <button class="btn btn-ajouter" id="btn-ajouter-personne" type="button">+ Ajouter une personne</button>
         </div>
         <div id="ajout-personne" class="carte-ajout" hidden></div>
+        <div class="passerelle-entete" id="passerelle-entete" hidden><p class="meta" id="passerelle-texte"></p><button class="btn btn-doux-clair" id="btn-passerelle" type="button">Reprendre des personnes</button></div>
+        <div id="passerelle-zone" class="carte-ajout" hidden></div>
       </div>
       <div class="bloc">
         <div class="entete"><h2>Dernières candidatures</h2><button class="lien-bouton" type="button" id="voir-toutes">Voir toutes les inscriptions</button></div>
@@ -2166,8 +2176,8 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
 
 <script>
 const CLE_DOSSIER = ':' + ((typeof location !== 'undefined' && location.pathname) || '/').replace(/[^\/]*$/, '');   // m2.31 : chaque clé du navigateur porte le dossier du Portail (plusieurs Portails sur le même site)
-const VERSION_PAGE = 'm2.45';   // version de CETTE page : comparée à celle du serveur pour repérer une page restée en mémoire
-const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxrA8B-fuNFLxkKU83vylKfuApGe05800XXqlum_I7mIRzL9VUfgC4WC9v55FTlSj12qA/exec';
+const VERSION_PAGE = 'm2.46';   // version de CETTE page : comparée à celle du serveur pour repérer une page restée en mémoire
+const SCRIPT_URL = 'https://script.google.com/macros/s/A-REMPLIR-ADRESSE-DU-SCRIPT/exec';
 const STATUTS = ['À étudier', 'Accepté', "Liste d'attente", 'Refusé'];
 const STATUTS_BENEVOLES = STATUTS.concat(['Confirmé', 'Désistement']);   // un bénévole peut aussi être confirmé, ou se désister
 // Une icône aquarelle par pôle (dossier assets/ du dépôt GitHub, noms exacts des fichiers du Drive).
@@ -6542,6 +6552,7 @@ function carteLienInvitation(z) {
 
 function dessinerAccueil() {
   const carteAjout = $('carte-ajouter'); if (carteAjout) carteAjout.hidden = !polesAjoutables().length;   // personne à qui ajouter : la carte disparaît
+  if (!dessinerAccueil.passerelle && carteAjout && !carteAjout.hidden) { dessinerAccueil.passerelle = true; passerelleEntete(); }   // m2.46 : une seule fois
   const zone = $('totaux');
   zone.innerHTML = '';
   const cartes = [
@@ -6611,6 +6622,32 @@ function ouvrirAjoutPersonne() {
   zone.appendChild(el('p', 'meta', "Pas de candidature : la fiche est créée directement à « Accepté », avec son contrat, et l'email « Ta place est confirmée » part tout de suite (relis-le juste en dessous)."));
   const poles = polesAjoutables();
   if (!poles.length) { zone.appendChild(el('p', 'message ko', "Aucun pôle ne t'est attribué pour ajouter quelqu'un.")); return; }
+  // m2.46 : reprendre une personne d'un autre festival : on tape un nom ou un email, un clic remplit la fiche
+  let choixPasserelle = null;
+  const blocPass = el('div', 'passerelle-recherche'); blocPass.id = 'ajout-passerelle'; blocPass.hidden = true; zone.appendChild(blocPass);
+  Promise.resolve(PASSERELLE).then((P) => {   // la liste est déjà chargée par l'Accueil : pas d'appel ici
+    if (!P || !P.regle || !(P.personnes || []).length) return;
+    blocPass.hidden = false;
+    const lab = el('label', 'etiq', 'Reprendre de ' + P.nom + ' (nom ou email)'); lab.htmlFor = 'ajout-passerelle-q';
+    const q = document.createElement('input'); q.type = 'search'; q.id = 'ajout-passerelle-q'; q.placeholder = 'Ex. Chloé, ou chloe@…';
+    const res = el('div', 'passerelle-resultats'); res.id = 'ajout-passerelle-res';
+    blocPass.appendChild(lab); blocPass.appendChild(q); blocPass.appendChild(res);
+    q.addEventListener('input', () => {
+      res.innerHTML = ''; const t = q.value.trim().toLowerCase(); if (t.length < 2) return;
+      P.personnes.filter((x) => [x.projet, x.prenom, x.nom, x.email].join(' ').toLowerCase().indexOf(t) >= 0).slice(0, 8).forEach((x) => {
+        const b = el('button', 'puce', (x.projet || (x.prenom + ' ' + x.nom)) + ' · ' + nomPole(x.pole || x.pole_source) + (x.deja ? ' · déjà dans le Portail' : '')); b.type = 'button';
+        b.addEventListener('click', () => {
+          choixPasserelle = x;
+          if (x.pole && poles.indexOf(x.pole) >= 0) { selPole.value = x.pole; selPole.dispatchEvent(new Event('change')); }
+          f.prenom.value = x.prenom || ''; f.nom.value = x.nom || ''; f.email.value = x.email; f.email_confirmer.value = x.email;
+          [f.prenom, f.nom, f.email].forEach((c) => c.dispatchEvent(new Event('input')));
+          res.innerHTML = ''; q.value = '';
+          const ok = el('p', 'message ok', '✓ Repris de ' + P.nom + ' : ' + (x.projet || (x.prenom + ' ' + x.nom)) + (x.telephone ? ', avec son téléphone' : '') + '. Vérifie le pôle, ajoute son contrat, puis envoie.' + (x.pole ? '' : ' Son pôle chez ' + P.nom + ' (« ' + x.pole_source + ' ») n’existe pas ici : choisis-le.')); res.appendChild(ok);
+        });
+        res.appendChild(b);
+      });
+    });
+  });
   const selPole = document.createElement('select'); selPole.id = 'ajout-pole';
   poles.forEach((p) => { const o = document.createElement('option'); o.value = p; o.textContent = nomPole(p); selPole.appendChild(o); });
   const bPole = el('div', 'rang'); bPole.appendChild(el('label', '', 'Pôle')); bPole.firstChild.htmlFor = 'ajout-pole'; bPole.appendChild(selPole); zone.appendChild(bPole);
@@ -6695,6 +6732,7 @@ function ouvrirAjoutPersonne() {
     const corps = { op: 'personne_ajouter', token: jeton, pole: selPole.value, prenom: f.prenom.value, nom: f.nom.value, email: f.email.value, email_confirmer: f.email_confirmer.value, formule: selDuo.value, food_type: selCamion.value, note: note.value, confirmer_doublon: confirmerDoublon,
       type_atelier: rangType.hidden ? '' : selType.value,   // m2.22
       envoyer: true, contrat_nom: pdf.name, contrat_contenu: '', email_objet: mailObjet.value, email_corps: mailCorps.value };
+    if (choixPasserelle && choixPasserelle.email === f.email.value.trim().toLowerCase()) { corps.projet = choixPasserelle.projet; corps.telephone = choixPasserelle.telephone; corps.note = (corps.note ? corps.note + ' ' : '') + '(Reprise de ' + (PASSERELLE && PASSERELLE.nom || 'l’autre festival') + ')'; }   // m2.46
     valider.disabled = true; annuler.disabled = true; const texteBouton = valider.textContent; valider.textContent = 'Ajout en cours…';
     const arreter = progression(etat, ['Création de la fiche…', 'Création du dossier dans le Drive…', 'Ajout du contrat…', 'Envoi de l’email « Ta place est confirmée »…', 'Encore quelques secondes, le Drive est un peu lent…']);
     let r = null;
@@ -6725,6 +6763,95 @@ function ouvrirAjoutPersonne() {
   f.prenom.focus();
 }
 $('btn-ajouter-personne').addEventListener('click', () => { $('carte-ajouter').appendChild($('ajout-personne')); ouvrirAjoutPersonne(); });
+// m2.46 : PASSERELLE avec un autre festival. La liste est chargée une fois (une référente ne voit que ses pôles).
+let PASSERELLE = null;
+async function passerelleCharger(forcer) {
+  if (PASSERELLE && !forcer) return PASSERELLE;
+  try { const r = await appel({ op: 'passerelle_liste', token: jeton }, 30000); if (r && r.ok) PASSERELLE = r; else if (r && r.error) return { ok: false, error: r.error }; } catch (e) { return null; }
+  return PASSERELLE;
+}
+async function passerelleEntete() {
+  const ent = $('passerelle-entete'); if (!ent) return;
+  const P = await passerelleCharger();
+  const maitre = !!(compte && compte.role === 'maitre');
+  if (P && P.ok === false) { ent.hidden = !maitre; $('passerelle-texte').textContent = '⚠️ ' + P.error; $('btn-passerelle').textContent = 'Régler la reprise'; return; }
+  if (!P) { ent.hidden = true; return; }
+  if (!P.regle) { ent.hidden = !maitre; $('passerelle-texte').textContent = 'Tes participants viennent aussi d’un autre festival ? Tu peux reprendre leurs fiches au lieu de tout retaper.'; $('btn-passerelle').textContent = 'Régler la reprise'; return; }
+  ent.hidden = false; $('passerelle-texte').textContent = (P.personnes || []).length + ' personne(s) de ' + P.nom + ' à reprendre (sans retaper). Pour une seule personne : « Ajouter une personne », puis tape son nom.';
+  $('btn-passerelle').textContent = 'Reprendre des personnes de ' + P.nom;
+}
+function passerelleReglerForm(zone, P) {
+  zone.appendChild(el('h2', '', 'Reprendre les personnes d’un autre festival'));
+  zone.appendChild(el('p', 'meta', '1. Avec le compte de l’autre festival, partage son Sheet ET son dossier « Médias » en lecture seule (Lecteur) avec le compte Google de ce Portail. Jamais le dossier « Administratif ». 2. Colle ici le lien de son Sheet et son nom.'));
+  const a = champReglage('Lien du Sheet de l’autre festival', '', { nom: 'passerelle-sheet', placeholder: 'https://docs.google.com/spreadsheets/d/…' });
+  const b = champReglage('Nom de l’autre festival', '', { nom: 'passerelle-nom', placeholder: 'Ex. Festival du printemps' });
+  a.saisie.id = 'passerelle-sheet'; b.saisie.id = 'passerelle-nom'; zone.appendChild(a.boite); zone.appendChild(b.boite);
+  const etatR = el('div', ''); const go = el('button', 'btn', 'Enregistrer'); go.type = 'button'; go.id = 'passerelle-enregistrer';
+  const act = el('div', 'actions'); act.appendChild(go); zone.appendChild(act); zone.appendChild(etatR);
+  go.addEventListener('click', async () => {
+    go.disabled = true; etatR.className = 'meta'; etatR.textContent = 'Enregistrement…';
+    const r = await merReglagesEcrire({ passerelle_sheet: a.saisie.value.trim(), passerelle_nom: b.saisie.value.trim() });
+    go.disabled = false;
+    if (!r || !r.ok) { etatR.className = 'message ko'; etatR.textContent = (r && r.error) || 'Enregistrement impossible.'; return; }
+    const P2 = await passerelleCharger(true);
+    if (P2 && P2.ok === false) { etatR.className = 'message ko'; etatR.textContent = P2.error; return; }
+    annonceOk('✅ Reprise réglée : ' + ((P2 && P2.personnes) || []).length + ' personne(s) trouvée(s) chez ' + ((P2 && P2.nom) || 'l’autre festival') + '.');
+    passerelleEntete(); ouvrirPasserelle();
+  });
+}
+async function ouvrirPasserelle() {
+  const zone = $('passerelle-zone'); zone.hidden = false; zone.innerHTML = '';
+  const P = await passerelleCharger();
+  if (!P || P.ok === false || !P.regle) { passerelleReglerForm(zone, P); return; }
+  const poles = polesAjoutables();
+  zone.appendChild(el('h2', '', 'Reprendre des personnes de ' + P.nom));
+  zone.appendChild(el('p', 'meta', 'Coche les personnes à ajouter. Elles arrivent à « Accepté », sans email : ajoute ensuite son contrat sur chaque fiche, puis envoie l’email « Ta place est confirmée » depuis sa fiche. Au dossier final, chacune pourra reprendre ses textes et ses photos de ' + P.nom + '.'));
+  const q = document.createElement('input'); q.type = 'search'; q.id = 'passerelle-filtre'; q.placeholder = 'Chercher un nom, un email ou un pôle'; zone.appendChild(q);
+  const liste = el('div', 'passerelle-liste'); liste.id = 'passerelle-liste'; zone.appendChild(liste);
+  const lignes = (P.personnes || []).map((x, i) => {
+    const l = el('label', 'passerelle-ligne' + (x.deja ? ' deja' : ''));
+    const c = document.createElement('input'); c.type = 'checkbox'; c.id = 'pass-c-' + i; c.disabled = x.deja;
+    const t = el('span', '', (x.projet || (x.prenom + ' ' + x.nom)) + ' · ' + x.email + (x.deja ? ' · déjà dans le Portail' : ''));
+    const sel = document.createElement('select'); sel.id = 'pass-p-' + i;
+    const o0 = document.createElement('option'); o0.value = ''; o0.textContent = 'Pôle : choisir'; sel.appendChild(o0);
+    poles.forEach((p) => { const o = document.createElement('option'); o.value = p; o.textContent = nomPole(p); sel.appendChild(o); });
+    sel.value = poles.indexOf(x.pole) >= 0 ? x.pole : '';
+    if (!sel.value) sel.title = 'Pôle chez ' + P.nom + ' : ' + x.pole_source;
+    l.appendChild(c); l.appendChild(t); l.appendChild(sel); liste.appendChild(l);
+    return { x, c, sel, l };
+  });
+  q.addEventListener('input', () => { const t = q.value.trim().toLowerCase(); lignes.forEach((L) => { L.l.hidden = !!t && [L.x.projet, L.x.prenom, L.x.nom, L.x.email, L.x.pole_source].join(' ').toLowerCase().indexOf(t) < 0; }); });
+  const etatB = el('div', ''); etatB.setAttribute('role', 'status'); etatB.id = 'passerelle-etat';
+  const act = el('div', 'actions');
+  const go = el('button', 'btn', 'Ajouter les personnes cochées'); go.type = 'button'; go.id = 'passerelle-ajouter';
+  const fermer = el('button', 'btn btn-doux-clair', 'Fermer'); fermer.type = 'button';
+  act.appendChild(go); act.appendChild(fermer); zone.appendChild(act); zone.appendChild(etatB);
+  fermer.addEventListener('click', () => { zone.hidden = true; zone.innerHTML = ''; });
+  go.addEventListener('click', async () => {
+    const choisis = lignes.filter((L) => L.c.checked && !L.c.disabled);
+    etatB.className = 'message ko';
+    if (!choisis.length) { etatB.textContent = 'Coche au moins une personne.'; return; }
+    const sansPole = choisis.filter((L) => !L.sel.value);
+    if (sansPole.length) { etatB.textContent = 'Choisis le pôle de : ' + sansPole.map((L) => L.x.projet || L.x.email).join(', ') + '.'; return; }
+    go.disabled = true; let ok = 0; const pbs = [];
+    for (let i = 0; i < choisis.length; i++) {
+      const L = choisis[i], x = L.x;
+      etatB.className = 'meta'; etatB.textContent = 'Ajout ' + (i + 1) + ' sur ' + choisis.length + ' : ' + (x.projet || x.email) + '…';
+      const prenom = x.prenom || String(x.projet || '').split(' ')[0] || '', nom = x.nom || String(x.projet || '').split(' ').slice(1).join(' ') || '-';
+      let r = null;
+      try { r = await appel({ op: 'personne_ajouter', token: jeton, pole: L.sel.value, prenom: prenom, nom: nom, email: x.email, email_confirmer: x.email, telephone: x.telephone, projet: x.projet, formule: 'Solo', note: 'Reprise de ' + P.nom, envoyer: false }, 60000); } catch (e) { r = { ok: false, error: 'connexion' }; }
+      if (sessionExpiree(r)) return;
+      if (r && r.ok) { ok++; x.deja = true; L.c.checked = false; L.c.disabled = true; L.l.classList.add('deja'); if (r.item) items.unshift(r.item); }
+      else pbs.push((x.projet || x.email) + ' : ' + (r && r.doublon ? 'déjà dans le Portail' : ((r && r.error) || 'erreur')));
+    }
+    go.disabled = false;
+    try { dessinerCandidatures(); dessinerSousMenu(); dessinerAccueil(); } catch (e) { /* la liste se mettra à jour plus tard */ }
+    etatB.className = pbs.length ? 'message ko' : 'message ok';
+    etatB.textContent = '✓ ' + ok + ' personne(s) ajoutée(s), sans email.' + (pbs.length ? ' Pas ajoutées : ' + pbs.join(' ; ') + '.' : '') + ' Ajoute leur contrat sur leur fiche, puis envoie l’email depuis la fiche.';
+    if (ok) annonceOk('✅ ' + ok + ' personne(s) reprise(s) de ' + P.nom + '.');
+  });
+}
+$('btn-passerelle').addEventListener('click', ouvrirPasserelle);
 /* ---------- Export de la liste en CSV (celle qui est affichée, filtres compris) ---------- */
 function celluleCsv(v) {
   let s = String(v == null ? '' : v).replace(/\r?\n/g, ' ');

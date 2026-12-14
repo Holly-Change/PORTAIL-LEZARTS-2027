@@ -644,6 +644,8 @@ h1, h2, h3 { font-family: var(--police-titres); font-weight: 600; letter-spacing
 
 /* m2.8 : « Modifier mon invité et mon accueil » se voit : violet plein (couleur de l'événement si l'Habillage la change) */
 .btn-modif { background: #6E5BD0; color: #FFFFFF;   /* m2.44 : toujours violet, quelles que soient les couleurs du festival */ border: 0; border-radius: 12px; box-shadow: 0 8px 20px rgba(110, 91, 208, .30); }
+.passerelle-carte { background: #F6F4FB; border: 1.5px solid #E3DDF5; border-radius: 14px; padding: 12px 14px; margin: 10px 0 16px; }   /* m2.46 */
+.passerelle-carte p { margin: 0 0 8px; }
 .btn-modif:hover:not([disabled]) { background: #5B49B8; transform: translateY(-1px); }
 /* m2.44 : les personnes du groupe dans « Modifier mes textes et mes photos » */
 .contenu-personne { border: 1.5px solid #E3E5F2; border-radius: 14px; padding: 12px 14px; margin: 10px 0; background: #FFFFFF; }
@@ -739,7 +741,7 @@ html[data-etape] .zone-depot, html[data-etape] .ajout-photo { border-color: var(
 #ecran-0 .propulse { margin-top: 14px; }
 @media (prefers-reduced-motion: reduce) { .choix-carte { transition: none; } .choix-carte:hover { transform: none; } }
 </style>
-<script src="habillage.js?v=m2.45"></script>
+<script src="habillage.js?v=m2.46"></script>
 <script>try { Habillage.depuisMemoire('formulaire'); } catch (e) { /* habillage facultatif */ }</script>
 </head>
 <body data-titre-page="Inscriptions">
@@ -988,6 +990,11 @@ html[data-etape] .zone-depot, html[data-etape] .ajout-photo { border-color: var(
       <p class="surtitre">Étape 1 sur 7</p>
       <h2>Qui es-tu ?</h2>
 
+      <div class="passerelle-carte" id="passerelle-carte" hidden>
+        <p id="passerelle-texte"></p>
+        <button type="button" class="btn btn-modif" id="btn-passerelle">Reprendre mes infos</button>
+        <p class="aide" id="passerelle-etat" role="status"></p>
+      </div>
       <div class="bandeau-invitation" id="bandeau-invitation" role="status" hidden>Bienvenue ! On est heureux de t’accueillir au festival. Il te reste à compléter ton dossier.</div>
       <div class="champ">
         <label class="etiquette obligatoire" id="etiquette-categorie">Ta catégorie</label>
@@ -1445,9 +1452,9 @@ html[data-etape] .zone-depot, html[data-etape] .ajout-photo { border-color: var(
    ne jamais les renommer sans changer le script Apps Script aussi.
    ================================================================ */
 const CONFIG = {
-  version:   'm2.45',   // affiche en bas de page, doit correspondre au script
+  version:   'm2.46',   // affiche en bas de page, doit correspondre au script
   festival:  '',             // nom affiché : vient de l'habillage (réglages du client)
-  scriptUrl: 'https://script.google.com/macros/s/AKfycbxrA8B-fuNFLxkKU83vylKfuApGe05800XXqlum_I7mIRzL9VUfgC4WC9v55FTlSj12qA/exec',
+  scriptUrl: 'https://script.google.com/macros/s/A-REMPLIR-ADRESSE-DU-SCRIPT/exec',
   categories: ['Artiste', 'Atelier', 'Bien-être', 'Artisan', "Services", 'Restauration', 'Autre'],
   typesArtiste: ['Concert', 'Danse', 'Spectacle', 'Cercle de chants', 'DJ'],   // remplacés par le réglage « types_artistes »
   couleursConfettis: ['#A44FC4', '#6E5BD0', '#2BB8C4', '#F0663C', '#E0A93B'],
@@ -1568,11 +1575,31 @@ async function ouvrirDossierPersonnel(jeton) {
     $('brouillon-statut').textContent = 'Tes réponses enregistrées le ' + (rep.brouillon_le || '') + ' sont remplies' + (nbEnv ? ', avec ' + nbEnv + ' photo' + (nbEnv > 1 ? 's' : '') + ' ou document' + (nbEnv > 1 ? 's' : '') + ' déjà envoyé' + (nbEnv > 1 ? 's' : '') : '') + '. Vérifie et continue.';
   }
   try { restaurerEnvois(rep.envois, rep.brouillon); } catch (e) { /* sans aperçu, les fichiers seront à choisir de nouveau */ }
+  if (rep.passerelle && !rep.par_equipe) {   // m2.46 : la même adresse a un dossier dans un autre festival
+    $('passerelle-texte').textContent = 'Tu as déjà rempli ton dossier pour ' + rep.passerelle.nom + ' ? Reprends tes textes, ton groupe, tes liens, tes besoins techniques et tes photos en un clic. Tu pourras tout vérifier et changer avant d’envoyer.';
+    $('btn-passerelle').textContent = 'Reprendre mes infos de ' + rep.passerelle.nom;
+    $('passerelle-carte').hidden = false;
+  }
   aller(1);
   brouillonDernier = JSON.stringify(brouillonCollecter());   // l'état de départ : rien n'est renvoyé tant que rien n'a changé
   if (rep.brouillon && rep.brouillon.etape) { const k = ETAPES.map(String).indexOf(String(rep.brouillon.etape)); if (k > 0) { etapeMax = Math.max(etapeMax, k); majFil(etapeCourante); } }
   clearInterval(brouillonTimer); brouillonTimer = setInterval(() => brouillonEnvoyer(false), 30000);
 }
+// m2.46 : reprendre les infos d'un autre festival. Les photos arrivent comme des « fichiers déjà envoyés ».
+$('btn-passerelle').addEventListener('click', async () => {
+  const b = $('btn-passerelle'), e = $('passerelle-etat');
+  b.disabled = true; e.textContent = '⏳ Reprise en cours (les photos peuvent prendre une minute)…';
+  let r = null;
+  try { r = await (await fetch(CONFIG.scriptUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: jsonEd({ kind: 'dossier_passerelle', token: etat.jeton }) })).json(); } catch (err) { r = null; }
+  b.disabled = false;
+  if (!r || !r.ok) { e.textContent = (r && r.error) || 'La reprise n’a pas pu se faire. Réessaie dans un instant.'; return; }
+  brouillonEnAttente = r.brouillon; brouillonAppliquer(r.brouillon);
+  try { restaurerEnvois(r.envois, r.brouillon); } catch (err) { /* les photos seront à choisir */ }
+  brouillonDernier = JSON.stringify(brouillonCollecter());
+  b.hidden = true;
+  $('passerelle-texte').textContent = '✅ Tes infos de ' + r.nom + ' sont reprises' + (r.photos ? ', avec ' + r.photos + ' photo' + (r.photos > 1 ? 's' : '') : '') + '. Vérifie chaque étape : rien n’est envoyé tant que tu ne cliques pas sur « Envoyer ».';
+  e.textContent = '';
+});
 // ------------------ Enregistrer et continuer plus tard (brouillon sous le lien personnel) ------------------
 let brouillonEnAttente = null, brouillonDernier = '', brouillonTimer = null;
 function brouillonCollecter() {
