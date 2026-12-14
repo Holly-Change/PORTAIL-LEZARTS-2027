@@ -1917,7 +1917,7 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
 .assistant-admin { margin: 12px 0; padding: 12px; border-radius: 12px; background: #FFF7EC; }
 .demarrage-ouvrir { margin: 8px 0; font-size: 1.05rem; padding: 12px 22px; }
 </style>
-<script src="habillage.js?v=m2.42"></script>
+<script src="habillage.js?v=m2.43"></script>
 <script>try { Habillage.depuisMemoire('portail'); } catch (e) { /* habillage facultatif */ }</script>
 <script src="questions-modele.js"></script>
 </head>
@@ -2166,8 +2166,8 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
 
 <script>
 const CLE_DOSSIER = ':' + ((typeof location !== 'undefined' && location.pathname) || '/').replace(/[^\/]*$/, '');   // m2.31 : chaque clé du navigateur porte le dossier du Portail (plusieurs Portails sur le même site)
-const VERSION_PAGE = 'm2.42';   // version de CETTE page : comparée à celle du serveur pour repérer une page restée en mémoire
-const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxrA8B-fuNFLxkKU83vylKfuApGe05800XXqlum_I7mIRzL9VUfgC4WC9v55FTlSj12qA/exec';
+const VERSION_PAGE = 'm2.43';   // version de CETTE page : comparée à celle du serveur pour repérer une page restée en mémoire
+const SCRIPT_URL = 'https://script.google.com/macros/s/A-REMPLIR-ADRESSE-DU-SCRIPT/exec';
 const STATUTS = ['À étudier', 'Accepté', "Liste d'attente", 'Refusé'];
 const STATUTS_BENEVOLES = STATUTS.concat(['Confirmé', 'Désistement']);   // un bénévole peut aussi être confirmé, ou se désister
 // Une icône aquarelle par pôle (dossier assets/ du dépôt GitHub, noms exacts des fichiers du Drive).
@@ -3280,6 +3280,8 @@ function habiller() {
 
 // Étoile (liste dorée) ou carré noir (liste noire) à côté du nom d'un bénévole.
 // m2.32 : petit message d'échec, sans boîte du navigateur
+// m2.43 : confirmation verte qui reste visible même quand la liste est redessinée (l'ancien message disparaissait avec elle)
+function annonceOk(texte) { const z = $('annonce-ok') || (() => { const n = el('div', 'message ok annonce-flottante'); n.id = 'annonce-ok'; n.setAttribute('role', 'status'); document.body.appendChild(n); return n; })(); z.textContent = texte; z.hidden = false; clearTimeout(annonceOk.t); annonceOk.t = setTimeout(() => { z.hidden = true; }, 9000); }
 function alert0(texte) { const z = $('annonce-erreur') || (() => { const n = el('div', 'message ko annonce-flottante'); n.id = 'annonce-erreur'; n.setAttribute('role', 'alert'); document.body.appendChild(n); return n; })(); z.textContent = texte; z.hidden = false; clearTimeout(alert0.t); alert0.t = setTimeout(() => { z.hidden = true; }, 6000); }
 function marqueBenevole(m) {
   const s = document.createElement('span');
@@ -5874,7 +5876,7 @@ function dessinerComptes(adm) {
       bI.addEventListener('click', async () => {
         if (!surI) { surI = true; bI.textContent = 'Confirmer : un nouveau code part par email'; return; }
         const rep = await enregistrer(st, bI, () => appelAdmin({ op: 'compte_inviter', id: c.id }), 'Invitation envoyée');
-        if (rep && rep.ok) { dessiner(rep); montrerCode(c.nom, rep.code_initial); st.className = 'message ok'; st.textContent = rep.reel ? 'Invitation envoyée à ' + rep.envoye_a + '.' : 'Mode TEST : l’invitation est partie vers l’adresse de test ' + rep.envoye_a + ', pas vers la personne.'; }
+        if (rep && rep.ok) { dessiner(rep); montrerCode(c.nom, rep.code_initial); annonceOk('✅ Invitation envoyée à ' + c.nom + ' (' + rep.envoye_a + ') à ' + new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) + '. La date est notée sur sa ligne.'); st.className = 'message ok'; st.textContent = rep.reel ? 'Invitation envoyée à ' + rep.envoye_a + '.' : 'Mode TEST : l’invitation est partie vers l’adresse de test ' + rep.envoye_a + ', pas vers la personne.'; }
         else { surI = false; bI.textContent = 'Envoyer l’invitation'; }
       });
       const bS = el('button', 'btn btn-doux-clair', 'Supprimer'); bS.type = 'button'; bS.dataset.compteSupprimer = c.id;
