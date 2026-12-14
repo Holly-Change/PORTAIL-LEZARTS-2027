@@ -3322,18 +3322,35 @@ function accueilEcrire_(id, pole, tab, projet, accueil, qui) {
 // Chaque changement est gardé dans « Modifications dossier » et la référente du pôle reçoit un email avec la liste.
 // =====================================================================
 const CONTENU_GALERIE_MAX = 6;
-const CONTENU_MEMBRES_MAX = 8;   // m2.44 : le groupe compte au plus 8 personnes (colonnes member_1 à member_8)
+const CONTENU_MEMBRES_MAX = 8;
+// m2.45 (Holly, 14 déc) : besoins techniques modifiables jusqu'à la même date ; la référente reçoit l'avant / après par email. [clé, longueur max, libellé, choix]
+const CONTENU_TECH = [['duration', 100, 'Durée de la prestation'], ['people_on_stage', 50, 'Nombre de personnes sur scène'], ['sound_connections', 1500, 'Instruments, micros ou appareils à brancher au son'],
+  ['workshop_duration', 100, 'Durée de l’atelier'], ['workshop_capacity', 50, 'Nombre maximum de participant·es'], ['workshop_audio', 50, 'As-tu besoin d’un micro ?', ['Non', 'Oui, un micro']],
+  ['workshop_electricity', 600, 'Électricité : quels appareils ?'], ['workshop_kw', 30, 'Électricité : puissance totale (kW)'],
+  ['stand_width_m', 30, 'Largeur du stand, tente comprise (m)'], ['stand_depth_m', 30, 'Profondeur du stand, tente comprise (m)'], ['stand_electricity', 600, 'Électricité : appareils du stand'], ['stand_kw', 30, 'Électricité du stand : puissance totale (kW)'],
+  ['other_needs', 1500, 'Autres besoins ou contraintes']];
+const CONTENU_TECH_POLE = { 'Artistes': ['duration', 'people_on_stage', 'sound_connections'], 'Ateliers': ['workshop_duration', 'workshop_capacity', 'workshop_audio', 'workshop_electricity', 'workshop_kw'],
+  'Bien-être': ['stand_width_m', 'stand_depth_m', 'stand_electricity', 'stand_kw'], 'Artisanat': ['stand_width_m', 'stand_depth_m', 'stand_electricity', 'stand_kw'], 'Services': ['stand_width_m', 'stand_depth_m', 'stand_electricity', 'stand_kw'],
+  'Restauration': ['stand_width_m', 'stand_depth_m', 'stand_electricity', 'stand_kw'], 'Autres': ['stand_width_m', 'stand_depth_m', 'stand_electricity', 'stand_kw'] };   // m2.44 : le groupe compte au plus 8 personnes (colonnes member_1 à member_8)
 const CONTENU_CLES = [['title_pro', 300], ['subtitle', 300], ['post_excerpt', 400], ['post_content', 6000], ['bio', 3000], ['instagram', 300], ['facebook', 300], ['website', 300], ['other_link', 300], ['video_url', 300], ['photo_credit', 150]];   // m2.44 : la phrase courte (Google) aussi
 function contenuClesPour_(pole, ligne) {
   // m2.44 : le nom présenté au public (nom de l'artiste ou du groupe) devient modifiable ; les bios des personnes passent par la partie « groupe »
   const cles = [{ key: 'name', max: 120, label: pole === 'Artiste' ? 'Nom de l’artiste ou du groupe' : 'Nom présenté au public' }];
-  return cles.concat(CONTENU_CLES.filter(function (c) { return !(c[0] === 'title_pro' && pole === 'Artiste'); }).map(function (c) { return { key: c[0], max: c[1], label: c[0] === 'post_excerpt' ? 'Phrase courte (sous ta page dans Google)' : '' }; }));
+  // m2.45 : le téléphone et les besoins techniques aussi (les réponses du pôle, plus celles déjà remplies)
+  const tech = (CONTENU_TECH_POLE[TABS[pole]] || []).concat(['other_needs']);
+  const fin = [{ key: 'phone', max: 30, label: 'Téléphone (jamais publié)', section: 'Contact' }].concat(CONTENU_TECH.filter(function (c) {
+    return tech.indexOf(c[0]) >= 0 || String((ligne || {})[c[0]] || '').trim();
+  }).map(function (c) { return { key: c[0], max: c[1], label: c[2] || '', choix: c[3] || null, section: 'Besoins techniques' }; }));
+  return cles.concat(CONTENU_CLES.filter(function (c) { return !(c[0] === 'title_pro' && pole === 'Artiste'); }).map(function (c) { return { key: c[0], max: c[1], label: c[0] === 'post_excerpt' ? 'Phrase courte (sous ta page dans Google)' : '' }; }), fin);
 }
 function contenuModifiable_(pole, tab, ligne) {
   const colonnes = columnsFor_(tab);
   return contenuClesPour_(pole, ligne).filter(function (c) { return colonnes.some(function (x) { return x.key === c.key; }); }).map(function (c) {
     const col = colonnes.filter(function (x) { return x.key === c.key; })[0];
-    return { key: c.key, label: c.label || (col ? col.label : c.key), valeur: String(ligne[c.key] || ''), max: c.max, long: c.max > 300 };
+    const o = { key: c.key, label: c.label || (col ? col.label : c.key), valeur: String(ligne[c.key] || ''), max: c.max, long: c.max > 300 };
+    if (c.section) o.section = c.section;
+    if (c.choix) o.choix = c.choix.indexOf(o.valeur) >= 0 || !o.valeur ? c.choix : c.choix.concat([o.valeur]);
+    return o;
   });
 }
 function contenuImage_(v) { return typeof v === 'string' && /^data:image\/jpeg;base64,/.test(v) && v.length < 1500000; }
@@ -3352,6 +3369,8 @@ function modifierContenuDossier_(data) {
     if (!Object.prototype.hasOwnProperty.call(valeurs, c.key)) return;
     const neuf = clean_(valeurs[c.key]).slice(0, c.max), avant = String(ligne[c.key] || '');
     if (neuf === avant.trim()) return;
+    if (c.choix && neuf && c.choix.indexOf(neuf) < 0) throw new Error('Réponse inconnue pour « ' + c.label + ' ».');
+    if (c.key === 'phone' && !neuf) throw new Error('Le téléphone ne peut pas être vide.');
     maj[c.key] = neuf; changes.push([c.label, avant, neuf]);
   });
   const minPres = PRESENTATION_MIN[d.pole] || 0;
