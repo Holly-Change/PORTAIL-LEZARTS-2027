@@ -3263,7 +3263,28 @@ function dossierRecuResume_(d) {
   const lim = limiteModifAccueil_(d.pole);
   return { date: String(ligne.timestamp || ''), photos: photos, items: items, accueil: String(ligne.accueil || ''), accueil_data: donnees, modifiable: poleAccueil_(d.pole) && !lim.passee, limite: lim.texte, pole_accueil: poleAccueil_(d.pole), invite_possible: inviteRegles_(d.pole).possible,
     contenu: contenuModifiable_(d.pole, tab, ligne), contenu_modifiable: !lim.passee, galerie_max: CONTENU_GALERIE_MAX,   // m2.34 : textes et photos modifiables jusqu'à la même date
-    membres: [1, 2, 3, 4, 5, 6, 7, 8].map(function (i) { return String(ligne['member_' + i + '_name'] || '').trim(); }).filter(Boolean) };
+    membres: [1, 2, 3, 4, 5, 6, 7, 8].map(function (i) { return String(ligne['member_' + i + '_name'] || '').trim(); }).filter(Boolean),
+    groupe: contenuGroupe_(tab, ligne), membres_max: CONTENU_MEMBRES_MAX };   // m2.44 : les personnes du groupe (nom, bio, portrait), modifiables
+}
+// m2.44 : les personnes du groupe d'un dossier reçu, avec leur place (1 à 8) et leur portrait (fichier « -portrait-<place>.jpg »). null si le pôle n'a pas de groupe.
+function contenuGroupe_(tab, ligne) {
+  if (!columnsFor_(tab).some(function (x) { return x.key === 'member_1_name'; })) return null;
+  let parPlace = {};
+  try { if (ligne.drive_folder) parPlace = portraitsParPlace_(folderFromUrl_(ligne.drive_folder)); } catch (e) { Logger.log('Résumé reçu : portraits : ' + e.message); }
+  const liste = [];
+  for (let n = 1; n <= CONTENU_MEMBRES_MAX; n++) {
+    const nom = String(ligne['member_' + n + '_name'] || '').trim();
+    if (nom) liste.push({ n: n, nom: nom, bio: String(ligne['member_' + n + '_bio'] || ''), portrait: parPlace[n] ? parPlace[n].getId() : '' });
+  }
+  return liste;
+}
+// Fichiers de « Photos/Portraits » rangés par place : { 1: fichier, 2: fichier… }
+function portraitsParPlace_(dossier) {
+  const it = dossierMediasDe_(dossier).getFoldersByName('Photos');
+  if (!it.hasNext()) return {};
+  const o = {};
+  filesIn_(it.next(), 'Portraits').forEach(function (f) { const m = String(f.getName()).match(/-portrait-(\d+)\.jpe?g$/i); if (m && !o[+m[1]]) o[+m[1]] = f; });
+  return o;
 }
 function modifierAccueilDossier_(data) {
   const d = dossierPourJeton_(clean_(data.token));
@@ -3301,17 +3322,18 @@ function accueilEcrire_(id, pole, tab, projet, accueil, qui) {
 // Chaque changement est gardé dans « Modifications dossier » et la référente du pôle reçoit un email avec la liste.
 // =====================================================================
 const CONTENU_GALERIE_MAX = 6;
-const CONTENU_CLES = [['title_pro', 300], ['subtitle', 300], ['post_content', 6000], ['bio', 3000], ['instagram', 300], ['facebook', 300], ['website', 300], ['other_link', 300], ['video_url', 300], ['photo_credit', 150]];
+const CONTENU_MEMBRES_MAX = 8;   // m2.44 : le groupe compte au plus 8 personnes (colonnes member_1 à member_8)
+const CONTENU_CLES = [['title_pro', 300], ['subtitle', 300], ['post_excerpt', 400], ['post_content', 6000], ['bio', 3000], ['instagram', 300], ['facebook', 300], ['website', 300], ['other_link', 300], ['video_url', 300], ['photo_credit', 150]];   // m2.44 : la phrase courte (Google) aussi
 function contenuClesPour_(pole, ligne) {
-  const cles = CONTENU_CLES.filter(function (c) { return !(c[0] === 'title_pro' && pole === 'Artiste'); }).map(function (c) { return { key: c[0], max: c[1] }; });
-  for (let i = 1; i <= 8; i++) if (String((ligne || {})['member_' + i + '_name'] || '').trim()) cles.push({ key: 'member_' + i + '_bio', max: 3000, membre: String(ligne['member_' + i + '_name']).trim() });
-  return cles;
+  // m2.44 : le nom présenté au public (nom de l'artiste ou du groupe) devient modifiable ; les bios des personnes passent par la partie « groupe »
+  const cles = [{ key: 'name', max: 120, label: pole === 'Artiste' ? 'Nom de l’artiste ou du groupe' : 'Nom présenté au public' }];
+  return cles.concat(CONTENU_CLES.filter(function (c) { return !(c[0] === 'title_pro' && pole === 'Artiste'); }).map(function (c) { return { key: c[0], max: c[1], label: c[0] === 'post_excerpt' ? 'Phrase courte (sous ta page dans Google)' : '' }; }));
 }
 function contenuModifiable_(pole, tab, ligne) {
   const colonnes = columnsFor_(tab);
   return contenuClesPour_(pole, ligne).filter(function (c) { return colonnes.some(function (x) { return x.key === c.key; }); }).map(function (c) {
     const col = colonnes.filter(function (x) { return x.key === c.key; })[0];
-    return { key: c.key, label: c.membre ? 'Présentation : ' + c.membre : (col ? col.label : c.key), valeur: String(ligne[c.key] || ''), max: c.max, long: c.max > 300 };
+    return { key: c.key, label: c.label || (col ? col.label : c.key), valeur: String(ligne[c.key] || ''), max: c.max, long: c.max > 300 };
   });
 }
 function contenuImage_(v) { return typeof v === 'string' && /^data:image\/jpeg;base64,/.test(v) && v.length < 1500000; }
@@ -3334,15 +3356,82 @@ function modifierContenuDossier_(data) {
   });
   const minPres = PRESENTATION_MIN[d.pole] || 0;
   if (maj.post_content !== undefined && minPres && maj.post_content.length < minPres) throw new Error('La présentation doit faire au moins ' + minPres + ' caractères (elle en fait ' + maj.post_content.length + ').');
-  if (maj.title_pro !== undefined && d.pole !== 'Artiste') maj.post_title = maj.title_pro || String(ligne.name || '');
+  if (maj.name !== undefined && !maj.name) throw new Error('Le nom ne peut pas être vide.');
+  if (maj.name !== undefined || maj.title_pro !== undefined) {   // m2.44 : le titre de la page, le titre SEO et les textes alternatifs suivent le nom (le lien de la page, « slug », ne change pas)
+    const nomF = maj.name !== undefined ? maj.name : String(ligne.name || ''), tp = maj.title_pro !== undefined ? maj.title_pro : String(ligne.title_pro || ''), at = String(ligne.artist_type || '');
+    const role = at || tp || roleByCategory_(d.pole);
+    maj.post_title = d.pole === 'Artiste' ? nomF : (tp || nomF);
+    maj.seo_title = d.pole === 'Artiste' ? nomF + (at ? ' - ' + at : '') : (tp ? tp + ' - ' : '') + nomF;
+    maj.alt_text = nomF + ', ' + role + ' au ' + FESTIVAL;
+    const nbG = String(ligne.gallery_formats || '').split(' | ').filter(Boolean).length;
+    if (nbG) maj.alt_gallery = Array.from({ length: nbG }, function (x, i) { return nomF + ', ' + role + ' au ' + FESTIVAL + ' - photo ' + (i + 2); }).join(' | ');
+  }
+  // m2.44 : les personnes du groupe. Changer un nom ou une bio, ajouter une personne (nom et bio obligatoires, portrait possible), en retirer une.
+  // Quand quelqu'un est retiré, les places se resserrent (1, 2, 3…) et les portraits sont renumérotés ; l'ancien portrait va dans « Anciennes photos ».
+  const G = (data.groupe && typeof data.groupe === 'object') ? data.groupe : {};
+  const groupeOk = columnsFor_(tab).some(function (x) { return x.key === 'member_1_name'; });
+  const nomDe = function (n) { return String(ligne['member_' + n + '_name'] || '').trim(); };
+  let dernier = 0;
+  for (let n = 1; n <= CONTENU_MEMBRES_MAX; n++) if (nomDe(n)) dernier = n;
+  const membreValide = function (x) { const n = parseInt(x, 10); return n >= 1 && n <= CONTENU_MEMBRES_MAX && nomDe(n) ? n : 0; };
+  const retirer = (Array.isArray(G.retirer) ? G.retirer : []).map(membreValide).filter(function (n, i, t) { return n && t.indexOf(n) === i; });
+  const garde = [];
+  for (let n = 1; n <= dernier; n++) if (nomDe(n) && retirer.indexOf(n) < 0) garde.push(n);
+  const place = {};
+  garde.forEach(function (n, i) { place[n] = retirer.length ? i + 1 : n; });
+  const nouveaux = (Array.isArray(G.nouveaux) ? G.nouveaux : []).map(function (x) {
+    const nom = clean_(x && x.nom).slice(0, 120), bio = clean_(x && x.bio).slice(0, 3000);
+    if (!nom) throw new Error('Écris le nom de la nouvelle personne.');
+    if (!bio) throw new Error('Écris la bio de ' + nom + '.');
+    return { nom: nom, bio: bio };
+  });
+  if ((retirer.length || nouveaux.length || Object.keys(G.noms || {}).length || Object.keys(G.bios || {}).length) && !groupeOk) throw new Error('Ton pôle n’a pas de personnes de groupe à modifier.');
+  const debutNouveaux = (retirer.length ? garde.length : dernier) + 1;
+  if (debutNouveaux - 1 + nouveaux.length > CONTENU_MEMBRES_MAX) throw new Error('Le groupe compte au plus ' + CONTENU_MEMBRES_MAX + ' personnes.');
+  if (garde.length + nouveaux.length < 1 && dernier) throw new Error('Il faut garder au moins une personne dans le groupe.');
+  const nomChange = {}, bioChange = {};
+  Object.keys(G.noms && typeof G.noms === 'object' ? G.noms : {}).forEach(function (k) {
+    const n = membreValide(k); if (!n) throw new Error('Cette personne ne fait pas partie du groupe.');
+    if (retirer.indexOf(n) >= 0) return;
+    const v = clean_(G.noms[k]).slice(0, 120);
+    if (!v) throw new Error('Le nom de ' + nomDe(n) + ' ne peut pas être vide.');
+    if (v !== nomDe(n)) { nomChange[n] = v; changes.push(['Nom de ' + nomDe(n), nomDe(n), v]); }
+  });
+  Object.keys(G.bios && typeof G.bios === 'object' ? G.bios : {}).forEach(function (k) {
+    const n = membreValide(k); if (!n) throw new Error('Cette personne ne fait pas partie du groupe.');
+    if (retirer.indexOf(n) >= 0) return;
+    const v = clean_(G.bios[k]).slice(0, 3000), avant = String(ligne['member_' + n + '_bio'] || '');
+    if (v === avant.trim()) return;
+    if (!v) throw new Error('La bio de ' + nomDe(n) + ' ne peut pas être vide.');
+    bioChange[n] = v; changes.push(['Bio de ' + nomDe(n), avant, v]);
+  });
+  retirer.forEach(function (n) { changes.push(['Personne retirée du groupe : ' + nomDe(n), String(ligne['member_' + n + '_bio'] || ''), '(retirée)']); });
+  nouveaux.forEach(function (x) { changes.push(['Nouvelle personne dans le groupe : ' + x.nom, '', x.bio]); });
+  const nomFinal = {};   // place finale -> nom (pour nommer les portraits)
+  garde.forEach(function (n) {
+    const s = place[n], nomN = nomChange[n] !== undefined ? nomChange[n] : nomDe(n);
+    nomFinal[s] = nomN;
+    if (s !== n || nomChange[n] !== undefined) maj['member_' + s + '_name'] = nomN;
+    if (s !== n || bioChange[n] !== undefined) maj['member_' + s + '_bio'] = bioChange[n] !== undefined ? bioChange[n] : String(ligne['member_' + n + '_bio'] || '');
+    if (s !== n) maj['member_' + s + '_portrait'] = String(ligne['member_' + n + '_portrait'] || '');
+  });
+  nouveaux.forEach(function (x, j) { const s = debutNouveaux + j; nomFinal[s] = x.nom; maj['member_' + s + '_name'] = x.nom; maj['member_' + s + '_bio'] = x.bio; maj['member_' + s + '_portrait'] = ''; });
+  const totalFinal = debutNouveaux - 1 + nouveaux.length;
+  if (retirer.length) for (let s = totalFinal + 1; s <= dernier; s++) { maj['member_' + s + '_name'] = ''; maj['member_' + s + '_bio'] = ''; maj['member_' + s + '_portrait'] = ''; }
   // Photos
   const ph = data.photos && typeof data.photos === 'object' ? data.photos : {};
   const principale = contenuImage_(ph.principale) ? ph.principale : '';
   const ajouts = (Array.isArray(ph.galerie_ajout) ? ph.galerie_ajout : []).filter(function (x) { return x && contenuImage_(x.data); });
   const retraits = (Array.isArray(ph.galerie_retirer) ? ph.galerie_retirer : []).map(String);
-  const portraits = (Array.isArray(ph.portraits) ? ph.portraits : []).filter(function (x) { return x && contenuImage_(x.data) && /^[0-7]$/.test(String(x.index)); });
+  const portraits = (Array.isArray(ph.portraits) ? ph.portraits : []).filter(function (x) { return x && contenuImage_(x.data); }).map(function (x) {
+    let s = 0;   // m2.44 : place finale du portrait
+    if (x.nouveau !== undefined && x.nouveau !== null && x.nouveau !== '') { const j = parseInt(x.nouveau, 10); if (j >= 0 && j < nouveaux.length) s = debutNouveaux + j; }
+    else { const n = x.n !== undefined ? membreValide(x.n) : (/^[0-7]$/.test(String(x.index)) ? membreValide(+x.index + 1) : 0); if (n && retirer.indexOf(n) < 0) s = place[n]; }
+    if (!s) throw new Error('Ce portrait ne correspond à aucune personne du groupe.');
+    return { place: s, data: x.data };
+  });
   const notesPhotos = [];
-  if (principale || ajouts.length || retraits.length || portraits.length) {
+  if (principale || ajouts.length || retraits.length || portraits.length || (retirer.length && ligne.drive_folder)) {
     if (!ligne.drive_folder) throw new Error("Ton dossier photo est introuvable. Écris à ta référente.");
     const dossier = folderFromUrl_(ligne.drive_folder), actuelles = findPhotos_(dossier);
     retraits.forEach(function (id) { if (actuelles.gallery.indexOf(id) < 0) throw new Error('Cette photo ne fait pas partie de ton dossier.'); });
@@ -3369,14 +3458,22 @@ function modifierContenuDossier_(data) {
       if (ajouts.length) notesPhotos.push(ajouts.length + ' photo(s) ajoutée(s) à la galerie');
       if (retraits.length) notesPhotos.push(retraits.length + ' photo(s) retirée(s) de la galerie');
     }
+    // m2.44 : portraits rangés par place. Personne retirée : son portrait va dans « Anciennes photos ». Les autres prennent le numéro de leur nouvelle place.
+    const parPlace = portraitsParPlace_(dossier), aPlace = {};
+    Object.keys(parPlace).forEach(function (k) {
+      const n = +k, f = parPlace[k];
+      if (retirer.indexOf(n) >= 0) { ranger(f.getId()); notesPhotos.push('portrait de ' + nomDe(n) + ' rangé dans « Anciennes photos »'); return; }
+      const s = place[n] || n;
+      if (s !== n) f.setName(String(f.getName()).replace(/-portrait-\d+(\.jpe?g)$/i, '-portrait-' + s + '$1'));
+      aPlace[s] = f;
+    });
     if (portraits.length) {
       const itP = photosDossier.getFoldersByName('Portraits'); const dp = itP.hasNext() ? itP.next() : photosDossier.createFolder('Portraits');
       portraits.forEach(function (x) {
-        const i = +x.index, nomM = String(ligne['member_' + (i + 1) + '_name'] || '').trim();
-        if (!nomM) return;
-        if (actuelles.portraits[i]) ranger(actuelles.portraits[i]);
-        const f = saveData_(dp, x.data, slug_(nomM).substring(0, 40) + '-portrait-' + (i + 1) + '.jpg', 'image/jpeg');
-        maj['member_' + (i + 1) + '_portrait'] = f.link; notesPhotos.push('portrait de ' + nomM + ' remplacé');
+        const s = x.place, nomM = String(nomFinal[s] || '').trim();
+        if (aPlace[s]) ranger(aPlace[s].getId());
+        const f = saveData_(dp, x.data, slug_(nomM || 'personne').substring(0, 40) + '-portrait-' + s + '.jpg', 'image/jpeg');
+        maj['member_' + s + '_portrait'] = f.link; notesPhotos.push('portrait de ' + nomM + (s >= debutNouveaux ? ' ajouté' : ' remplacé'));
       });
     }
   }
