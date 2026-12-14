@@ -739,7 +739,7 @@ html[data-etape] .zone-depot, html[data-etape] .ajout-photo { border-color: var(
 #ecran-0 .propulse { margin-top: 14px; }
 @media (prefers-reduced-motion: reduce) { .choix-carte { transition: none; } .choix-carte:hover { transform: none; } }
 </style>
-<script src="habillage.js?v=m2.44"></script>
+<script src="habillage.js?v=m2.45"></script>
 <script>try { Habillage.depuisMemoire('formulaire'); } catch (e) { /* habillage facultatif */ }</script>
 </head>
 <body data-titre-page="Inscriptions">
@@ -1375,6 +1375,7 @@ html[data-etape] .zone-depot, html[data-etape] .ajout-photo { border-color: var(
       <div id="contenu-textes"></div>
       <div id="contenu-groupe"></div>
       <div id="contenu-photos"></div>
+      <div id="contenu-autres"></div>
       <div class="erreur" id="erreur-contenu" role="alert"></div>
       <div class="actions"><button type="button" class="btn secondaire" id="btn-contenu-annuler">Annuler</button><button type="button" class="btn" id="btn-contenu-enregistrer">Enregistrer mes modifications</button></div>
     </section>
@@ -1444,9 +1445,9 @@ html[data-etape] .zone-depot, html[data-etape] .ajout-photo { border-color: var(
    ne jamais les renommer sans changer le script Apps Script aussi.
    ================================================================ */
 const CONFIG = {
-  version:   'm2.44',   // affiche en bas de page, doit correspondre au script
+  version:   'm2.45',   // affiche en bas de page, doit correspondre au script
   festival:  '',             // nom affiché : vient de l'habillage (réglages du client)
-  scriptUrl: 'https://script.google.com/macros/s/AKfycbxrA8B-fuNFLxkKU83vylKfuApGe05800XXqlum_I7mIRzL9VUfgC4WC9v55FTlSj12qA/exec',
+  scriptUrl: 'https://script.google.com/macros/s/A-REMPLIR-ADRESSE-DU-SCRIPT/exec',
   categories: ['Artiste', 'Atelier', 'Bien-être', 'Artisan', "Services", 'Restauration', 'Autre'],
   typesArtiste: ['Concert', 'Danse', 'Spectacle', 'Cercle de chants', 'DJ'],   // remplacés par le réglage « types_artistes »
   couleursConfettis: ['#A44FC4', '#6E5BD0', '#2BB8C4', '#F0663C', '#E0A93B'],
@@ -1809,7 +1810,7 @@ function afficherRecu(message) {
   else { bouton.style.display = 'none'; info.textContent = ''; }
   // m2.34 : textes et photos
   const cc = $('recu-contenu-carte'), ci = $('recu-contenu-info'), bc = $('btn-modif-contenu');
-  if (r.contenu) { cc.style.display = 'block'; if (r.contenu_modifiable) { bc.style.display = ''; ci.textContent = 'Tu peux changer tes textes et tes photos' + (r.limite ? ' jusqu’au ' + r.limite + ' inclus, avec ce même lien.' : ' avec ce même lien.'); } else { bc.style.display = 'none'; ci.textContent = 'Les modifications sont closes depuis le ' + r.limite + '. Écris à ta référente.'; } }
+  if (r.contenu) { cc.style.display = 'block'; if (r.contenu_modifiable) { bc.style.display = ''; ci.textContent = 'Tu peux changer tes textes, tes photos, ton téléphone et tes besoins techniques' + (r.limite ? ' jusqu’au ' + r.limite + ' inclus, avec ce même lien.' : ' avec ce même lien.'); } else { bc.style.display = 'none'; ci.textContent = 'Les modifications sont closes depuis le ' + r.limite + '. Écris à ta référente.'; } }
   else cc.style.display = 'none';
   aller('recu');
 }
@@ -1865,11 +1866,17 @@ function ouvrirModifContenu() {
   const r = etat.recu || {}, PH = r.photos || {}, vignette = id => 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w640';
   contenuPhotos = { principale: '', galerie_ajout: [], galerie_retirer: [], portraits: [] };
   const zt = $('contenu-textes'); zt.textContent = '';
+  let section = '';
+  const za = $('contenu-autres'); za.textContent = '';
   (r.contenu || []).forEach(c => {
+    const zt = c.section ? za : $('contenu-textes');   // m2.45 : « Contact » et « Besoins techniques » après les photos
+    if (c.section && c.section !== section) { section = c.section; const h = document.createElement('h3'); h.textContent = section; zt.appendChild(h); }
     const d = document.createElement('div'); d.className = 'contenu-champ';
     const l = document.createElement('label'); l.textContent = c.label; l.htmlFor = 'contenu_' + c.key;
-    const ch = document.createElement(c.long ? 'textarea' : 'input'); ch.id = 'contenu_' + c.key; ch.dataset.cle = c.key; ch.maxLength = c.max; ch.value = c.valeur || '';
-    if (c.long) ch.rows = c.key === 'post_content' ? 8 : 5;
+    const ch = document.createElement(c.choix ? 'select' : (c.long ? 'textarea' : 'input')); ch.id = 'contenu_' + c.key; ch.dataset.cle = c.key;
+    if (c.choix) { ['', ...c.choix].forEach(v => { const o = document.createElement('option'); o.value = v; o.textContent = v || 'Choisir'; ch.appendChild(o); }); ch.value = c.valeur || ''; }
+    else { ch.maxLength = c.max; ch.value = c.valeur || ''; }
+    if (c.long && !c.choix) ch.rows = c.key === 'post_content' ? 8 : 5;
     d.appendChild(l); d.appendChild(ch); zt.appendChild(d);
   });
   const zp = $('contenu-photos'); zp.textContent = '';
@@ -1989,7 +1996,7 @@ function groupeAEnvoyer() {
 }
 async function enregistrerModifContenu() {
   const valeurs = {};
-  document.querySelectorAll('#contenu-textes [data-cle]').forEach(ch => { valeurs[ch.dataset.cle] = ch.value; });
+  document.querySelectorAll('#contenu-textes [data-cle], #contenu-autres [data-cle]').forEach(ch => { valeurs[ch.dataset.cle] = ch.value; });
   if (valeurs.name !== undefined && !valeurs.name.trim()) { erreur('contenu', 'Le nom ne peut pas être vide.'); return; }
   const vide = (etat.recu.groupe || []).filter(m => contenuGroupe.retirer.indexOf(m.n) < 0 && $('cg_nom_' + m.n) && !$('cg_nom_' + m.n).value.trim())[0];
   if (vide) { erreur('contenu', 'Le nom de ' + vide.nom + ' ne peut pas être vide.'); return; }
