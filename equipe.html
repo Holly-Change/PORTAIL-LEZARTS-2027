@@ -1916,6 +1916,7 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
 .mer-emails-poles li.ok { color: var(--hc-1b6e56, #1B6E56); }
 .assistant-admin { margin: 12px 0; padding: 12px; border-radius: 12px; background: #FFF7EC; }
 .demarrage-ouvrir { margin: 8px 0; font-size: 1.05rem; padding: 12px 22px; }
+.message.gros { font-size: 17px; font-weight: 800; padding: 14px 16px; }   /* m2.46 : le résultat se voit */
 .passerelle-entete { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-top: 12px; padding-top: 12px; border-top: 1px solid #E3E5F2; }   /* m2.46 */
 .passerelle-recherche { margin: 8px 0 14px; padding: 10px 12px; border-radius: 12px; background: #F6F4FB; }
 .passerelle-recherche input, #passerelle-filtre { width: 100%; box-sizing: border-box; padding: 9px 10px; border-radius: 10px; border: 1.5px solid #E3E5F2; font: inherit; margin: 6px 0; }
@@ -1925,7 +1926,7 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
 .passerelle-ligne span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .passerelle-ligne.deja { opacity: .55; }
 </style>
-<script src="habillage.js?v=m2.46"></script>
+<script src="habillage.js?v=m2.47"></script>
 <script>try { Habillage.depuisMemoire('portail'); } catch (e) { /* habillage facultatif */ }</script>
 <script src="questions-modele.js"></script>
 </head>
@@ -2176,8 +2177,8 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
 
 <script>
 const CLE_DOSSIER = ':' + ((typeof location !== 'undefined' && location.pathname) || '/').replace(/[^\/]*$/, '');   // m2.31 : chaque clé du navigateur porte le dossier du Portail (plusieurs Portails sur le même site)
-const VERSION_PAGE = 'm2.46';   // version de CETTE page : comparée à celle du serveur pour repérer une page restée en mémoire
-const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxrA8B-fuNFLxkKU83vylKfuApGe05800XXqlum_I7mIRzL9VUfgC4WC9v55FTlSj12qA/exec';
+const VERSION_PAGE = 'm2.47';   // version de CETTE page : comparée à celle du serveur pour repérer une page restée en mémoire
+const SCRIPT_URL = 'https://script.google.com/macros/s/A-REMPLIR-ADRESSE-DU-SCRIPT/exec';
 const STATUTS = ['À étudier', 'Accepté', "Liste d'attente", 'Refusé'];
 const STATUTS_BENEVOLES = STATUTS.concat(['Confirmé', 'Désistement']);   // un bénévole peut aussi être confirmé, ou se désister
 // Une icône aquarelle par pôle (dossier assets/ du dépôt GitHub, noms exacts des fichiers du Drive).
@@ -6767,7 +6768,8 @@ $('btn-ajouter-personne').addEventListener('click', () => { $('carte-ajouter').a
 let PASSERELLE = null;
 async function passerelleCharger(forcer) {
   if (PASSERELLE && !forcer) return PASSERELLE;
-  try { const r = await appel({ op: 'passerelle_liste', token: jeton }, 30000); if (r && r.ok) PASSERELLE = r; else if (r && r.error) return { ok: false, error: r.error }; } catch (e) { return null; }
+  try { const r = await appel(Object.assign({ op: 'passerelle_liste', token: jeton }, forcer ? { frais: true } : {}), 120000); if (r && r.ok) PASSERELLE = r; else return { ok: false, error: (r && r.error) || 'Réponse vide du serveur.' }; }
+  catch (e) { return { ok: false, error: 'Le serveur n’a pas répondu à temps (la lecture de l’autre Sheet peut prendre une minute). Réessaie.' }; }
   return PASSERELLE;
 }
 async function passerelleEntete() {
@@ -6789,20 +6791,22 @@ function passerelleReglerForm(zone, P) {
   const etatR = el('div', ''); const go = el('button', 'btn', 'Enregistrer'); go.type = 'button'; go.id = 'passerelle-enregistrer';
   const act = el('div', 'actions'); act.appendChild(go); zone.appendChild(act); zone.appendChild(etatR);
   go.addEventListener('click', async () => {
-    go.disabled = true; etatR.className = 'meta'; etatR.textContent = 'Enregistrement…';
+    go.disabled = true; etatR.className = 'meta'; etatR.textContent = '⏳ Enregistrement, puis lecture du Sheet de l’autre festival (jusqu’à une minute)…';
     const r = await merReglagesEcrire({ passerelle_sheet: a.saisie.value.trim(), passerelle_nom: b.saisie.value.trim() });
     go.disabled = false;
     if (!r || !r.ok) { etatR.className = 'message ko'; etatR.textContent = (r && r.error) || 'Enregistrement impossible.'; return; }
     const P2 = await passerelleCharger(true);
-    if (P2 && P2.ok === false) { etatR.className = 'message ko'; etatR.textContent = P2.error; return; }
-    annonceOk('✅ Reprise réglée : ' + ((P2 && P2.personnes) || []).length + ' personne(s) trouvée(s) chez ' + ((P2 && P2.nom) || 'l’autre festival') + '.');
-    passerelleEntete(); ouvrirPasserelle();
+    if (!P2 || P2.ok === false || !P2.regle) { etatR.className = 'message ko gros'; etatR.textContent = '⚠️ ' + ((P2 && P2.error) || 'Le réglage est enregistré, mais la lecture n’a rien donné. Vérifie le lien et le partage (Lecteur), puis réessaie.'); return; }
+    const n = (P2.personnes || []).length;
+    etatR.className = n ? 'message ok gros' : 'message ko gros';
+    etatR.textContent = n ? '✅ Reprise réglée : ' + n + ' personne(s) trouvée(s) chez ' + P2.nom + '.' : '⚠️ Aucune personne trouvée chez ' + P2.nom + ' : vérifie que son Sheet est partagé (Lecteur) avec ce compte et qu’il contient des dossiers finals.';
+    if (n) { annonceOk(etatR.textContent); passerelleEntete(); setTimeout(ouvrirPasserelle, 2500); }
   });
 }
 async function ouvrirPasserelle() {
   const zone = $('passerelle-zone'); zone.hidden = false; zone.innerHTML = '';
   const P = await passerelleCharger();
-  if (!P || P.ok === false || !P.regle) { passerelleReglerForm(zone, P); return; }
+  if (!P || P.ok === false || !P.regle) { if (P && P.ok === false) zone.appendChild(el('p', 'message ko gros', '⚠️ ' + P.error)); passerelleReglerForm(zone, P); return; }
   const poles = polesAjoutables();
   zone.appendChild(el('h2', '', 'Reprendre des personnes de ' + P.nom));
   zone.appendChild(el('p', 'meta', 'Coche les personnes à ajouter. Elles arrivent à « Accepté », sans email : ajoute ensuite son contrat sur chaque fiche, puis envoie l’email « Ta place est confirmée » depuis sa fiche. Au dossier final, chacune pourra reprendre ses textes et ses photos de ' + P.nom + '.'));
