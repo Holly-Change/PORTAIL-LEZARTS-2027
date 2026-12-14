@@ -569,7 +569,7 @@ function equipe_(data) {
   if (op === 'benevole_pole_definitif') return eqVerrouille_(function () { return eqPoleDefinitif_(clean_(data.id), data.pole); });
   if (op === 'personne_ajouter') return eqVerrouille_(function () { return eqPersonneAjouter_(data); });
   if (op === 'personne_email_apercu') return eqPersonneEmailApercu_(data);
-  if (op === 'passerelle_liste') return eqPasserelleListe_(sess);   // m2.46 : reprendre des personnes d'un autre festival   // m2.21 : l'email « Ta place est confirmée » montré avant l'ajout
+  if (op === 'passerelle_liste') return eqPasserelleListe_(sess, data.frais === true);   // m2.46 : reprendre des personnes d'un autre festival   // m2.21 : l'email « Ta place est confirmée » montré avant l'ajout
   if (op === 'contrat_envoyer') return eqVerrouille_(function () { return eqContratEnvoyer_(clean_(data.id)); });
   if (op === 'pole_changer') return eqVerrouille_(function () { return eqChangerPole_(sess, clean_(data.id), clean_(data.pole)); });   // m2.37
   if (op === 'status') return eqVerrouille_(function () { return eqStatut_(clean_(data.id), clean_(data.piste), clean_(data.valeur)); });

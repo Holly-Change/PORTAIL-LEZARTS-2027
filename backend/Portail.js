@@ -735,7 +735,7 @@ function messagePrepare_(cle, prepare) {
 
 // Déclencheur installable : changement d'une cellule dans l'onglet Suivi
 // m2.32 : appelé toutes les 5 min : relit les réglages (garde le script et le cache prêts). Ne change rien.
-function garderAuChaud() { try { EDITION_COURANTE = null; memoVider_(); lireReglages_(); lireTextes_(); } catch (err) { /* rien */ } }
+function garderAuChaud() { try { EDITION_COURANTE = null; memoVider_(); lireReglages_(); lireTextes_(); } catch (err) { /* rien */ } try { if (passerelleReglages_().id) passerelleResume_(true); } catch (err2) { Logger.log('Passerelle : ' + err2.message); } }   // m2.46 : la liste de l'autre festival reste prête
 function surSuiviModifie(e) {
   // Le Sheet modifié dit de quelle édition il s'agit (sans cela, une modification dans l'édition 2 serait lue dans l'édition 1).
   EDITION_COURANTE = null; memoVider_();
@@ -3648,6 +3648,18 @@ function passerelleReglages_() {
   return { id: m ? m[1] : '', nom: String(r.passerelle_nom || '').trim() || 'l’autre festival' };
 }
 let PASSERELLE_MEMO_ = null;
+const TITRE_CATEGORIE_ = (COLUMNS.filter(function (c) { return c.key === 'category'; })[0] || {}).label || 'Catégorie';
+// m2.46 : un résumé léger (adresse, pôle, noms, téléphone), gardé 10 minutes et rafraîchi par garderAuChaud : la liste de l'équipe et le lien personnel ne relisent pas tout le Sheet.
+function passerelleResume_(frais) {
+  const p = passerelleReglages_();
+  if (!p.id) return [];
+  const c = CacheService.getScriptCache(), cle = 'pass_resume_' + p.id.slice(0, 40);
+  if (!frais) { const v = c.get(cle); if (v) { try { return JSON.parse(v); } catch (e) { /* refait */ } } }
+  const res = passerelleLignes_().map(function (o) { return { e: o.email, c: String(o.category || ''), g: String(o.name || '').slice(0, 120), p: String(o.first_name || '').slice(0, 80), n: String(o.last_name || '').slice(0, 80), t: String(o.phone || '').slice(0, 40), d: String(o.timestamp || '') }; });
+  const texte = JSON.stringify(res);
+  if (texte.length < 95000) c.put(cle, texte, 900);
+  return res;
+}
 // Les dossiers finals de l'autre festival : une ligne par personne, avec les clés de ce Portail (les colonnes sont lues par leur titre).
 function passerelleLignes_() {
   if (PASSERELLE_MEMO_) return PASSERELLE_MEMO_;
@@ -3659,7 +3671,9 @@ function passerelleLignes_() {
   const sortie = [];
   classeur.getSheets().forEach(function (f) {
     const nomOnglet = f.getName();
-    if (nomOnglet === 'Bénévoles' || nomOnglet === 'Toutes les inscriptions' || f.getLastRow() < 2) return;
+    if (nomOnglet === 'Bénévoles' || nomOnglet === 'Toutes les inscriptions') return;
+    if (String(f.getRange(1, 1).getValue()).trim() !== TITRE_CATEGORIE_) return;   // m2.46 : seulement les onglets des pôles (1re colonne « Catégorie ») : un appel par onglet
+    if (f.getLastRow() < 2) return;
     const cles = f.getRange(1, 1, 1, f.getLastColumn()).getValues()[0].map(function (t) { return parTitre[String(t).trim()] || ''; });
     if (cles.indexOf('email') < 0 || cles.indexOf('category') < 0) return;
     f.getRange(2, 1, f.getLastRow() - 1, cles.length).getValues().forEach(function (l, i) {
@@ -3689,7 +3703,7 @@ function passerelleDispo_(d) {
   const cle = 'pass_' + String(d.email || '').toLowerCase().replace(/[^a-z0-9]/g, '_').slice(0, 200);
   const c = CacheService.getScriptCache();
   let v = c.get(cle);
-  if (v === null) { let trouve = false; try { trouve = !!passerelleTrouver_(d.email, d.pole); } catch (e) { Logger.log('Passerelle : ' + e.message); } v = trouve ? '1' : '0'; c.put(cle, v, 600); }
+  if (v === null) { let trouve = false; try { const e = String(d.email || '').trim().toLowerCase(); trouve = passerelleResume_(false).some(function (x) { return x.e === e; }); } catch (e) { Logger.log('Passerelle : ' + e.message); } v = trouve ? '1' : '0'; c.put(cle, v, 300); }
   return v === '1' ? { nom: p.nom } : null;
 }
 // Les réponses de l'autre festival, rangées comme le brouillon du formulaire (identifiants des champs de la page).
@@ -3764,10 +3778,10 @@ function dossierPasserelle_(data) {
   return { ok: true, nom: p.nom, brouillon: b, envois: envoisListe_(d.id), photos: ph.n };
 }
 // Pour l'équipe : les personnes de l'autre festival (une référente ne voit que ses pôles). « deja » : l'adresse est déjà dans ce Portail.
-function eqPasserelleListe_(sess) {
+function eqPasserelleListe_(sess, frais) {
   const p = passerelleReglages_();
   if (!p.id) return { ok: true, regle: false, nom: '' };
-  const lignes = passerelleLignes_();
+  const lignes = passerelleResume_(!!frais).map(function (x) { return { email: x.e, category: x.c, name: x.g, first_name: x.p, last_name: x.n, phone: x.t, timestamp: x.d }; });
   const connus = {};
   try { const f = feuilleSuivi_(); if (f.getLastRow() >= 2) { const iE = SUIVI_HEADERS.indexOf('Email'); f.getRange(2, iE + 1, f.getLastRow() - 1, 1).getValues().forEach(function (l) { connus[String(l[0]).trim().toLowerCase()] = true; }); } } catch (e) { Logger.log('Passerelle : suivi : ' + e.message); }
   const vus = {}, personnes = [];
