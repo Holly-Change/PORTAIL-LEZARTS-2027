@@ -52,6 +52,7 @@ jobs:
           m['icons']=[{"src":"assets/client/icon-192.png","sizes":"192x192","type":"image/png","purpose":"any"},{"src":"assets/client/icon-512.png","sizes":"512x512","type":"image/png","purpose":"any"},{"src":"assets/client/icon-maskable-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}]
           open('manifest.webmanifest','w').write(json.dumps(m,ensure_ascii=False,indent=2))
           h=open('equipe.html').read().replace('href="assets/apple-touch-icon.png"','href="assets/client/apple-touch-icon.png"')
+          h=h.replace('<link rel="manifest" href="manifest.webmanifest">','<link rel="manifest" href="manifest.webmanifest" data-client="1">',1)   # la page garde ce manifeste (icônes fixes, mises à jour par Chrome)
           open('equipe.html','w').write(h)
           PY
           git config user.name "deploy-bot"; git config user.email "deploy-bot@users.noreply.github.com"
