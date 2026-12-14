@@ -643,8 +643,13 @@ h1, h2, h3 { font-family: var(--police-titres); font-weight: 600; letter-spacing
 .bandeau-equipe[hidden] { display: none; }
 
 /* m2.8 : « Modifier mon invité et mon accueil » se voit : violet plein (couleur de l'événement si l'Habillage la change) */
-.btn-modif { background: var(--hc-6e5bd0, #6E5BD0); color: #FFFFFF; border: 0; border-radius: 12px; box-shadow: 0 8px 20px rgba(110, 91, 208, .30); }
-.btn-modif:hover:not([disabled]) { filter: brightness(.94); transform: translateY(-1px); }
+.btn-modif { background: #6E5BD0; color: #FFFFFF;   /* m2.44 : toujours violet, quelles que soient les couleurs du festival */ border: 0; border-radius: 12px; box-shadow: 0 8px 20px rgba(110, 91, 208, .30); }
+.btn-modif:hover:not([disabled]) { background: #5B49B8; transform: translateY(-1px); }
+/* m2.44 : les personnes du groupe dans « Modifier mes textes et mes photos » */
+.contenu-personne { border: 1.5px solid #E3E5F2; border-radius: 14px; padding: 12px 14px; margin: 10px 0; background: #FFFFFF; }
+.contenu-personne h4 { margin: 0 0 6px; font-size: 16px; color: #6E5BD0; }
+.contenu-personne.retiree { background: #F6F4FB; }
+.contenu-personne .note-retiree { color: #6E5BD0; font-weight: 700; margin: 6px 0; }
 .btn-modif[disabled] { opacity: .55; cursor: not-allowed; box-shadow: none; }
 
 /* m2.8 : bandeau de l'aperçu (Réglages du pôle) */
@@ -734,7 +739,7 @@ html[data-etape] .zone-depot, html[data-etape] .ajout-photo { border-color: var(
 #ecran-0 .propulse { margin-top: 14px; }
 @media (prefers-reduced-motion: reduce) { .choix-carte { transition: none; } .choix-carte:hover { transform: none; } }
 </style>
-<script src="habillage.js?v=m2.43"></script>
+<script src="habillage.js?v=m2.44"></script>
 <script>try { Habillage.depuisMemoire('formulaire'); } catch (e) { /* habillage facultatif */ }</script>
 </head>
 <body data-titre-page="Inscriptions">
@@ -1368,6 +1373,7 @@ html[data-etape] .zone-depot, html[data-etape] .ajout-photo { border-color: var(
       <h2>Modifier mes textes et mes photos</h2>
       <p>Change ce qu'il faut, puis enregistre. Ta référente est prévenue automatiquement. Tes anciennes photos sont gardées par l'équipe.</p>
       <div id="contenu-textes"></div>
+      <div id="contenu-groupe"></div>
       <div id="contenu-photos"></div>
       <div class="erreur" id="erreur-contenu" role="alert"></div>
       <div class="actions"><button type="button" class="btn secondaire" id="btn-contenu-annuler">Annuler</button><button type="button" class="btn" id="btn-contenu-enregistrer">Enregistrer mes modifications</button></div>
@@ -1438,9 +1444,9 @@ html[data-etape] .zone-depot, html[data-etape] .ajout-photo { border-color: var(
    ne jamais les renommer sans changer le script Apps Script aussi.
    ================================================================ */
 const CONFIG = {
-  version:   'm2.43',   // affiche en bas de page, doit correspondre au script
+  version:   'm2.44',   // affiche en bas de page, doit correspondre au script
   festival:  '',             // nom affiché : vient de l'habillage (réglages du client)
-  scriptUrl: 'https://script.google.com/macros/s/AKfycbxrA8B-fuNFLxkKU83vylKfuApGe05800XXqlum_I7mIRzL9VUfgC4WC9v55FTlSj12qA/exec',
+  scriptUrl: 'https://script.google.com/macros/s/A-REMPLIR-ADRESSE-DU-SCRIPT/exec',
   categories: ['Artiste', 'Atelier', 'Bien-être', 'Artisan', "Services", 'Restauration', 'Autre'],
   typesArtiste: ['Concert', 'Danse', 'Spectacle', 'Cercle de chants', 'DJ'],   // remplacés par le réglage « types_artistes »
   couleursConfettis: ['#A44FC4', '#6E5BD0', '#2BB8C4', '#F0663C', '#E0A93B'],
@@ -1870,6 +1876,36 @@ function ouvrirModifContenu() {
   const titre = (t) => { const h = document.createElement('h3'); h.textContent = t; zp.appendChild(h); };
   const grille = () => { const g = document.createElement('div'); g.className = 'recu-photos'; zp.appendChild(g); return g; };
   const vign = (g, src, legende) => { const f = document.createElement('figure'); f.className = 'recu-photo contenu-photo'; const im = document.createElement('img'); im.alt = legende; im.src = src; const c = document.createElement('figcaption'); c.textContent = legende; f.appendChild(im); f.appendChild(c); g.appendChild(f); return f; };
+  // m2.44 : les personnes du groupe (changer le nom ou la bio, ajouter, retirer)
+  contenuGroupe = { retirer: [], nouveaux: [], compteur: 0 };
+  const zg = $('contenu-groupe'); zg.textContent = '';
+  if (Array.isArray(r.groupe) && r.groupe.length) {
+    const h = document.createElement('h3'); h.textContent = 'Les personnes du groupe'; zg.appendChild(h);
+    r.groupe.forEach(m => {
+      const boite = document.createElement('div'); boite.className = 'contenu-personne'; boite.id = 'cg_boite_' + m.n;
+      const t = document.createElement('h4'); t.textContent = m.nom; boite.appendChild(t);
+      const champs = document.createElement('div');
+      champs.appendChild(contenuChamp('cg_nom_' + m.n, 'Nom', m.nom, 120, false));
+      champs.appendChild(contenuChamp('cg_bio_' + m.n, 'Bio de ' + m.nom, m.bio, 3000, true));
+      boite.appendChild(champs);
+      const note = document.createElement('p'); note.className = 'note-retiree'; note.style.display = 'none'; note.textContent = m.nom + ' sera retiré·e du groupe quand tu enregistres.'; boite.appendChild(note);
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'puce'; b.id = 'cg_retirer_' + m.n;
+      const maj = () => { const parti = contenuGroupe.retirer.indexOf(m.n) >= 0; champs.style.display = parti ? 'none' : ''; note.style.display = parti ? 'block' : 'none'; boite.classList.toggle('retiree', parti); b.textContent = parti ? 'Annuler' : 'Retirer ' + m.nom + ' du groupe'; };
+      b.addEventListener('click', () => {
+        const i = contenuGroupe.retirer.indexOf(m.n);
+        if (i >= 0) { if (contenuTotalGroupe() >= (r.membres_max || 8)) { erreur('contenu', 'Le groupe compte au plus ' + (r.membres_max || 8) + ' personnes : retire d’abord une nouvelle personne.'); return; } contenuGroupe.retirer.splice(i, 1); }
+        else { if (contenuTotalGroupe() <= 1) { erreur('contenu', 'Il faut garder au moins une personne dans le groupe.'); return; } contenuGroupe.retirer.push(m.n); }
+        maj(); dessinerPortraitsContenu();
+      });
+      boite.appendChild(b); maj(); zg.appendChild(boite);
+    });
+    const zn = document.createElement('div'); zn.id = 'cg-nouveaux'; zg.appendChild(zn);
+    const ba = document.createElement('div'); ba.className = 'actions';
+    const bouton = document.createElement('button'); bouton.type = 'button'; bouton.className = 'btn btn-modif'; bouton.id = 'cg-ajouter'; bouton.textContent = '+ Ajouter une personne au groupe';
+    bouton.addEventListener('click', () => { contenuGroupe.nouveaux.push({ id: ++contenuGroupe.compteur, nom: '', bio: '', portrait: '' }); dessinerNouveauxContenu(); dessinerPortraitsContenu(); const el = $('cg_nnom_' + contenuGroupe.compteur); if (el) el.focus(); });
+    ba.appendChild(bouton); zg.appendChild(ba);
+    dessinerNouveauxContenu();
+  }
   // Photo principale
   titre('Photo principale');
   const gp = grille(), fp = vign(gp, PH.principale ? vignette(PH.principale) : '', 'Photo principale');
@@ -1892,24 +1928,78 @@ function ouvrirModifContenu() {
     b.addEventListener('click', () => { contenuPhotos.galerie_ajout = contenuPhotos.galerie_ajout.filter(y => y !== x); f.remove(); }); f.appendChild(b);
   }));
   zp.appendChild(ajout);
-  // Portraits des personnes du groupe
-  if ((r.membres || []).length) {
-    titre('Portraits');
-    const gr = grille();
-    r.membres.forEach((nom, i) => {
-      const id = (PH.portraits || [])[i], f = vign(gr, id ? vignette(id) : '', nom);
-      f.appendChild(contenuBoutonFichier('Remplacer', (x) => { contenuPhotos.portraits = contenuPhotos.portraits.filter(p => p.index !== i).concat([{ index: i, data: x.data }]); f.querySelector('img').src = x.data; }));
-    });
-  }
+  // Portraits des personnes du groupe (m2.44 : redessinés quand une personne est ajoutée ou retirée)
+  const zpo = document.createElement('div'); zpo.id = 'contenu-portraits'; zp.appendChild(zpo);
+  dessinerPortraitsContenu();
   $('erreur-contenu').classList.remove('visible');
   aller('contenu');
+}
+// m2.44 : personnes du groupe
+let contenuGroupe = { retirer: [], nouveaux: [], compteur: 0 };
+const vignetteContenu = id => 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w640';
+function contenuChamp(id, label, valeur, max, long) {
+  const d = document.createElement('div'); d.className = 'contenu-champ';
+  const l = document.createElement('label'); l.textContent = label; l.htmlFor = id;
+  const ch = document.createElement(long ? 'textarea' : 'input'); ch.id = id; ch.maxLength = max; ch.value = valeur || ''; if (long) ch.rows = 5;
+  d.appendChild(l); d.appendChild(ch); return d;
+}
+function contenuTotalGroupe() { const r = etat.recu || {}; return (r.groupe || []).length - contenuGroupe.retirer.length + contenuGroupe.nouveaux.length; }
+function dessinerNouveauxContenu() {
+  const zn = $('cg-nouveaux'); if (!zn) return; zn.textContent = '';
+  contenuGroupe.nouveaux.forEach((p, i) => {
+    const boite = document.createElement('div'); boite.className = 'contenu-personne';
+    const t = document.createElement('h4'); t.textContent = 'Nouvelle personne ' + (i + 1); boite.appendChild(t);
+    boite.appendChild(contenuChamp('cg_nnom_' + p.id, 'Nom (obligatoire)', p.nom, 120, false));
+    boite.appendChild(contenuChamp('cg_nbio_' + p.id, 'Bio (obligatoire)', p.bio, 3000, true));
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'puce'; b.textContent = 'Annuler cet ajout';
+    b.addEventListener('click', () => { contenuGroupe.nouveaux = contenuGroupe.nouveaux.filter(x => x !== p); dessinerNouveauxContenu(); dessinerPortraitsContenu(); });
+    boite.appendChild(b); zn.appendChild(boite);
+    $('cg_nnom_' + p.id).addEventListener('input', e => { p.nom = e.target.value; const c = document.querySelector('#contenu-portraits [data-nouveau="' + p.id + '"] figcaption'); if (c) c.textContent = 'Portrait de ' + (p.nom.trim() || 'la nouvelle personne'); });
+    $('cg_nbio_' + p.id).addEventListener('input', e => { p.bio = e.target.value; });
+  });
+  const b = $('cg-ajouter'); if (b) b.style.display = contenuTotalGroupe() < ((etat.recu || {}).membres_max || 8) ? '' : 'none';
+}
+function dessinerPortraitsContenu() {
+  const z = $('contenu-portraits'), r = etat.recu || {}; if (!z) return; z.textContent = '';
+  const gardes = (r.groupe || []).filter(m => contenuGroupe.retirer.indexOf(m.n) < 0);
+  if (!gardes.length && !contenuGroupe.nouveaux.length) return;
+  const h = document.createElement('h3'); h.textContent = 'Portraits'; z.appendChild(h);
+  const g = document.createElement('div'); g.className = 'recu-photos'; z.appendChild(g);
+  const fig = (src, legende) => { const f = document.createElement('figure'); f.className = 'recu-photo contenu-photo'; const im = document.createElement('img'); im.alt = legende; im.src = src; const c = document.createElement('figcaption'); c.textContent = legende; f.appendChild(im); f.appendChild(c); g.appendChild(f); return f; };
+  gardes.forEach(m => {
+    const neuf = contenuPhotos.portraits.filter(p => p.n === m.n)[0];
+    const f = fig(neuf ? neuf.data : (m.portrait ? vignetteContenu(m.portrait) : ''), 'Portrait de ' + m.nom);
+    f.appendChild(contenuBoutonFichier(m.portrait || neuf ? 'Remplacer' : 'Ajouter', (x) => { contenuPhotos.portraits = contenuPhotos.portraits.filter(p => p.n !== m.n).concat([{ n: m.n, data: x.data }]); f.querySelector('img').src = x.data; }));
+  });
+  contenuGroupe.nouveaux.forEach(p => {
+    const f = fig(p.portrait || '', 'Portrait de ' + ((p.nom || '').trim() || 'la nouvelle personne')); f.dataset.nouveau = p.id;
+    f.appendChild(contenuBoutonFichier(p.portrait ? 'Remplacer' : 'Choisir', (x) => { p.portrait = x.data; f.querySelector('img').src = x.data; }));
+  });
+  const b = $('cg-ajouter'); if (b) b.style.display = contenuTotalGroupe() < (r.membres_max || 8) ? '' : 'none';
+}
+function groupeAEnvoyer() {
+  const r = etat.recu || {}, G = {}; if (!Array.isArray(r.groupe) || !r.groupe.length) return null;
+  const noms = {}, bios = {};
+  r.groupe.forEach(m => { if (contenuGroupe.retirer.indexOf(m.n) >= 0) return; const a = $('cg_nom_' + m.n), b = $('cg_bio_' + m.n); if (a && a.value.trim() !== m.nom) noms[m.n] = a.value; if (b && b.value.trim() !== String(m.bio || '').trim()) bios[m.n] = b.value; });
+  if (Object.keys(noms).length) G.noms = noms;
+  if (Object.keys(bios).length) G.bios = bios;
+  if (contenuGroupe.retirer.length) G.retirer = contenuGroupe.retirer.slice();
+  if (contenuGroupe.nouveaux.length) G.nouveaux = contenuGroupe.nouveaux.map(p => ({ nom: p.nom, bio: p.bio }));
+  return Object.keys(G).length ? G : null;
 }
 async function enregistrerModifContenu() {
   const valeurs = {};
   document.querySelectorAll('#contenu-textes [data-cle]').forEach(ch => { valeurs[ch.dataset.cle] = ch.value; });
+  if (valeurs.name !== undefined && !valeurs.name.trim()) { erreur('contenu', 'Le nom ne peut pas être vide.'); return; }
+  const vide = (etat.recu.groupe || []).filter(m => contenuGroupe.retirer.indexOf(m.n) < 0 && $('cg_nom_' + m.n) && !$('cg_nom_' + m.n).value.trim())[0];
+  if (vide) { erreur('contenu', 'Le nom de ' + vide.nom + ' ne peut pas être vide.'); return; }
+  if (contenuGroupe.nouveaux.some(p => !String(p.nom || '').trim() || !String(p.bio || '').trim())) { erreur('contenu', 'Pour chaque nouvelle personne, écris son nom et sa bio.'); return; }
+  const groupe = groupeAEnvoyer();
+  const photos = Object.assign({}, contenuPhotos, { portraits: contenuPhotos.portraits.filter(p => contenuGroupe.retirer.indexOf(p.n) < 0) });
+  contenuGroupe.nouveaux.forEach((p, i) => { if (p.portrait) photos.portraits.push({ nouveau: i, data: p.portrait }); });
   const bouton = $('btn-contenu-enregistrer'); bouton.disabled = true; bouton.textContent = 'Enregistrement…';
   try {
-    const rep = await (await fetch(CONFIG.scriptUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: jsonEd({ kind: 'dossier_modifier_contenu', token: etat.jeton, valeurs: valeurs, photos: contenuPhotos }) })).json();
+    const rep = await (await fetch(CONFIG.scriptUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: jsonEd({ kind: 'dossier_modifier_contenu', token: etat.jeton, valeurs: valeurs, groupe: groupe, photos: photos }) })).json();
     if (rep && rep.ok && rep.rien) afficherRecu('Rien n’a changé.');
     else if (rep && rep.ok) { if (rep.recu) etat.recu = rep.recu; afficherRecu('✅ Modifications enregistrées le ' + rep.date + '. Ta référente est prévenue.'); }
     else erreur('contenu', (rep && rep.error) || 'Impossible d’enregistrer pour le moment. Réessaie.');
