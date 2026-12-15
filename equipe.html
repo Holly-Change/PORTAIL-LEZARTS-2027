@@ -1916,6 +1916,14 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
 .mer-emails-poles li.ok { color: var(--hc-1b6e56, #1B6E56); }
 .assistant-admin { margin: 12px 0; padding: 12px; border-radius: 12px; background: #FFF7EC; }
 .demarrage-ouvrir { margin: 8px 0; font-size: 1.05rem; padding: 12px 22px; }
+/* m2.50 : la reprise d'un autre festival en une seule colonne, lignes lisibles */
+.carte-ajouter #passerelle-zone.carte-ajout { display: block; }
+.carte-ajouter .carte-ajout > .passerelle-recherche { grid-column: 1 / -1; }
+.passerelle-ligne { flex-wrap: wrap; }
+.passerelle-ligne input[type="checkbox"] { flex: 0 0 auto; width: 20px; height: 20px; }
+.passerelle-ligne span { flex: 1 1 260px; }
+.carte-ajout .passerelle-ligne select { flex: 0 0 220px; width: 220px; }
+#passerelle-filtre { display: block; }
 .message.gros { font-size: 17px; font-weight: 800; padding: 14px 16px; }   /* m2.46 : le résultat se voit */
 .passerelle-entete { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-top: 12px; padding-top: 12px; border-top: 1px solid #E3E5F2; }   /* m2.46 */
 .passerelle-recherche { margin: 8px 0 14px; padding: 10px 12px; border-radius: 12px; background: #F6F4FB; }
@@ -1926,7 +1934,7 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
 .passerelle-ligne span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .passerelle-ligne.deja { opacity: .55; }
 </style>
-<script src="habillage.js?v=m2.49"></script>
+<script src="habillage.js?v=m2.50"></script>
 <script>try { Habillage.depuisMemoire('portail'); } catch (e) { /* habillage facultatif */ }</script>
 <script src="questions-modele.js"></script>
 </head>
@@ -2177,8 +2185,8 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
 
 <script>
 const CLE_DOSSIER = ':' + ((typeof location !== 'undefined' && location.pathname) || '/').replace(/[^\/]*$/, '');   // m2.31 : chaque clé du navigateur porte le dossier du Portail (plusieurs Portails sur le même site)
-const VERSION_PAGE = 'm2.49';   // version de CETTE page : comparée à celle du serveur pour repérer une page restée en mémoire
-const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxrA8B-fuNFLxkKU83vylKfuApGe05800XXqlum_I7mIRzL9VUfgC4WC9v55FTlSj12qA/exec';
+const VERSION_PAGE = 'm2.50';   // version de CETTE page : comparée à celle du serveur pour repérer une page restée en mémoire
+const SCRIPT_URL = 'https://script.google.com/macros/s/A-REMPLIR-ADRESSE-DU-SCRIPT/exec';
 const STATUTS = ['À étudier', 'Accepté', "Liste d'attente", 'Refusé'];
 const STATUTS_BENEVOLES = STATUTS.concat(['Confirmé', 'Désistement']);   // un bénévole peut aussi être confirmé, ou se désister
 // Une icône aquarelle par pôle (dossier assets/ du dépôt GitHub, noms exacts des fichiers du Drive).
@@ -6830,6 +6838,21 @@ async function ouvrirPasserelle() {
   });
   q.addEventListener('input', () => { const t = q.value.trim().toLowerCase(); lignes.forEach((L) => { L.l.hidden = !!t && [L.x.projet, L.x.prenom, L.x.nom, L.x.email, L.x.pole_source].join(' ').toLowerCase().indexOf(t) < 0; }); });
   const etatB = el('div', ''); etatB.setAttribute('role', 'status'); etatB.id = 'passerelle-etat';
+  // m2.50 : la liste dorée et la liste noire des bénévoles de l'autre festival
+  const blocL = el('div', 'passerelle-recherche');
+  blocL.appendChild(el('p', 'meta', 'Bénévoles : reprendre la liste dorée ⭐ et la liste noire ⬛ de ' + P.nom + '. Seules les personnes qui n’y sont pas encore sont ajoutées.'));
+  const goL = el('button', 'btn btn-doux-clair', 'Reprendre les listes dorée et noire de ' + P.nom); goL.type = 'button'; goL.id = 'passerelle-listes';
+  const etatL = el('div', ''); etatL.setAttribute('role', 'status');
+  blocL.appendChild(goL); blocL.appendChild(etatL);
+  goL.addEventListener('click', async () => {
+    goL.disabled = true; etatL.className = 'meta'; etatL.textContent = '⏳ Lecture des listes de ' + P.nom + '…';
+    let r = null; try { r = await appel({ op: 'passerelle_listes', token: jeton }, 90000); } catch (e) { r = { ok: false, error: 'Pas de réponse du serveur. Réessaie.' }; }
+    goL.disabled = false; if (sessionExpiree(r)) return;
+    if (!r || !r.ok) { etatL.className = 'message ko gros'; etatL.textContent = '⚠️ ' + ((r && r.error) || 'Reprise impossible.'); return; }
+    etatL.className = 'message ok gros';
+    etatL.textContent = '✅ ' + r.doree + ' ajoutée(s) en liste dorée, ' + r.noire + ' en liste noire' + (r.deja ? ' (' + r.deja + ' déjà présente(s))' : '') + '.' + (r.conflits.length ? ' Pas déplacées, à vérifier : ' + r.conflits.join(' ; ') + '.' : '');
+  });
+  zone.appendChild(blocL);
   const act = el('div', 'actions');
   const go = el('button', 'btn', 'Ajouter les personnes cochées'); go.type = 'button'; go.id = 'passerelle-ajouter';
   const fermer = el('button', 'btn btn-doux-clair', 'Fermer'); fermer.type = 'button';
