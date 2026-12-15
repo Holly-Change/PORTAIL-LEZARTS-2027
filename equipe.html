@@ -1934,7 +1934,7 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
 .passerelle-ligne span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .passerelle-ligne.deja { opacity: .55; }
 </style>
-<script src="habillage.js?v=m2.51"></script>
+<script src="habillage.js?v=m2.52"></script>
 <script>try { Habillage.depuisMemoire('portail'); } catch (e) { /* habillage facultatif */ }</script>
 <script src="questions-modele.js"></script>
 </head>
@@ -2185,8 +2185,8 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
 
 <script>
 const CLE_DOSSIER = ':' + ((typeof location !== 'undefined' && location.pathname) || '/').replace(/[^\/]*$/, '');   // m2.31 : chaque clé du navigateur porte le dossier du Portail (plusieurs Portails sur le même site)
-const VERSION_PAGE = 'm2.51';   // version de CETTE page : comparée à celle du serveur pour repérer une page restée en mémoire
-const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxrA8B-fuNFLxkKU83vylKfuApGe05800XXqlum_I7mIRzL9VUfgC4WC9v55FTlSj12qA/exec';
+const VERSION_PAGE = 'm2.52';   // version de CETTE page : comparée à celle du serveur pour repérer une page restée en mémoire
+const SCRIPT_URL = 'https://script.google.com/macros/s/A-REMPLIR-ADRESSE-DU-SCRIPT/exec';
 const STATUTS = ['À étudier', 'Accepté', "Liste d'attente", 'Refusé'];
 const STATUTS_BENEVOLES = STATUTS.concat(['Confirmé', 'Désistement']);   // un bénévole peut aussi être confirmé, ou se désister
 // Une icône aquarelle par pôle (dossier assets/ du dépôt GitHub, noms exacts des fichiers du Drive).
@@ -6817,7 +6817,9 @@ function passerelleReglerForm(zone, P) {
 }
 async function ouvrirPasserelle() {
   const zone = $('passerelle-zone'); zone.hidden = false; zone.innerHTML = '';
-  const P = await passerelleCharger();
+  zone.appendChild(el('p', 'meta', '⏳ Lecture de l’autre festival…'));
+  const P = await passerelleCharger(true);   // m2.52 : la liste est relue à l'ouverture (pas en arrière-plan)
+  zone.innerHTML = '';
   if (!P || P.ok === false || !P.regle) { if (P && P.ok === false) zone.appendChild(el('p', 'message ko gros', '⚠️ ' + P.error)); passerelleReglerForm(zone, P); return; }
   const poles = polesAjoutables();
   zone.appendChild(el('h2', '', 'Reprendre des personnes de ' + P.nom));
