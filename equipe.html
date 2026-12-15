@@ -1926,7 +1926,7 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
 .passerelle-ligne span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .passerelle-ligne.deja { opacity: .55; }
 </style>
-<script src="habillage.js?v=m2.47"></script>
+<script src="habillage.js?v=m2.48"></script>
 <script>try { Habillage.depuisMemoire('portail'); } catch (e) { /* habillage facultatif */ }</script>
 <script src="questions-modele.js"></script>
 </head>
@@ -2177,8 +2177,8 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
 
 <script>
 const CLE_DOSSIER = ':' + ((typeof location !== 'undefined' && location.pathname) || '/').replace(/[^\/]*$/, '');   // m2.31 : chaque clé du navigateur porte le dossier du Portail (plusieurs Portails sur le même site)
-const VERSION_PAGE = 'm2.47';   // version de CETTE page : comparée à celle du serveur pour repérer une page restée en mémoire
-const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxrA8B-fuNFLxkKU83vylKfuApGe05800XXqlum_I7mIRzL9VUfgC4WC9v55FTlSj12qA/exec';
+const VERSION_PAGE = 'm2.48';   // version de CETTE page : comparée à celle du serveur pour repérer une page restée en mémoire
+const SCRIPT_URL = 'https://script.google.com/macros/s/A-REMPLIR-ADRESSE-DU-SCRIPT/exec';
 const STATUTS = ['À étudier', 'Accepté', "Liste d'attente", 'Refusé'];
 const STATUTS_BENEVOLES = STATUTS.concat(['Confirmé', 'Désistement']);   // un bénévole peut aussi être confirmé, ou se désister
 // Une icône aquarelle par pôle (dossier assets/ du dépôt GitHub, noms exacts des fichiers du Drive).
@@ -6768,8 +6768,12 @@ $('btn-ajouter-personne').addEventListener('click', () => { $('carte-ajouter').a
 let PASSERELLE = null;
 async function passerelleCharger(forcer) {
   if (PASSERELLE && !forcer) return PASSERELLE;
-  try { const r = await appel(Object.assign({ op: 'passerelle_liste', token: jeton }, forcer ? { frais: true } : {}), 120000); if (r && r.ok) PASSERELLE = r; else return { ok: false, error: (r && r.error) || 'Réponse vide du serveur.' }; }
-  catch (e) { return { ok: false, error: 'Le serveur n’a pas répondu à temps (la lecture de l’autre Sheet peut prendre une minute). Réessaie.' }; }
+  const debut = Date.now();
+  try { const r = await appel(Object.assign({ op: 'passerelle_liste', token: jeton }, forcer ? { frais: true } : {}), 150000); if (r && r.ok) PASSERELLE = r; else return { ok: false, error: (r && r.error) || 'Réponse vide du serveur.' }; }
+  catch (e) {   // m2.48 : la vraie cause, pour savoir quoi corriger
+    const s = Math.round((Date.now() - debut) / 1000);
+    return { ok: false, error: e && e.name === 'AbortError' ? 'Pas de réponse du serveur après ' + s + ' secondes. Réessaie dans une minute.' : 'Réponse illisible du serveur après ' + s + ' s (' + String((e && e.message) || e).slice(0, 120) + '). Envoie une capture de ce message à Holly.' };
+  }
   return PASSERELLE;
 }
 async function passerelleEntete() {
