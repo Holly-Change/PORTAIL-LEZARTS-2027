@@ -735,7 +735,7 @@ function messagePrepare_(cle, prepare) {
 
 // Déclencheur installable : changement d'une cellule dans l'onglet Suivi
 // m2.32 : appelé toutes les 5 min : relit les réglages (garde le script et le cache prêts). Ne change rien.
-function garderAuChaud() { try { EDITION_COURANTE = null; memoVider_(); lireReglages_(); lireTextes_(); } catch (err) { /* rien */ } try { if (passerelleReglages_().id) passerelleResume_(true); } catch (err2) { Logger.log('Passerelle : ' + err2.message); } }   // m2.46 : la liste de l'autre festival reste prête
+function garderAuChaud() { try { EDITION_COURANTE = null; memoVider_(); lireReglages_(); lireTextes_(); } catch (err) { /* rien */ } try { const c = CacheService.getScriptCache(); if (passerelleReglages_().id && !c.get('pass_ko')) passerelleResume_(true); } catch (err2) { try { CacheService.getScriptCache().put('pass_ko', '1', 3600); } catch (e3) { /* rien */ } Logger.log('Passerelle : ' + err2.message); } }   // m2.46 : la liste de l'autre festival reste prête
 function surSuiviModifie(e) {
   // Le Sheet modifié dit de quelle édition il s'agit (sans cela, une modification dans l'édition 2 serait lue dans l'édition 1).
   EDITION_COURANTE = null; memoVider_();
@@ -3666,6 +3666,8 @@ function passerelleLignes_() {
   const p = passerelleReglages_();
   if (!p.id) return (PASSERELLE_MEMO_ = []);
   let classeur = null;
+  // m2.49 : vérifier l'accès par Drive d'abord. Sans partage, openById fait échouer toute l'exécution (réponse illisible pour la page).
+  try { DriveApp.getFileById(p.id).getName(); } catch (e) { throw new Error('Le Sheet de ' + p.nom + ' n’est pas partagé avec le compte de ce Portail. Avec le compte de ' + p.nom + ' : Partager, ajouter l’adresse du compte de ce Portail, rôle Lecteur.'); }
   try { classeur = SpreadsheetApp.openById(p.id); } catch (e) { throw new Error('Le Sheet de ' + p.nom + ' ne s’ouvre pas : vérifie qu’il est partagé (lecteur) avec le compte de ce Portail.'); }
   const parTitre = {}; COLUMNS.forEach(function (c) { parTitre[c.label] = c.key; });
   const sortie = [];
@@ -3782,6 +3784,7 @@ function dossierPasserelle_(data) {
 }
 // Pour l'équipe : les personnes de l'autre festival (une référente ne voit que ses pôles). « deja » : l'adresse est déjà dans ce Portail.
 function eqPasserelleListe_(sess, frais) {
+  if (frais) { try { CacheService.getScriptCache().remove('pass_ko'); } catch (e) { /* rien */ } }
   const p = passerelleReglages_();
   if (!p.id) return { ok: true, regle: false, nom: '' };
   const lignes = passerelleResume_(!!frais).map(function (x) { return { email: x.e, category: x.c, name: x.g, first_name: x.p, last_name: x.n, phone: x.t, timestamp: x.d }; });
