@@ -3800,3 +3800,30 @@ function eqPasserelleListe_(sess, frais) {
   personnes.sort(function (a, b) { return (a.projet || a.nom).localeCompare(b.projet || b.nom, 'fr'); });
   return { ok: true, regle: true, nom: p.nom, personnes: personnes };
 }
+// m2.50 (Holly, 15 déc) : reprendre la liste dorée et la liste noire des bénévoles de l'autre festival (onglet « Réglages » de son Sheet).
+// Ajoute seulement les personnes absentes ; une personne déjà sur l'autre liste ici n'est pas déplacée (on le signale).
+function eqPasserelleListes_() {
+  const p = passerelleReglages_();
+  if (!p.id) return { ok: false, error: 'La reprise n’est pas réglée.' };
+  try { DriveApp.getFileById(p.id).getName(); } catch (e) { return { ok: false, error: 'Le Sheet de ' + p.nom + ' n’est pas partagé avec le compte de ce Portail (Lecteur).' }; }
+  const f = SpreadsheetApp.openById(p.id).getSheetByName('Réglages');
+  if (!f || f.getLastRow() < 2) return { ok: false, error: 'Pas d’onglet « Réglages » chez ' + p.nom + '.' };
+  const src = {};
+  f.getRange(2, 1, f.getLastRow() - 1, 2).getValues().forEach(function (l) { src[String(l[0]).trim()] = String(l[1] == null ? '' : l[1]); });
+  const r = lireReglages_();
+  const ici = { doree: eqListeLire_(r.liste_doree), noire: eqListeLire_(r.liste_noire) };
+  const res = { doree: 0, noire: 0, deja: 0, conflits: [] };
+  ['noire', 'doree'].forEach(function (liste) {
+    const autre = liste === 'doree' ? 'noire' : 'doree';
+    eqListeLire_(src['liste_' + liste]).forEach(function (e) {
+      if (eqDansListe_(ici[liste], e.email, e.nom, e.tel)) { res.deja++; return; }
+      if (eqDansListe_(ici[autre], e.email, e.nom, e.tel)) { res.conflits.push((e.nom || e.email || e.tel) + ' (liste ' + (autre === 'doree' ? 'dorée' : 'noire') + ' ici, ' + (liste === 'doree' ? 'dorée' : 'noire') + ' chez ' + p.nom + ')'); return; }
+      ici[liste].push(e); res[liste]++;
+    });
+  });
+  if (res.doree) eqEcrireReglage_('liste_doree', ici.doree.map(eqListeLigne_).join('\n'));
+  if (res.noire) eqEcrireReglage_('liste_noire', ici.noire.map(eqListeLigne_).join('\n'));
+  if (res.doree || res.noire) eqJournalReglage_(EQ_AUTEUR || 'Orga', 'Listes des bénévoles', '', 'Reprise de ' + p.nom + ' : ' + res.doree + ' en liste dorée, ' + res.noire + ' en liste noire');
+  cacheInvalider_();
+  return { ok: true, nom: p.nom, doree: res.doree, noire: res.noire, deja: res.deja, conflits: res.conflits };
+}

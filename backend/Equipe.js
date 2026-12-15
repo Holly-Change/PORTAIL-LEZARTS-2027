@@ -430,6 +430,7 @@ function eqPermission_(sess, op, data) {
   if (op === 'questions_lire' || op === 'questions_ecrire') return eqPeutPole_(sess, clean_(data.pole)) && CATEGORIES.indexOf(clean_(data.pole)) >= 0 ? null : interdit('Tu ne peux modifier que les questions de ton pôle.');
   if (op === 'texte_ecrire') return data.pole && CATEGORIES.indexOf(clean_(data.pole)) >= 0 && eqPeutPole_(sess, clean_(data.pole)) ? null : interdit('Tu ne peux modifier que les textes de ton pôle.');
   if (EQ_OPS_BPLAN.indexOf(op) >= 0) return null;   // m2.25 (décision Holly, 8 déc) : toutes les référentes ont le planning des bénévoles ; une sous-référente est limitée à ses équipes (plus bas)
+  if (op === 'passerelle_listes') return null;   // m2.50 : toutes les référentes ont les listes dorée et noire (m2.25)
   if (op === 'passerelle_liste') return null;   // m2.46 : la liste est filtrée par pôle dans eqPasserelleListe_
   if (op === 'iban_lire') return null;   // la porte de l'IBAN est plus bas : administrateur uniquement pour une référente
   const concernes = ['pole_changer', 'accueil_modifier', 'profil_corbeille', 'detail', 'status', 'detail_participant', 'detail_benevole', 'benevole_contrat_relancer', 'benevole_pole_definitif', 'benevole_marquer', 'intervention_decider', 'creer_suivi', 'photos_list', 'photo', 'photo_hd', 'send_email', 'email_reessayer', 'send_libre', 'fichier_ouvrir', 'contrat_envoyer', 'personne_ajouter', 'contrat_personne_televerser', 'contrat_personne_retirer', 'remplir_lien', 'email_ignorer'];
@@ -569,7 +570,8 @@ function equipe_(data) {
   if (op === 'benevole_pole_definitif') return eqVerrouille_(function () { return eqPoleDefinitif_(clean_(data.id), data.pole); });
   if (op === 'personne_ajouter') return eqVerrouille_(function () { return eqPersonneAjouter_(data); });
   if (op === 'personne_email_apercu') return eqPersonneEmailApercu_(data);
-  if (op === 'passerelle_liste') return eqPasserelleListe_(sess, data.frais === true);   // m2.46 : reprendre des personnes d'un autre festival   // m2.21 : l'email « Ta place est confirmée » montré avant l'ajout
+  if (op === 'passerelle_liste') return eqPasserelleListe_(sess, data.frais === true);
+  if (op === 'passerelle_listes') return eqPasserelleListes_();   // m2.50 : listes dorée et noire de l'autre festival   // m2.46 : reprendre des personnes d'un autre festival   // m2.21 : l'email « Ta place est confirmée » montré avant l'ajout
   if (op === 'contrat_envoyer') return eqVerrouille_(function () { return eqContratEnvoyer_(clean_(data.id)); });
   if (op === 'pole_changer') return eqVerrouille_(function () { return eqChangerPole_(sess, clean_(data.id), clean_(data.pole)); });   // m2.37
   if (op === 'status') return eqVerrouille_(function () { return eqStatut_(clean_(data.id), clean_(data.piste), clean_(data.valeur)); });
