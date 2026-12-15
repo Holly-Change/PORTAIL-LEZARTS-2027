@@ -3684,6 +3684,7 @@ function passerelleLignes_() {
     f.getRange(2, 1, f.getLastRow() - 1, cles.length).getValues().forEach(function (l, i) {
       const o = { _onglet: nomOnglet, _rang: i + 2 };
       cles.forEach(function (k, j) { if (k) o[k] = l[j] instanceof Date ? Utilities.formatDate(l[j], 'Europe/Paris', 'yyyy-MM-dd') : String(l[j] == null ? '' : l[j]); });
+      if (/^b[ée]n[ée]vole/i.test(String(o.category || '').trim())) return;   // m2.51 : seulement les participants (les bénévoles passent par leurs listes)
       if (/@/.test(o.email || '')) { o.email = String(o.email).trim().toLowerCase(); sortie.push(o); }
     });
   });
