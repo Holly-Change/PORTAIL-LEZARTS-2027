@@ -3657,7 +3657,7 @@ function passerelleResume_(frais) {
   if (!frais) { const v = c.get(cle); if (v) { try { return JSON.parse(v); } catch (e) { /* refait */ } } }
   const res = passerelleLignes_().map(function (o) { return { e: o.email, c: String(o.category || ''), g: String(o.name || '').slice(0, 120), p: String(o.first_name || '').slice(0, 80), n: String(o.last_name || '').slice(0, 80), t: String(o.phone || '').slice(0, 40), d: String(o.timestamp || '') }; });
   const texte = JSON.stringify(res);
-  if (texte.length < 95000) c.put(cle, texte, 900);
+  try { if (texte.length < 90000) c.put(cle, texte, 900); } catch (e) { Logger.log('Passerelle : résumé trop grand pour le cache'); }
   return res;
 }
 // Les dossiers finals de l'autre festival : une ligne par personne, avec les clés de ce Portail (les colonnes sont lues par leur titre).
@@ -3669,9 +3669,12 @@ function passerelleLignes_() {
   try { classeur = SpreadsheetApp.openById(p.id); } catch (e) { throw new Error('Le Sheet de ' + p.nom + ' ne s’ouvre pas : vérifie qu’il est partagé (lecteur) avec le compte de ce Portail.'); }
   const parTitre = {}; COLUMNS.forEach(function (c) { parTitre[c.label] = c.key; });
   const sortie = [];
-  classeur.getSheets().forEach(function (f) {
+  // m2.48 : d'abord l'onglet « Toutes les inscriptions » (tous les pôles, une seule lecture) ; sinon les onglets des pôles un par un
+  const tout = classeur.getSheetByName('Toutes les inscriptions');
+  const feuilles = tout && tout.getLastRow() >= 2 && String(tout.getRange(1, 1).getValue()).trim() === TITRE_CATEGORIE_ ? [tout] : classeur.getSheets().filter(function (f) { return f.getName() !== 'Toutes les inscriptions'; });
+  feuilles.forEach(function (f) {
     const nomOnglet = f.getName();
-    if (nomOnglet === 'Bénévoles' || nomOnglet === 'Toutes les inscriptions') return;
+    if (nomOnglet === 'Bénévoles') return;
     if (String(f.getRange(1, 1).getValue()).trim() !== TITRE_CATEGORIE_) return;   // m2.46 : seulement les onglets des pôles (1re colonne « Catégorie ») : un appel par onglet
     if (f.getLastRow() < 2) return;
     const cles = f.getRange(1, 1, 1, f.getLastColumn()).getValues()[0].map(function (t) { return parTitre[String(t).trim()] || ''; });
