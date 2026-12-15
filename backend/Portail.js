@@ -735,7 +735,7 @@ function messagePrepare_(cle, prepare) {
 
 // Déclencheur installable : changement d'une cellule dans l'onglet Suivi
 // m2.32 : appelé toutes les 5 min : relit les réglages (garde le script et le cache prêts). Ne change rien.
-function garderAuChaud() { try { EDITION_COURANTE = null; memoVider_(); lireReglages_(); lireTextes_(); } catch (err) { /* rien */ } try { const c = CacheService.getScriptCache(); if (passerelleReglages_().id && !c.get('pass_ko')) passerelleResume_(true); } catch (err2) { try { CacheService.getScriptCache().put('pass_ko', '1', 3600); } catch (e3) { /* rien */ } Logger.log('Passerelle : ' + err2.message); } }   // m2.46 : la liste de l'autre festival reste prête
+function garderAuChaud() { try { EDITION_COURANTE = null; memoVider_(); lireReglages_(); lireTextes_(); } catch (err) { /* rien */ } }   // m2.52 (Holly) : plus de relecture de l'autre festival toutes les 5 minutes ; elle se fait quand quelqu'un ouvre « Reprendre des personnes »
 function surSuiviModifie(e) {
   // Le Sheet modifié dit de quelle édition il s'agit (sans cela, une modification dans l'édition 2 serait lue dans l'édition 1).
   EDITION_COURANTE = null; memoVider_();
@@ -3657,7 +3657,7 @@ function passerelleResume_(frais) {
   if (!frais) { const v = c.get(cle); if (v) { try { return JSON.parse(v); } catch (e) { /* refait */ } } }
   const res = passerelleLignes_().map(function (o) { return { e: o.email, c: String(o.category || ''), g: String(o.name || '').slice(0, 120), p: String(o.first_name || '').slice(0, 80), n: String(o.last_name || '').slice(0, 80), t: String(o.phone || '').slice(0, 40), d: String(o.timestamp || '') }; });
   const texte = JSON.stringify(res);
-  try { if (texte.length < 90000) c.put(cle, texte, 900); } catch (e) { Logger.log('Passerelle : résumé trop grand pour le cache'); }
+  try { if (texte.length < 90000) c.put(cle, texte, 21600); } catch (e) { Logger.log('Passerelle : résumé trop grand pour le cache'); }   // m2.52 : gardé 6 h, relu à chaque ouverture de « Reprendre des personnes »
   return res;
 }
 // Les dossiers finals de l'autre festival : une ligne par personne, avec les clés de ce Portail (les colonnes sont lues par leur titre).
