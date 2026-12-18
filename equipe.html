@@ -1939,8 +1939,21 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
 .passerelle-ligne { display: flex; gap: 8px; align-items: center; padding: 6px 4px; border-bottom: 1px solid #F0F1F7; }
 .passerelle-ligne span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .passerelle-ligne.deja { opacity: .55; }
+/* m2.64 : bouton de la démo en ligne */
+.demo-entree { margin-top: 14px; text-align: center; }
+.demo-entree-ou { margin: 0 0 8px; color: var(--texte-doux, #6b6b80); font-size: 14px; }
+.btn-demo { width: 100%; min-height: 52px; font-size: 18px; background: linear-gradient(135deg, var(--hc-6b2c91, #6B2C91), var(--bouton, #6E5BD0)); color: #fff; border: 0; box-shadow: 0 6px 18px rgba(110, 91, 208, .35); }
+.demo-entree[hidden] { display: none !important; }
+.carte-entraide { background: #fff; border-radius: 12px; padding: 12px 14px; margin: 10px 0; border: 1px solid var(--ligne, #e6e3ef); }
+.carte-entraide.masquee { opacity: .55; }
+/* m2.64 : repas */
+.repas-totaux, .repas-personnes { border-collapse: collapse; width: 100%; margin: 12px 0 20px; background: #fff; border-radius: 12px; overflow: hidden; }
+.repas-totaux th, .repas-totaux td, .repas-personnes th, .repas-personnes td { padding: 8px 10px; border-bottom: 1px solid var(--ligne, #e6e3ef); text-align: left; font-size: 15px; vertical-align: top; }
+.repas-totaux td strong { font-size: 20px; }
+.repas-detail { font-size: 13px; color: var(--texte-doux, #6b6b80); }
+@media print { .menu, #barre-retour, .btn, header, nav { display: none !important; } #vue-repas { display: block !important; } }
 </style>
-<script src="habillage.js?v=m2.63"></script>
+<script src="habillage.js?v=m2.64"></script>
 <script>try { Habillage.depuisMemoire('portail'); } catch (e) { /* habillage facultatif */ }</script>
 <script src="questions-modele.js"></script>
 </head>
@@ -1960,6 +1973,11 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
     <label for="mot-de-passe">Mot de passe</label>
     <input id="mot-de-passe" name="password" type="password" autocomplete="current-password" required>
     <button class="btn" type="submit" id="btn-connexion">Se connecter</button>
+    <div class="demo-entree" id="demo-entree" hidden>   <!-- m2.64 : démo en ligne -->
+      <p class="demo-entree-ou">ou</p>
+      <button class="btn btn-demo" type="button" id="btn-demo">✨ Entrer dans la démo</button>
+      <p class="aide-connexion">Festival fictif, données d’exemple. Essaie tout : rien n’est envoyé pour de vrai.</p>
+    </div>
     <div class="message-erreur" id="erreur-connexion" role="alert"></div>
     <a class="lien-formulaire-connexion" id="lien-formulaire-connexion" href="./" target="_blank" rel="noopener">Aller au formulaire public</a>
     <div class="signature" id="signature-connexion"></div>
@@ -2025,6 +2043,10 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
       <button type="button" data-vue="bplanning" id="menu-bplanning" hidden><span class="ico-nav" data-ico="CALENDAR.png" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span>Planning bénévoles
       </button>
       <button type="button" data-vue="inviter" id="menu-inviter" hidden><span class="ico-nav" data-ico="PARTICIPANTS.png" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M16.5 14.5c2.5.2 4.3 1.9 5 4.5"/></svg></span>Inviter à nouveau
+      </button>
+      <button type="button" data-vue="repas" id="menu-repas" hidden><span class="ico-nav" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3v8M4 3v5a3 3 0 0 0 6 0V3M7 11v10M17 3c-2 0-3 2-3 5s1 4 3 4v9"/></svg></span>Repas
+      </button>
+      <button type="button" data-vue="entraide" id="menu-entraide" hidden><span class="ico-nav" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17h2l2-5h10l2 5h2M7 17a2 2 0 1 0 0 .1M17 17a2 2 0 1 0 0 .1"/></svg></span>Entraide
       </button>
       <button type="button" data-vue="lieux" id="menu-lieux" hidden><span class="ico-nav" data-ico="HOME.png"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/></svg></span>Lieux et infos
       </button>
@@ -2172,6 +2194,8 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
     <section id="vue-bplanning" hidden></section>
     <section id="vue-planning" hidden></section>
     <section id="vue-lieux" hidden></section>
+    <section id="vue-repas" hidden></section>
+    <section id="vue-entraide" hidden></section>
     <section id="vue-stats" hidden>
       <div class="page">
         <div class="titre-page">
@@ -2191,8 +2215,8 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
 
 <script>
 const CLE_DOSSIER = ':' + ((typeof location !== 'undefined' && location.pathname) || '/').replace(/[^\/]*$/, '');   // m2.31 : chaque clé du navigateur porte le dossier du Portail (plusieurs Portails sur le même site)
-const VERSION_PAGE = 'm2.63';   // version de CETTE page : comparée à celle du serveur pour repérer une page restée en mémoire
-const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxrA8B-fuNFLxkKU83vylKfuApGe05800XXqlum_I7mIRzL9VUfgC4WC9v55FTlSj12qA/exec';
+const VERSION_PAGE = 'm2.64';   // version de CETTE page : comparée à celle du serveur pour repérer une page restée en mémoire
+const SCRIPT_URL = 'https://script.google.com/macros/s/A-REMPLIR-ADRESSE-DU-SCRIPT/exec';
 const STATUTS = ['À étudier', 'Accepté', "Liste d'attente", 'Refusé'];
 const STATUTS_BENEVOLES = STATUTS.concat(['Confirmé', 'Désistement']);   // un bénévole peut aussi être confirmé, ou se désister
 // Une icône aquarelle par pôle (dossier assets/ du dépôt GitHub, noms exacts des fichiers du Drive).
@@ -2364,6 +2388,27 @@ $('form-connexion').addEventListener('submit', async (e) => {
     bouton.disabled = false;
     bouton.textContent = 'Se connecter';
   }
+});
+
+// m2.64 : démo en ligne. Le bouton ouvre une session « Visiteur démo » (réglages verrouillés côté serveur). Logo du Portail si le festival n'en a pas.
+function montrerDemo() {
+  $('demo-entree').hidden = false;
+  const lg = $('logo-connexion');
+  if (lg && !lg.getAttribute('src')) { lg.src = 'assets/LOTUS%20PORTAL%20LOGO.png'; lg.alt = 'Portail Festival'; lg.hidden = false; if ($('logo-connexion-anneau')) $('logo-connexion-anneau').hidden = false; }
+}
+$('btn-demo').addEventListener('click', async () => {
+  const b = $('btn-demo'), erreur = $('erreur-connexion');
+  erreur.textContent = ''; b.disabled = true; b.textContent = 'Ouverture de la démo…';
+  try {
+    const r = await appel({ op: 'demo_entrer' }, 25000);
+    if (r.ok && r.token) {
+      jeton = r.token;
+      try { sessionStorage.setItem('equipe_jeton' + CLE_DOSSIER, jeton); } catch (err) { /* stockage indisponible */ }
+      if (r.compte) compte = r.compte;
+      await charger(null);
+    } else erreur.textContent = r.error || 'La démo ne s’ouvre pas pour le moment.';
+  } catch (err) { erreur.textContent = 'Le serveur ne répond pas. Réessaie dans un instant.'; }
+  finally { b.disabled = false; b.textContent = '✨ Entrer dans la démo'; }
 });
 
 // Déconnexion complète : le serveur termine la session et la session administrateur, puis la page repart de zéro (aucune donnée de la personne précédente ne reste en mémoire).
@@ -2920,6 +2965,9 @@ function logoConnexion() {
   if (/^https:\/\/script\.google\.com\/macros\/s\/[\w-]{20,}\/exec$/.test(SCRIPT_URL)) {
     setTimeout(nomParDefaut, 6000);   // le script ne répond pas : le nom du Portail plutôt qu'un titre vide
     fetch(SCRIPT_URL + '?action=config').then((r) => r.json()).then((c) => {
+      if (c && c.ok && c.demo) montrerDemo();   // m2.64
+      if (c && c.ok && c.repas && $('menu-repas')) $('menu-repas').hidden = false;   // m2.64 : repas activés
+      if (c && c.ok && c.entraide && $('menu-entraide')) $('menu-entraide').hidden = false;   // m2.64 : entraide ouverte
       if (c && c.ok && c.habillage && window.Habillage) { Habillage.recu(c.habillage, 'portail'); montrer(); try { Habillage.icone(Object.assign({ nom_edition: c.edition || '' }, c.habillage), SCRIPT_URL); } catch (e) { /* icône facultative */ } }
       nomParDefaut();
     }).catch(nomParDefaut);
@@ -3535,8 +3583,61 @@ document.addEventListener('visibilitychange', () => {
   derniereMajVue = Date.now(); participants = null; benevoles = null; statsDetail = null; charger();
 });
 
+// m2.64 : ENTRAIDE dans le Portail. Toutes les annonces (avec les contacts), masquer ou remettre en ligne.
+async function dessinerEntraide() {
+  const z = $('vue-entraide'); z.textContent = '';
+  z.appendChild(el('h2', '', 'Entraide'));
+  const lien = new URL('entraide.html', location.href).href;
+  const pl = el('p', 'aide-statut', 'Page publique : '); const a = el('a', '', lien); a.href = lien; a.target = '_blank'; a.rel = 'noopener'; pl.appendChild(a); z.appendChild(pl);
+  const info = el('p', 'compte', 'Chargement…'); z.appendChild(info);
+  let r = null; try { r = await appel({ op: 'entraide_liste', token: jeton }, 60000); } catch (e) { r = null; }
+  if (vue !== 'entraide') return;
+  if (!r || !r.ok) { info.textContent = (r && r.error) || 'Liste illisible pour le moment. Réessaie.'; return; }
+  info.textContent = (r.ouvert ? 'Page ouverte. ' : 'Page fermée (Réglages › Entraide). ') + r.annonces.length + ' annonce' + (r.annonces.length > 1 ? 's' : '') + '.';
+  r.annonces.forEach((x) => {
+    const c = el('div', 'carte-entraide' + (x.statut === 'Masquée' ? ' masquee' : ''));
+    c.appendChild(el('strong', '', x.type + ' · ' + x.sens + ' · ' + x.ville));
+    c.appendChild(el('p', '', [x.dates, x.places ? x.places + ' place(s)' : '', x.participation].filter(Boolean).join(' · ')));
+    if (x.details) c.appendChild(el('p', 'aide-statut', x.details));
+    c.appendChild(el('p', 'aide-statut', x.prenom + ' · ' + [x.email, x.tel].filter(Boolean).join(' · ') + ' · ' + x.statut + (x.masquee ? ' (' + x.masquee + ')' : '') + ' · ' + x.date));
+    const b = el('button', 'btn btn-doux-clair', x.statut === 'Masquée' ? 'Remettre en ligne' : 'Masquer'); b.type = 'button';
+    b.addEventListener('click', async () => { b.disabled = true; const rep = await appel({ op: 'entraide_masquer', token: jeton, id: x.id, masquer: x.statut !== 'Masquée' }); if (rep && rep.ok) dessinerEntraide(); else { b.disabled = false; b.textContent = (rep && rep.error) || 'Impossible pour le moment.'; } });
+    c.appendChild(b); z.appendChild(c);
+  });
+}
+// m2.64 : REPAS. Le nombre par jour et par repas (avec les régimes) et la liste des personnes, à imprimer pour la cuisine.
+async function dessinerRepas() {
+  const z = $('vue-repas'); z.textContent = '';
+  z.appendChild(el('h2', '', 'Repas'));
+  const info = el('p', 'compte', 'Chargement…'); z.appendChild(info);
+  let r = null; try { r = await appel({ op: 'repas_liste', token: jeton }, 60000); } catch (e) { r = null; }
+  if (vue !== 'repas') return;
+  if (!r || !r.ok) { info.textContent = (r && r.error) || 'Liste illisible pour le moment. Réessaie.'; return; }
+  if (!r.actif) { info.textContent = 'Les repas ne sont pas activés pour ce festival.'; return; }
+  info.textContent = r.personnes.length + ' personne' + (r.personnes.length > 1 ? 's ont' : ' a') + ' choisi ses repas (dossiers finaux reçus).';
+  const bImp = el('button', 'btn btn-doux-clair', '🖨️ Imprimer pour la cuisine'); bImp.type = 'button'; bImp.addEventListener('click', () => window.print()); z.appendChild(bImp);
+  const jourFr = (iso) => { try { return new Date(iso + 'T12:00:00Z').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }); } catch (e) { return iso; } };
+  const t = el('table', 'repas-totaux'); const h = el('tr', ''); h.appendChild(el('th', '', 'Jour'));
+  r.repas.forEach((x) => h.appendChild(el('th', '', x))); t.appendChild(h);
+  r.jours.forEach((j) => {
+    const tr = el('tr', ''); tr.appendChild(el('th', '', jourFr(j)));
+    r.repas.forEach((x) => { const c = r.par_jour[j][x]; const td = el('td', ''); td.appendChild(el('strong', '', String(c.total)));
+      const det = Object.keys(c.regimes).filter((k) => k !== 'Classique').map((k) => c.regimes[k] + ' ' + k.toLowerCase()).join(', ');
+      if (det) td.appendChild(el('div', 'repas-detail', det)); tr.appendChild(td); });
+    t.appendChild(tr);
+  });
+  z.appendChild(t);
+  z.appendChild(el('h3', '', 'Qui mange quand'));
+  const l = el('table', 'repas-personnes'); const h2 = el('tr', ''); ['Personne', 'Pôle', 'Régime', 'Allergies'].concat(r.jours.map((j) => jourFr(j).split(' ').slice(0, 2).join(' '))).forEach((x) => h2.appendChild(el('th', '', x))); l.appendChild(h2);
+  r.personnes.forEach((p) => {
+    const tr = el('tr', ''); tr.appendChild(el('td', '', p.nom + (p.projet && p.projet !== p.nom ? ' (' + p.projet + ')' : ''))); tr.appendChild(el('td', '', nomPole(p.pole))); tr.appendChild(el('td', '', p.regime)); tr.appendChild(el('td', '', p.allergies || ''));
+    r.jours.forEach((j) => tr.appendChild(el('td', '', (p.repas[j] || []).map((x) => x.slice(0, 3)).join(', '))));
+    l.appendChild(tr);
+  });
+  z.appendChild(l);
+}
 function naviguer(nom) {
-  vue = ['candidatures', 'participants', 'benevoles', 'stats', 'reglages', 'detail', 'inviter', 'planning', 'lieux', 'bplanning', 'inscriptions'].indexOf(nom) >= 0 ? nom : 'accueil';
+  vue = ['candidatures', 'participants', 'benevoles', 'stats', 'reglages', 'detail', 'inviter', 'planning', 'lieux', 'repas', 'entraide', 'bplanning', 'inscriptions'].indexOf(nom) >= 0 ? nom : 'accueil';
   $('vue-bplanning').hidden = vue !== 'bplanning';
   $('vue-inscriptions').hidden = vue !== 'inscriptions';
   if (vue !== 'detail') ficheDepuisInscriptions = vue === 'inscriptions';
@@ -3548,6 +3649,8 @@ function naviguer(nom) {
   $('vue-inviter').hidden = vue !== 'inviter';
   $('vue-planning').hidden = vue !== 'planning';
   $('vue-lieux').hidden = vue !== 'lieux';
+  $('vue-repas').hidden = vue !== 'repas';
+  $('vue-entraide').hidden = vue !== 'entraide';
   $('vue-reglages').hidden = vue !== 'reglages';
   $('vue-detail').hidden = vue !== 'detail';
   majBarreRetour();
@@ -3561,6 +3664,8 @@ function naviguer(nom) {
   else if (vue === 'inviter') dessinerInviter();
   else if (vue === 'planning') dessinerPlanning();
   else if (vue === 'lieux') dessinerLieux();
+  else if (vue === 'repas') dessinerRepas();
+  else if (vue === 'entraide') dessinerEntraide();
   else if (vue === 'bplanning') dessinerBPlanning();
   else if (vue === 'inscriptions') { const premier = !inscriptions; dessinerInscriptions(); if (!premier) chargerInscriptions(true).then((r) => { if (vue === 'inscriptions' && r && r.ok) dessinerInscriptionsListe(); }); }
   else if (vue === 'reglages') chargerReglages();
@@ -4981,6 +5086,24 @@ function construireGeneral(z, r) {
   ct.appendChild(simpleOuiNon('Récap du matin', "Quand c'est activé, chaque référente reçoit chaque jour, vers 8 h, un email s'il y a du nouveau dans son pôle.", r.emails.recap_actif,
     async (v) => gardeReglages(await appelReglages({ op: 'reglages_ecrire', valeurs: { recap_actif: v ? 'OUI' : 'NON' } })), 'recap_actif'));
   z.appendChild(ct);
+  // m2.64 : Repas, Entraide et démo
+  const rp = blocReglages('Repas', "Les participants (pôles avec arrivée et départ) cochent leurs repas jour par jour dans leur dossier final. La cuisine a l'écran « Repas » (menu), à imprimer.");
+  rp.appendChild(simpleOuiNon('Repas par jour', "Quand c'est activé, « Tes repas au festival » apparaît dans l'accueil du dossier final et du lien personnel.", r.repas_actif === 'OUI',
+    async (v) => gardeReglages(await appelReglages({ op: 'reglages_ecrire', valeurs: { repas_actif: v ? 'OUI' : 'NON' } })), 'repas_actif'));
+  const bRp = champsEnregistrables(rp, [['repas_liste', 'Les repas de chaque jour (un par ligne)', r.repas_liste || '', 'Déjeuner', 3],
+    ['repas_regimes', 'Les régimes proposés (un par ligne)', r.repas_regimes || '', 'Végétarien', 4],
+    ['repas_jours_avant', "Jours de repas avant le premier jour du festival (0 si aucun, 1 pour l'installation…)", r.repas_jours_avant || '0', '0']]);
+  bRp.id = 'reg-enregistrer-repas'; z.appendChild(rp);
+  const en = blocReglages('Entraide (covoiturage et logement partagé)', "Une page publique où les festivaliers publient « je propose / je cherche ». Les contacts ne s'affichent qu'au clic. Lien à mettre sur le site du festival : " + new URL('entraide.html', location.href).href);
+  en.appendChild(simpleOuiNon('Page Entraide ouverte', "Fermée : la page affiche un message, rien n'est supprimé. Les annonces se modèrent dans le menu « Entraide ».", r.entraide_ouverte === 'OUI',
+    async (v) => gardeReglages(await appelReglages({ op: 'reglages_ecrire', valeurs: { entraide_ouverte: v ? 'OUI' : 'NON' } })), 'entraide_ouverte'));
+  const bEn = champsEnregistrables(en, [['entraide_texte', "Texte d'accueil de la page (facultatif)", r.entraide_texte || '', 'Partagez vos trajets et vos logements…', 3],
+    ['entraide_couleurs', 'Couleurs : « boheme » (terracotta, rose, moutarde) ou « festival » (couleurs de l’Habillage)', r.entraide_couleurs || 'boheme', 'boheme']]);
+  bEn.id = 'reg-enregistrer-entraide'; z.appendChild(en);
+  const dm = blocReglages('Démo publique', "Seulement en mode TEST. Ajoute « Entrer dans la démo » sur la page de connexion : tout se visite, rien ne se règle.");
+  dm.appendChild(simpleOuiNon('Bouton « Entrer dans la démo »', "À n'utiliser que sur un Portail de démonstration, avec des données inventées.", r.demo_publique === 'OUI',
+    async (v) => gardeReglages(await appelReglages({ op: 'reglages_ecrire', valeurs: { demo_publique: v ? 'OUI' : 'NON' } })), 'demo_publique'));
+  z.appendChild(dm);
   // Données personnelles
   const dd = blocReglages('Texte sur les données personnelles', "Montré en entier avant la case « J'accepte ». Vide : le texte habituel est utilisé.");
   const zd = champReglage('Texte', r.donnees.texte, { long: true, lignes: 10, nom: 'texte-donnees', placeholder: r.donnees.defaut });

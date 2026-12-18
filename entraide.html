@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Entraide · covoiturage et logement partagé</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* m2.53 (Holly, 15 déc) : page publique Entraide, style bohème doux (crème, tuiles arrondies, dessins au trait),
+   aux couleurs du festival : principale, secondaire et accent viennent de l'Habillage (config du script).
+   Les nuances sont calculées avec color-mix : une seule couleur réglée suffit. */
+:root {
+  /* Palette « bohème » par défaut (terracotta, rose poudré, moutarde sur crème).
+     Réglage « entraide_couleurs » = festival : les 3 couleurs de l'Habillage remplacent --p, --s, --a. */
+  --p: #D08A62;          /* terracotta */
+  --s: #F0B9AF;          /* rose poudré */
+  --a: #C99A3B;          /* moutarde */
+  --creme: #F8F1EA;
+  --encre: #5A4038;
+  --doux: #8A7A70;
+  --trait: color-mix(in srgb, var(--p) 55%, #8A6A5A);
+}
+* { box-sizing: border-box; }
+body { margin: 0; font-family: 'Jost', system-ui, sans-serif; color: var(--encre); background: var(--creme); min-height: 100vh;
+  background-image: radial-gradient(color-mix(in srgb, var(--p) 18%, transparent) 1px, transparent 1.5px); background-size: 26px 26px; }
+h1, h2, h3 { font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 600; }
+.ornement { display: block; margin: 0 auto; color: var(--trait); }
+header { text-align: center; padding: 26px 18px 8px; position: relative; overflow: hidden; }
+/* Branches et baies au trait (décor, comme l'exemple) */
+.branche { position: absolute; top: 0; width: 230px; height: 330px; color: var(--trait); pointer-events: none; opacity: .9; }
+.branche.g { left: -40px; } .branche.d { right: -40px; transform: scaleX(-1); }
+@media (max-width: 760px) { .branche { width: 150px; height: 220px; opacity: .55; } }
+.feuilles-bas { display: block; margin: 30px auto 0; color: var(--trait); opacity: .8; }
+header .logo { max-height: 64px; max-width: 180px; margin-bottom: 6px; }
+header .festival { font-size: 12px; letter-spacing: .28em; text-transform: uppercase; color: var(--doux); margin: 4px 0 2px; }
+header h1 { font-size: clamp(44px, 8vw, 72px); margin: 0; line-height: 1; color: var(--encre); }
+header p.accroche { max-width: 560px; margin: 10px auto 0; color: var(--doux); font-size: 17px; line-height: 1.5; }
+.publier { margin-top: 18px; font: 500 15px 'Jost'; letter-spacing: .12em; text-transform: uppercase; border: 0; border-radius: 999px; padding: 14px 30px; background: var(--p); color: #fff; cursor: pointer; box-shadow: 0 10px 24px color-mix(in srgb, var(--p) 30%, transparent); }
+.publier:hover { background: color-mix(in srgb, var(--p) 85%, #000); }
+.compteur { display: flex; gap: 28px; justify-content: center; flex-wrap: wrap; margin: 22px 0 6px; }
+.compteur div { text-align: center; font-size: 11px; letter-spacing: .22em; text-transform: uppercase; color: var(--doux); }
+.compteur b { display: block; font: 600 40px 'Cormorant Garamond', serif; color: var(--encre); letter-spacing: 0; line-height: 1; }
+main { max-width: 1000px; margin: 0 auto; padding: 0 16px 60px; }
+.onglets { display: flex; gap: 12px; justify-content: center; margin: 22px 0 12px; flex-wrap: wrap; }
+.onglet { display: flex; align-items: center; gap: 10px; font: 500 15px 'Jost'; letter-spacing: .08em; text-transform: uppercase; border: 1.5px solid color-mix(in srgb, var(--p) 30%, transparent); cursor: pointer; padding: 10px 20px; border-radius: 18px; background: #FFFCF8; color: var(--encre); }
+.onglet svg { width: 26px; height: 26px; }
+.onglet[aria-selected="true"] { background: color-mix(in srgb, var(--p) 16%, #FFF8F1); border-color: var(--p); }
+.filtres { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; align-items: center; margin-bottom: 22px; }
+.puce { font: 500 14px 'Jost'; border: 1.5px solid color-mix(in srgb, var(--encre) 14%, transparent); background: #FFFCF8; border-radius: 999px; padding: 7px 16px; cursor: pointer; color: var(--encre); }
+.puce[aria-pressed="true"] { border-color: var(--p); color: var(--p); background: color-mix(in srgb, var(--p) 10%, #FFFCF8); }
+.filtres input { font: inherit; padding: 9px 16px; border-radius: 999px; border: 1.5px solid color-mix(in srgb, var(--encre) 14%, transparent); min-width: 220px; background: #FFFCF8; }
+.grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; }
+/* Une annonce = une tuile douce, comme une icône d'application */
+.billet { position: relative; background: color-mix(in srgb, var(--p) 9%, #FFFBF6); border-radius: 26px; padding: 20px 20px 18px; box-shadow: 0 2px 0 color-mix(in srgb, var(--p) 12%, transparent); transition: transform .2s; }
+.billet:hover { transform: translateY(-2px); }
+.billet.cherche { background: color-mix(in srgb, var(--s) 16%, #FFFBF6); }
+.billet.logement { background: color-mix(in srgb, var(--a) 12%, #FFFBF6); }
+.billet.logement.cherche { background: color-mix(in srgb, var(--s) 10%, color-mix(in srgb, var(--a) 8%, #FFFBF6)); }
+.pastille { width: 62px; height: 62px; border-radius: 20px; display: grid; place-items: center; background: color-mix(in srgb, var(--p) 22%, #FFF8F1); color: var(--trait); margin-bottom: 12px; }
+.billet.cherche .pastille { background: color-mix(in srgb, var(--s) 30%, #FFF8F1); }
+.billet.logement .pastille { background: color-mix(in srgb, var(--a) 26%, #FFF8F1); }
+.pastille svg { width: 36px; height: 36px; }
+.sens { font-size: 11px; letter-spacing: .22em; text-transform: uppercase; color: var(--doux); }
+.corps h3 { margin: 2px 0 0; font-size: 27px; line-height: 1.05; }
+.corps .qui { color: var(--doux); font-size: 14px; margin: 4px 0 10px; }
+.lignes { display: grid; gap: 4px; font-size: 15px; }
+.places { display: inline-block; margin-top: 10px; font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: var(--encre); border: 1px solid color-mix(in srgb, var(--encre) 20%, transparent); border-radius: 999px; padding: 4px 12px; }
+.details { margin: 10px 0 0; font-size: 14px; color: var(--doux); white-space: pre-wrap; font-style: italic; }
+.voir { margin-top: 14px; font: 500 13px 'Jost'; letter-spacing: .12em; text-transform: uppercase; border: 1.5px solid var(--encre); border-radius: 999px; padding: 8px 16px; background: transparent; color: var(--encre); cursor: pointer; }
+.voir:hover { background: var(--encre); color: #fff; }
+.contact { margin-top: 12px; padding: 12px 14px; border-radius: 16px; background: #FFFCF8; font-weight: 500; overflow-wrap: anywhere; line-height: 1.8; }
+.contact a { color: var(--encre); }
+.tampon { position: absolute; top: 20px; right: 20px; font-size: 11px; letter-spacing: .2em; color: var(--doux); border: 1px solid color-mix(in srgb, var(--doux) 50%, transparent); padding: 3px 10px; border-radius: 999px; background: #FFFCF8; }
+.billet.complete > *:not(.tampon) { opacity: .5; }
+.vide-liste { text-align: center; padding: 40px 16px; color: var(--doux); font-size: 17px; }
+.voile { position: fixed; inset: 0; background: color-mix(in srgb, var(--encre) 40%, transparent); display: none; align-items: flex-start; justify-content: center; padding: 20px 12px; overflow: auto; z-index: 10; }
+.voile.ouvert { display: flex; }
+.fenetre { background: var(--creme); border-radius: 28px; width: 100%; max-width: 560px; padding: 26px; box-shadow: 0 20px 60px rgba(0,0,0,.2); position: relative; }
+.fenetre h2 { margin: 0 0 12px; font-size: 34px; }
+.fermer { position: absolute; top: 14px; right: 18px; border: 0; background: none; font-size: 26px; cursor: pointer; color: var(--doux); }
+.choix { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 6px 0 14px; }
+.choix button { font: 500 14px 'Jost'; letter-spacing: .08em; text-transform: uppercase; padding: 14px 8px; border-radius: 20px; border: 1.5px solid color-mix(in srgb, var(--encre) 12%, transparent); background: #FFFCF8; cursor: pointer; color: var(--encre); }
+.choix button svg { display: block; width: 34px; height: 34px; margin: 0 auto 6px; color: var(--trait); }
+.choix button[aria-pressed="true"] { border-color: var(--p); background: color-mix(in srgb, var(--p) 14%, #FFF8F1); }
+label { display: block; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--doux); margin: 12px 0 5px; }
+input[type="text"], input[type="email"], input[type="tel"], textarea { width: 100%; font: inherit; padding: 11px 14px; border-radius: 14px; border: 1.5px solid color-mix(in srgb, var(--encre) 12%, transparent); background: #FFFCF8; color: var(--encre); }
+textarea { min-height: 80px; }
+.deux { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.case { display: flex; gap: 10px; align-items: center; font-size: 15px; letter-spacing: 0; text-transform: none; color: var(--encre); margin: 8px 0; }
+.case input { width: 18px; height: 18px; accent-color: var(--p); }
+.aide { font-size: 13px; color: var(--doux); margin: 4px 0 0; }
+.btn { font: 500 14px 'Jost'; letter-spacing: .12em; text-transform: uppercase; border: 0; border-radius: 999px; padding: 13px 24px; background: var(--p); color: #fff; cursor: pointer; margin-top: 16px; }
+.btn.doux { background: #FFFCF8; color: var(--encre); border: 1.5px solid color-mix(in srgb, var(--encre) 18%, transparent); }
+.btn[disabled] { opacity: .6; cursor: wait; }
+.msg { margin-top: 12px; padding: 10px 14px; border-radius: 14px; font-weight: 500; display: none; }
+.msg.ko { display: block; background: #F7E1DC; color: #8C3B2E; }
+.msg.ok { display: block; background: color-mix(in srgb, var(--p) 14%, #FFFCF8); color: var(--encre); }
+.robot { display: flex; align-items: center; gap: 12px; border: 1.5px solid color-mix(in srgb, var(--encre) 14%, transparent); border-radius: 16px; padding: 12px 14px; margin: 12px 0; font-size: 15px; letter-spacing: 0; text-transform: none; color: var(--encre); cursor: pointer; background: #FFFCF8; }
+.robot input { width: 22px; height: 22px; accent-color: var(--p); }
+.hp { position: absolute; left: -9999px; }
+.bandeau-demo { background: var(--encre); color: #fff; text-align: center; padding: 6px; font-size: 13px; }
+.mienne { background: #FFFCF8; border-radius: 26px; padding: 20px; margin: 10px 0 18px; border: 1.5px dashed var(--p); }
+.mienne h2 { margin: 0 0 6px; font-size: 28px; }
+footer { text-align: center; color: var(--doux); font-size: 13px; padding: 20px; }
+canvas#confettis { display: none; }
+@media (max-width: 520px) { .publier { width: 100%; } .compteur { gap: 18px; } }
+</style>
+</head>
+<body>
+<div class="bandeau-demo" id="bandeau-demo" hidden>Aperçu avec des annonces d’exemple : rien n’est enregistré.</div>
+<header>
+  <div class="branche g" id="branche-g" aria-hidden="true"></div><div class="branche d" id="branche-d" aria-hidden="true"></div>
+  <div id="soleil"></div>
+  <img class="logo" id="logo" alt="" hidden>
+  <p class="festival" id="nom-festival">Le festival</p>
+  <h1>Entraide</h1>
+  <p class="accroche" id="accroche">Partage la route et le toit : trouve un covoiturage ou une place pour dormir, ou propose les tiennes.</p>
+  <button class="publier publier-haut" id="btn-publier">＋ Publier une annonce</button>
+  <div class="compteur" id="compteur"></div>
+</header>
+<main>
+  <div class="mienne" id="mienne" hidden></div>
+  <div class="onglets" role="tablist">
+    <button class="onglet" role="tab" id="t-covoiturage" aria-selected="true"><span data-icone="voiture"></span>Covoiturage</button>
+    <button class="onglet" role="tab" id="t-logement" aria-selected="false"><span data-icone="tente"></span>Logement partagé</button>
+  </div>
+  <div class="filtres">
+    <button class="puce" data-sens="" aria-pressed="true">Tout</button>
+    <button class="puce" data-sens="Je propose" aria-pressed="false">Je propose</button>
+    <button class="puce" data-sens="Je cherche" aria-pressed="false">Je cherche</button>
+    <input type="search" id="recherche" placeholder="Ville, date…" aria-label="Chercher une ville ou une date">
+  </div>
+  <div class="grille" id="grille" aria-live="polite"></div>
+  <p class="vide-liste" id="chargement">Chargement des annonces…</p>
+</main>
+<footer>Le téléphone et l’email ne s’affichent qu’au clic, pour éviter les robots. Chaque auteur peut modifier ou retirer son annonce avec le lien reçu par email.</footer>
+
+<!-- Publier / modifier -->
+<div class="voile" id="voile-publier" role="dialog" aria-modal="true" aria-labelledby="titre-publier">
+  <div class="fenetre">
+    <button class="fermer" data-fermer aria-label="Fermer">×</button>
+    <h2 id="titre-publier">Ta petite annonce</h2>
+    <div class="choix" id="choix-type">
+      <button type="button" data-type="covoiturage" aria-pressed="true"><span data-icone="voiture"></span>Covoiturage</button>
+      <button type="button" data-type="logement" aria-pressed="false"><span data-icone="tente"></span>Logement</button>
+    </div>
+    <div class="choix" id="choix-sens">
+      <button type="button" data-sens="propose" aria-pressed="true"><span data-icone="main"></span>Je propose</button>
+      <button type="button" data-sens="cherche" aria-pressed="false"><span data-icone="loupe"></span>Je cherche</button>
+    </div>
+    <div class="deux">
+      <div><label for="f-prenom">Prénom</label><input type="text" id="f-prenom" maxlength="60" autocomplete="given-name"></div>
+      <div><label for="f-places" id="l-places">Places</label><input type="text" id="f-places" maxlength="20" inputmode="numeric" placeholder="Ex. 3"></div>
+    </div>
+    <label for="f-ville" id="l-ville">Ville de départ</label><input type="text" id="f-ville" maxlength="80" placeholder="Ex. Bordeaux">
+    <label for="f-dates">Dates</label><input type="text" id="f-dates" maxlength="120" placeholder="Ex. aller le 4 août, retour le 8 au matin">
+    <label for="f-part" id="l-part">Participation aux frais (facultatif)</label><input type="text" id="f-part" maxlength="60" placeholder="Ex. 15 € ou à voir ensemble">
+    <label for="f-details">Un petit mot (facultatif)</label><textarea id="f-details" maxlength="800" placeholder="Musique dans la voiture, animaux, horaires souples…"></textarea>
+    <label for="f-email">Ton email (jamais affiché sans ton accord)</label><input type="email" id="f-email" maxlength="120" autocomplete="email">
+    <p class="aide">Tu y reçois le lien pour modifier, marquer « complet » ou retirer ton annonce.</p>
+    <label for="f-tel">Ton téléphone (facultatif)</label><input type="tel" id="f-tel" maxlength="30" autocomplete="tel">
+    <label class="case"><input type="checkbox" id="f-mtel"> Montrer mon téléphone au clic</label>
+    <label class="case"><input type="checkbox" id="f-memail" checked> Montrer mon email au clic</label>
+    <input type="text" class="hp" id="f-hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <button class="btn" id="btn-envoyer" type="button">Publier</button>
+    <div class="msg" id="msg-publier" role="alert"></div>
+  </div>
+</div>
+
+<!-- Voir le contact -->
+<div class="voile" id="voile-contact" role="dialog" aria-modal="true" aria-labelledby="titre-contact">
+  <div class="fenetre">
+    <button class="fermer" data-fermer aria-label="Fermer">×</button>
+    <h2 id="titre-contact">Contacter <span id="c-prenom"></span></h2>
+    <label class="robot"><input type="checkbox" id="c-robot"> Je ne suis pas un robot</label>
+    <button class="btn" id="btn-contact" type="button">Voir le contact</button>
+    <div class="contact" id="c-res" hidden></div>
+    <div class="msg" id="msg-contact" role="alert"></div>
+    <p class="aide">Présente-toi, dis de quelle annonce tu parles, et mettez-vous d’accord directement. Le festival n’organise pas les trajets ni les logements.</p>
+  </div>
+</div>
+<canvas id="confettis" aria-hidden="true"></canvas>
+
+<script>
+'use strict';
+// m2.53 : l'adresse du script est lue dans index.html (même dossier), là où l'outil de déploiement la remplit.
+const $ = (id) => document.getElementById(id);
+const P = new URLSearchParams(location.search);
+const DEMO = P.has('demo');
+let SCRIPT = '', PREUVE = '', ANNONCES = [], TYPE = 'Covoiturage', SENS = '', JETON = P.get('a') || '', MIENNE = null;
+const ICONES = {
+  voiture: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 30v-6l5-9h22l5 9v6"/><path d="M6 30h36v6H6z"/><circle cx="14" cy="36" r="3.5"/><circle cx="34" cy="36" r="3.5"/><path d="M14 24h20"/><path d="M24 6v3M17 8l1.5 2.5M31 8l-1.5 2.5"/></svg>',
+  tente: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 40 24 10l18 30z"/><path d="M24 10v30M18 40l6-12 6 12"/><path d="M38 8a4 4 0 1 0 3 6 5 5 0 0 1-3-6z"/><path d="M4 40h40"/></svg>',
+  loupe: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="21" cy="21" r="11"/><path d="m29 29 11 11"/><path d="M21 14v14M14 21h14" opacity=".5"/></svg>',
+  main: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M16 26V12a2.5 2.5 0 0 1 5 0v11M21 22V9a2.5 2.5 0 0 1 5 0v13M26 22V11a2.5 2.5 0 0 1 5 0v13M31 24v-6a2.5 2.5 0 0 1 5 0v10c0 7-5 12-11 12h-2c-5 0-8-3-10-7l-4-7a2.5 2.5 0 0 1 4-3l3 3"/></svg>'
+};
+const BRANCHE = '<svg viewBox="0 0 230 330" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">'
+  + '<path d="M10 0C40 60 70 110 80 190c6 50 0 90-10 140"/><path d="M40 60c20-10 40-8 60 4M58 104c22-6 44 0 62 16M72 150c20 0 40 10 52 26M80 200c18 4 32 16 40 32"/>'
+  + '<path d="M40 60c-14 8-24 22-28 40M60 104c-16 10-24 26-26 44M74 152c-14 12-20 28-20 46"/>'
+  + ['M100 64q14-14 30-10q-6 18-30 10z', 'M120 120q16-12 32-4q-8 18-32 4z', 'M124 176q18-6 30 8q-14 12-30-8z', 'M12 100q-10-16-4-32q16 8 4 32z', 'M34 148q-14-12-12-30q16 6 12 30z', 'M54 198q-14-10-14-28q16 4 14 28z'].map(function (d) { return '<path d="' + d + '" fill="color-mix(in srgb, var(--s) 45%, transparent)"/>'; }).join('')
+  + [[118, 232, 5], [128, 244, 4], [110, 246, 4.5], [140, 64, 4], [148, 74, 3.5], [30, 40, 4], [22, 52, 3.5]].map(function (c) { return '<circle cx="' + c[0] + '" cy="' + c[1] + '" r="' + c[2] + '" fill="var(--a)" stroke="none" opacity=".85"/>'; }).join('')
+  + '<path d="M170 30l2 5 5 2-5 2-2 5-2-5-5-2 5-2zM190 120l1.5 3 3 1.5-3 1.5-1.5 3-1.5-3-3-1.5 3-1.5z"/><circle cx="160" cy="220" r="1.4"/><circle cx="200" cy="80" r="1.2"/></svg>';
+const FEUILLES_BAS = '<svg class="feuilles-bas" width="220" height="40" viewBox="0 0 220 40" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"><path d="M10 20h200"/><path d="M110 8a6 6 0 1 0 5 9 7 7 0 0 1-5-9z"/>'
+  + [30, 60, 160, 190].map(function (x, i) { return '<path d="M' + x + ' 20q8 -' + (10 + i % 2 * 4) + ' 18 -6M' + x + ' 20q8 ' + (10 + i % 2 * 4) + ' 18 6" fill="color-mix(in srgb, var(--s) 40%, transparent)"/>'; }).join('') + '<circle cx="84" cy="20" r="3" fill="var(--a)" stroke="none"/><circle cx="136" cy="20" r="3" fill="var(--a)" stroke="none"/></svg>';
+const SOLEIL = '<svg class="ornement" width="120" height="60" viewBox="0 0 120 60" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"><path d="M38 56a22 22 0 0 1 44 0"/><path d="M48 56a12 12 0 0 1 24 0"/>' + Array.from({ length: 13 }, (x, i) => { const a = Math.PI * (i / 12), r1 = 27, r2 = i % 2 ? 36 : 42; return '<path d="M' + (60 - Math.cos(a) * r1).toFixed(1) + ' ' + (56 - Math.sin(a) * r1).toFixed(1) + 'L' + (60 - Math.cos(a) * r2).toFixed(1) + ' ' + (56 - Math.sin(a) * r2).toFixed(1) + '"/>'; }).join('') + '<path d="M10 20l2 4 4 2-4 2-2 4-2-4-4-2 4-2zM108 14l1.5 3 3 1.5-3 1.5-1.5 3-1.5-3-3-1.5 3-1.5z"/><circle cx="96" cy="40" r="1.5"/><circle cx="22" cy="44" r="1.5"/></svg>';
+const EXEMPLES = [
+  { id: 'd1', type: 'Covoiturage', sens: 'Je propose', prenom: 'Léa', ville: 'Bordeaux', dates: 'Aller mercredi 4 août vers 10 h, retour dimanche soir', places: '3', participation: '15 €', details: 'Playlist ecstatic garantie 🎶 Coffre assez grand pour une tente.', statut: 'Ouverte', a_tel: true, a_email: true },
+  { id: 'd2', type: 'Covoiturage', sens: 'Je cherche', prenom: 'Malik', ville: 'Toulouse', dates: 'Aller le 4, retour le 8', places: '1', participation: 'Je partage l’essence', details: 'Je voyage léger, un sac et un tambour.', statut: 'Ouverte', a_tel: false, a_email: true },
+  { id: 'd3', type: 'Covoiturage', sens: 'Je propose', prenom: 'Claire', ville: 'Périgueux (gare)', dates: 'Navettes le 4 août, 14 h et 18 h', places: '4', participation: 'Gratuit', details: '', statut: 'Complète', a_tel: true, a_email: false },
+  { id: 'd4', type: 'Logement partagé', sens: 'Je propose', prenom: 'Sam', ville: 'Grande tente cloche, camping du festival', dates: 'Du 4 au 8 août', places: '2', participation: '', details: 'Matelas pour une personne, amène ton duvet ✨', statut: 'Ouverte', a_tel: true, a_email: true },
+  { id: 'd5', type: 'Logement partagé', sens: 'Je cherche', prenom: 'Nina', ville: 'Gîte ou chambre à Montignac', dates: 'Nuits du 5 au 7', places: '1', participation: 'Jusqu’à 30 € la nuit', details: 'Calme et non fumeuse.', statut: 'Ouverte', a_tel: false, a_email: true }
+];
+function fanions() { const f = $('fanions'), c = ['var(--p)', 'var(--p2)', 'var(--p3)', 'var(--p4)']; for (let i = 0, x = 6; x < 2400; i++, x += 44) { const s = document.createElement('span'); s.style.left = x + 'px'; s.style.borderTopColor = c[i % 4]; f.appendChild(s); } }
+async function adresseScript() {
+  try { const t = await (await fetch('index.html', { cache: 'no-store' })).text(); const m = /scriptUrl:\s*'([^']+\/exec)'/.exec(t); return m && !/A-REMPLIR/.test(m[1]) ? m[1] : ''; } catch (e) { return ''; }
+}
+async function appel(corps) {
+  const r = await fetch(SCRIPT, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(corps) });
+  return r.json();
+}
+function texte(el, t) { el.textContent = t == null ? '' : String(t); return el; }
+function nouveau(tag, cls, t) { const e = document.createElement(tag); if (cls) e.className = cls; if (t != null) e.textContent = t; return e; }
+function dessiner() {
+  const g = $('grille'); g.innerHTML = '';
+  const q = $('recherche').value.trim().toLowerCase();
+  const liste = ANNONCES.filter((a) => a.type === TYPE && (!SENS || a.sens === SENS) && (!q || [a.ville, a.dates, a.prenom, a.details].join(' ').toLowerCase().indexOf(q) >= 0));
+  $('chargement').hidden = true;
+  if (!liste.length) {
+    const v = nouveau('div', 'vide-liste'); v.style.gridColumn = '1 / -1';
+    v.appendChild(document.createTextNode('Pas encore d’annonce ici. Publie la première !'));
+    g.appendChild(v);
+  }
+  liste.forEach((a) => {
+    const logement = a.type !== 'Covoiturage', cherche = a.sens === 'Je cherche';
+    const b = nouveau('article', 'billet' + (logement ? ' logement' : '') + (cherche ? ' cherche' : '') + (a.statut === 'Complète' ? ' complete' : ''));
+    const c = nouveau('div', 'corps');
+    const pa = nouveau('div', 'pastille'); pa.innerHTML = cherche ? ICONES.loupe : (logement ? ICONES.tente : ICONES.voiture); c.appendChild(pa);
+    c.appendChild(nouveau('div', 'sens', cherche ? 'Je cherche' : 'Je propose'));
+    c.appendChild(nouveau('h3', '', a.ville));
+    c.appendChild(nouveau('p', 'qui', a.prenom));
+    const l = nouveau('div', 'lignes'); l.appendChild(nouveau('div', '', a.dates)); if (a.participation) l.appendChild(nouveau('div', '', a.participation)); c.appendChild(l);
+    const n = Math.min(parseInt(a.places, 10) || 0, 8);
+    if (n) c.appendChild(nouveau('div', 'places', n + (logement ? ' couchage' : ' place') + (n > 1 ? 's' : '')));
+    if (a.details) c.appendChild(nouveau('p', 'details', a.details));
+    if (a.statut === 'Complète') b.appendChild(nouveau('div', 'tampon', 'COMPLET'));
+    else { const v = nouveau('button', 'voir', 'Voir le contact'); v.type = 'button'; v.addEventListener('click', () => ouvrirContact(a)); c.appendChild(v); }
+    b.appendChild(c); g.appendChild(b);
+  });
+  const ouvertes = ANNONCES.filter((a) => a.statut === 'Ouverte');
+  const places = ouvertes.filter((a) => a.sens === 'Je propose').reduce((t, a) => t + (parseInt(a.places, 10) || 0), 0);
+  const cp = $('compteur'); cp.innerHTML = '';
+  [[ANNONCES.filter((a) => a.type === 'Covoiturage').length, 'trajets'], [ANNONCES.filter((a) => a.type !== 'Covoiturage').length, 'logements'], [places, 'places offertes']].forEach((x) => { const d = nouveau('div'); d.appendChild(nouveau('b', '', x[0])); d.appendChild(document.createTextNode(x[1])); cp.appendChild(d); });
+}
+function ouvrir(id) { $(id).classList.add('ouvert'); }
+function fermer(v) { v.classList.remove('ouvert'); }
+document.querySelectorAll('[data-fermer]').forEach((b) => b.addEventListener('click', () => fermer(b.closest('.voile'))));
+document.querySelectorAll('.voile').forEach((v) => v.addEventListener('click', (e) => { if (e.target === v) fermer(v); }));
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') document.querySelectorAll('.voile.ouvert').forEach(fermer); });
+['covoiturage', 'logement'].forEach((t) => $('t-' + t).addEventListener('click', () => { TYPE = t === 'covoiturage' ? 'Covoiturage' : 'Logement partagé'; $('t-covoiturage').setAttribute('aria-selected', String(t === 'covoiturage')); $('t-logement').setAttribute('aria-selected', String(t !== 'covoiturage')); dessiner(); }));
+document.querySelectorAll('.filtres .puce').forEach((b) => b.addEventListener('click', () => { SENS = b.dataset.sens; document.querySelectorAll('.filtres .puce').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); dessiner(); }));
+$('recherche').addEventListener('input', dessiner);
+// --- publier
+let fType = 'covoiturage', fSens = 'propose';
+function choix(zone, attr, val) { document.querySelectorAll('#' + zone + ' button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset[attr] === val))); }
+function libelles() {
+  const log = fType === 'logement';
+  texte($('l-ville'), log ? (fSens === 'propose' ? 'Ton logement (lieu, type)' : 'Le logement que tu cherches') : (fSens === 'propose' ? 'Ville de départ' : 'D’où pars-tu ?'));
+  $('f-ville').placeholder = log ? 'Ex. tente au camping, chambre à Montignac' : 'Ex. Bordeaux';
+  texte($('l-places'), log ? 'Couchages' : 'Places');
+  texte($('l-part'), log ? 'Prix ou participation (facultatif)' : 'Participation aux frais (facultatif)');
+}
+$('choix-type').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; fType = b.dataset.type; choix('choix-type', 'type', fType); libelles(); });
+$('choix-sens').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; fSens = b.dataset.sens; choix('choix-sens', 'sens', fSens); libelles(); });
+$('btn-publier').addEventListener('click', () => { if (!MIENNE) { fType = TYPE === 'Covoiturage' ? 'covoiturage' : 'logement'; choix('choix-type', 'type', fType); libelles(); } $('msg-publier').className = 'msg'; ouvrir('voile-publier'); $('f-prenom').focus(); });
+function corpsAnnonce() {
+  return { type: fType, sens: fSens, prenom: $('f-prenom').value, places: $('f-places').value, ville: $('f-ville').value, dates: $('f-dates').value, participation: $('f-part').value, details: $('f-details').value,
+    email: $('f-email').value, tel: $('f-tel').value, montrer_tel: $('f-mtel').checked, montrer_email: $('f-memail').checked, honeypot: $('f-hp').value };
+}
+$('btn-envoyer').addEventListener('click', async () => {
+  const b = $('btn-envoyer'), m = $('msg-publier'); m.className = 'msg';
+  const c = corpsAnnonce();
+  if (DEMO) { m.className = 'msg ok'; m.textContent = 'Aperçu : dans la vraie page, ton annonce serait en ligne et tu recevrais ton lien par email.'; confettis(); return; }
+  b.disabled = true;
+  let r = null; try { r = await appel(Object.assign({ kind: MIENNE ? 'entraide_modifier' : 'entraide_publier', jeton: JETON }, c)); } catch (e) { r = { ok: false, error: 'Pas de réponse. Vérifie ta connexion et réessaie.' }; }
+  b.disabled = false;
+  if (!r || !r.ok) { m.className = 'msg ko'; m.textContent = (r && r.error) || 'Envoi impossible.'; return; }
+  m.className = 'msg ok'; m.textContent = MIENNE ? 'Annonce modifiée.' : 'C’est en ligne ! Regarde tes emails : tu y trouves ton lien pour la modifier ou la retirer.';
+  confettis(); charger();
+  setTimeout(() => fermer($('voile-publier')), 2600);
+});
+// --- contact
+let cible = null;
+function ouvrirContact(a) { cible = a; texte($('c-prenom'), a.prenom); $('c-robot').checked = false; $('c-res').hidden = true; $('msg-contact').className = 'msg'; ouvrir('voile-contact'); }
+$('btn-contact').addEventListener('click', async () => {
+  const m = $('msg-contact'), res = $('c-res'); m.className = 'msg';
+  if (!$('c-robot').checked) { m.className = 'msg ko'; m.textContent = 'Coche « Je ne suis pas un robot ».'; return; }
+  let r;
+  if (DEMO) r = { ok: true, prenom: cible.prenom, tel: cible.a_tel ? '06 12 34 56 78' : '', email: cible.a_email ? cible.prenom.toLowerCase() + '@exemple.fr' : '' };
+  else { try { r = await appel({ kind: 'entraide_contact', id: cible.id, preuve: PREUVE, humain: true }); } catch (e) { r = { ok: false, error: 'Pas de réponse. Réessaie.' }; } }
+  if (!r || !r.ok) { m.className = 'msg ko'; m.textContent = (r && r.error) || 'Impossible d’afficher le contact.'; return; }
+  res.innerHTML = '';
+  if (r.tel) { const a = nouveau('a', '', r.tel); a.href = 'tel:' + r.tel.replace(/[^\d+]/g, ''); res.appendChild(a); res.appendChild(document.createElement('br')); }
+  if (r.email) { const a = nouveau('a', '', r.email); a.href = 'mailto:' + r.email; res.appendChild(a); }
+  res.hidden = false;
+});
+// --- mon annonce (lien privé ?a=)
+function remplir(a) {
+  fType = a.type_cle || 'covoiturage'; fSens = a.sens_cle || 'propose'; choix('choix-type', 'type', fType); choix('choix-sens', 'sens', fSens); libelles();
+  $('f-prenom').value = a.prenom || ''; $('f-places').value = a.places || ''; $('f-ville').value = a.ville || ''; $('f-dates').value = a.dates || ''; $('f-part').value = a.participation || ''; $('f-details').value = a.details || '';
+  $('f-email').value = a.email || ''; $('f-email').disabled = true; $('f-tel').value = a.tel || ''; $('f-mtel').checked = !!a.montrer_tel; $('f-memail').checked = !!a.montrer_email;
+}
+function dessinerMienne() {
+  const z = $('mienne'); z.innerHTML = ''; z.hidden = false;
+  z.appendChild(nouveau('h2', '', 'Ton annonce'));
+  z.appendChild(nouveau('p', '', MIENNE.type + ' · ' + MIENNE.sens.toLowerCase() + ' · ' + MIENNE.ville + ' · ' + MIENNE.dates));
+  z.appendChild(nouveau('p', 'aide', MIENNE.masquee ? 'L’équipe du festival a masqué cette annonce. Écris-lui si tu penses que c’est une erreur.' : 'État : ' + MIENNE.statut));
+  const act = nouveau('div', ''); act.style.display = 'flex'; act.style.gap = '8px'; act.style.flexWrap = 'wrap';
+  const bout = (t, cls, f) => { const b = nouveau('button', 'btn ' + cls, t); b.type = 'button'; b.addEventListener('click', f); act.appendChild(b); };
+  bout('Modifier', 'doux', () => { remplir(MIENNE); ouvrir('voile-publier'); });
+  if (MIENNE.statut !== 'Complète') bout('C’est complet', 'doux', () => statut('complete'));
+  if (MIENNE.statut !== 'Ouverte') bout('Remettre en ligne', 'doux', () => statut('ouverte'));
+  if (MIENNE.statut !== 'Retirée') bout('Retirer', 'doux', () => statut('retiree'));
+  z.appendChild(act);
+}
+async function statut(s) {
+  let r = null; try { r = await appel({ kind: 'entraide_modifier', jeton: JETON, statut: s }); } catch (e) { r = null; }
+  if (r && r.ok) { MIENNE.statut = r.statut; dessinerMienne(); charger(); if (s === 'complete') confettis(); }
+}
+// --- confettis (petits, légers)
+function confettis() { return;   // pas de confettis (Holly : pas une fête d'enfants)
+  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const cv = $('confettis'), x = cv.getContext('2d'); cv.width = innerWidth; cv.height = innerHeight;
+  const cs = ['#6E5BD0', '#F2A541', '#E85D75', '#2BB3A3', '#FFD84D'];
+  const ps = Array.from({ length: 140 }, () => ({ x: innerWidth / 2, y: innerHeight * .7, vx: (Math.random() - .5) * 14, vy: -Math.random() * 16 - 6, r: Math.random() * 6 + 4, c: cs[Math.floor(Math.random() * cs.length)], a: Math.random() * 6 }));
+  let t = 0; (function pas() { x.clearRect(0, 0, cv.width, cv.height); ps.forEach((p) => { p.x += p.vx; p.y += p.vy; p.vy += .45; p.a += .2; x.save(); x.translate(p.x, p.y); x.rotate(p.a); x.fillStyle = p.c; x.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2); x.restore(); }); if (++t < 110) requestAnimationFrame(pas); else x.clearRect(0, 0, cv.width, cv.height); })();
+}
+// --- couleurs et logo du festival (config publique), puis les annonces
+async function charger() {
+  if (DEMO) { ANNONCES = EXEMPLES; dessiner(); return; }
+  let r = null; try { r = await appel({ kind: 'entraide_liste' }); } catch (e) { r = null; }
+  if (!r || !r.ok) { $('chargement').textContent = 'La page ne répond pas pour le moment. Réessaie dans un instant.'; return; }
+  PREUVE = r.preuve; texte($('nom-festival'), r.festival); if (r.couleurs === 'festival') couleurs(HAB, true);   // m2.53 : bohème par défaut, ou les couleurs du festival if (r.texte) texte($('accroche'), r.texte);
+  if (!r.ouvert) { $('chargement').textContent = 'La page Entraide n’est pas encore ouverte. Reviens bientôt !'; $('btn-publier').hidden = true; return; }
+  ANNONCES = r.annonces; dessiner();
+}
+// Les couleurs du festival : d'abord celles gardées par le Portail dans ce navigateur, puis celles du script.
+function couleurs(h, festival) { if (!h) return; if (h.logo) { $('logo').src = h.logo; $('logo').hidden = false; } if (!festival) return; const r = document.documentElement.style; if (h.principale) r.setProperty('--p', h.principale); if (h.secondaire) r.setProperty('--s', h.secondaire); if (h.accent) r.setProperty('--a', h.accent); if (h.logo) { $('logo').src = h.logo; $('logo').hidden = false; } }
+let HAB = null; try { HAB = JSON.parse(localStorage.getItem('portail_habillage_v1:' + location.pathname.replace(/[^\/]*$/, '')) || 'null'); couleurs(HAB, false); } catch (e) { /* rien */ }
+$('soleil').innerHTML = SOLEIL; $('branche-g').innerHTML = BRANCHE; $('branche-d').innerHTML = BRANCHE;
+$('chargement').insertAdjacentHTML('afterend', FEUILLES_BAS);
+document.querySelectorAll('[data-icone]').forEach((e) => { e.outerHTML = ICONES[e.dataset.icone]; });
+(async function () {
+  if (DEMO) { $('bandeau-demo').hidden = false; charger(); return; }
+  SCRIPT = await adresseScript();
+  if (!SCRIPT) { DEMO = true; $('bandeau-demo').hidden = false; charger(); return; }
+  try { const c = await (await fetch(SCRIPT + '?action=config')).json(); if (c && c.habillage) { HAB = c.habillage; couleurs(HAB, false); } } catch (e) { /* palette par défaut */ }
+  await charger();
+  if (JETON) { try { const r = await appel({ kind: 'entraide_mienne', jeton: JETON }); if (r && r.ok) { MIENNE = r.annonce; dessinerMienne(); } } catch (e) { /* lien invalide */ } }
+})();
+</script>
+</body>
+</html>
