@@ -1939,7 +1939,7 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
 .passerelle-ligne span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .passerelle-ligne.deja { opacity: .55; }
 </style>
-<script src="habillage.js?v=m2.58"></script>
+<script src="habillage.js?v=m2.59"></script>
 <script>try { Habillage.depuisMemoire('portail'); } catch (e) { /* habillage facultatif */ }</script>
 <script src="questions-modele.js"></script>
 </head>
@@ -2190,8 +2190,8 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
 
 <script>
 const CLE_DOSSIER = ':' + ((typeof location !== 'undefined' && location.pathname) || '/').replace(/[^\/]*$/, '');   // m2.31 : chaque clé du navigateur porte le dossier du Portail (plusieurs Portails sur le même site)
-const VERSION_PAGE = 'm2.58';   // version de CETTE page : comparée à celle du serveur pour repérer une page restée en mémoire
-const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxrA8B-fuNFLxkKU83vylKfuApGe05800XXqlum_I7mIRzL9VUfgC4WC9v55FTlSj12qA/exec';
+const VERSION_PAGE = 'm2.59';   // version de CETTE page : comparée à celle du serveur pour repérer une page restée en mémoire
+const SCRIPT_URL = 'https://script.google.com/macros/s/A-REMPLIR-ADRESSE-DU-SCRIPT/exec';
 const STATUTS = ['À étudier', 'Accepté', "Liste d'attente", 'Refusé'];
 const STATUTS_BENEVOLES = STATUTS.concat(['Confirmé', 'Désistement']);   // un bénévole peut aussi être confirmé, ou se désister
 // Une icône aquarelle par pôle (dossier assets/ du dépôt GitHub, noms exacts des fichiers du Drive).
@@ -4624,15 +4624,54 @@ function merEmailLigne(t, vis) {
   let fait = false;
   b.addEventListener('toggle', () => {
     if (!b.open || fait) return; fait = true;
-    dedans.appendChild(el('h5', 'mer-email-titre', 'Texte commun à tous les pôles'));
+    // m2.59 : deux langues. 🇬🇧 English = la version envoyée aux personnes qui ont rempli le formulaire en anglais (vide : le français part).
+    const zFr = el('div', 'mer-email-fr'), zEn = el('div', 'mer-email-en'); zEn.hidden = true;
+    const enPossible = !/^benevole_/.test(t.cle);   // la langue des bénévoles n'est pas connue : leurs emails restent en français
+    if (enPossible) {
+      const lb = el('div', 'mer-sous-onglets mer-langues'); lb.setAttribute('role', 'tablist');
+      [['fr', '🇫🇷 Français', 'Le texte de tout le monde'], ['en', '🇬🇧 English', 'Pour qui a rempli en anglais']].forEach((x) => {
+        const bt = el('button', '', x[1]); bt.type = 'button'; bt.setAttribute('role', 'tab'); bt.dataset.langueEmail = x[0]; bt.appendChild(el('small', '', x[2]));
+        bt.setAttribute('aria-selected', x[0] === 'fr' ? 'true' : 'false');
+        bt.addEventListener('click', () => { lb.querySelectorAll('button').forEach((y) => y.setAttribute('aria-selected', y === bt ? 'true' : 'false')); zFr.hidden = x[0] !== 'fr'; zEn.hidden = x[0] !== 'en'; if (x[0] === 'en' && !zEn.firstChild) remplirEn(); });
+        lb.appendChild(bt);
+      });
+      dedans.appendChild(lb);
+    }
+    dedans.appendChild(zFr); dedans.appendChild(zEn);
+    const remplirEn = () => {
+      zEn.appendChild(el('p', 'aide-statut', 'Envoyé aux personnes qui ont rempli le formulaire en anglais. Vide : elles reçoivent le texte français, avec une ligne en anglais en haut. Les mots entre accolades marchent pareil.'));
+      zEn.appendChild(el('h5', 'mer-email-titre', 'English text for all pôles'));
+      const en = t.en || { objet: '', corps: '' };
+      const dEn = detailTexte({ cle: t.cle + '_en', portee: 'commun-en', libelle: t.en ? 'Modifier le texte anglais' : 'Écrire le texte anglais', objet: en.objet, corps: en.corps, defaut: t.corps, libelleRemettre: 'Effacer l’anglais (le français part)', messageRemis: 'Anglais effacé',
+        enregistrer: async (o, c) => gardeReglages(await appelReglages({ op: 'texte_ecrire', cle: t.cle + '_en', objet: o, corps: c })),
+        remettre: async () => gardeReglages(await appelReglages({ op: 'texte_ecrire', cle: t.cle + '_en', remettre: true })) });
+      if (!t.en) dEn.open = true;
+      zEn.appendChild(dEn);
+      if (!vis.length || /^benevole_|^relance_/.test(t.cle)) return;
+      zEn.appendChild(el('h5', 'mer-email-titre', 'English text for one pôle only'));
+      const chE = merChoix('Pôle', vis.map((p) => [p.nom, nomPole(p.nom)]), vis[0].nom, 'mer-email-pole-en-' + t.cle); zEn.appendChild(chE.boite);
+      const zpE = el('div', 'mer-email-pole'); zEn.appendChild(zpE);
+      const montrerEn = () => {
+        zpE.textContent = '';
+        const nom = chE.saisie.value, p = merPole(nom), tp = (p.textes || []).find((x) => x.cle === t.cle) || {};
+        const base = tp.en || tp.en_commun || t.en || { objet: '', corps: '' };
+        zpE.appendChild(el('p', 'aide-statut', tp.en ? nomPole(nom) + ' a son propre texte anglais.' : nomPole(nom) + ' utilise le texte anglais commun' + (t.en ? '.' : ' (vide : le français part).')));
+        const d = detailTexte({ cle: t.cle + '_en', portee: 'pole-en-' + slug(nom), libelle: 'Texte anglais propre à ' + nomPole(nom), objet: base.objet, corps: base.corps, defaut: tp.corps || t.corps, personnalise: !!tp.en, libelleRemettre: 'Revenir au texte anglais commun', messageRemis: 'Texte anglais commun rétabli pour ce pôle',
+          enregistrer: async (o, c) => gardeReglages(await appelReglages({ op: 'texte_ecrire', pole: nom, cle: t.cle + '_en', objet: o, corps: c })),
+          remettre: async () => { const rep = gardeReglages(await appelReglages({ op: 'texte_ecrire', pole: nom, cle: t.cle + '_en', remettre: true })); setTimeout(montrerEn, 0); return rep; } });
+        zpE.appendChild(d);
+      };
+      chE.saisie.addEventListener('change', montrerEn); montrerEn();
+    };
+    zFr.appendChild(el('h5', 'mer-email-titre', 'Texte commun à tous les pôles'));
     const commun = detailTexte({ cle: t.cle, portee: 'commun', libelle: 'Modifier le texte commun', objet: t.objet, corps: t.corps, defaut: t.defaut, libelleRemettre: "Remettre le texte d'origine", messageRemis: "Texte d'origine remis",
       enregistrer: async (o, c) => gardeReglages(await appelReglages({ op: 'texte_ecrire', cle: t.cle, objet: o, corps: c })),
       remettre: async () => gardeReglages(await appelReglages({ op: 'texte_ecrire', cle: t.cle, remettre: true })) });
-    dedans.appendChild(commun);
+    zFr.appendChild(commun);
     if (!vis.length) return;
-    dedans.appendChild(el('h5', 'mer-email-titre', 'Pour un pôle seulement'));
-    const ch = merChoix('Pôle', vis.map((p) => [p.nom, nomPole(p.nom)]), (propres()[0] || vis[0]).nom, 'mer-email-pole-' + t.cle); ch.saisie.dataset.emailPole = t.cle; dedans.appendChild(ch.boite);
-    const zp = el('div', 'mer-email-pole'); dedans.appendChild(zp);
+    zFr.appendChild(el('h5', 'mer-email-titre', 'Pour un pôle seulement'));
+    const ch = merChoix('Pôle', vis.map((p) => [p.nom, nomPole(p.nom)]), (propres()[0] || vis[0]).nom, 'mer-email-pole-' + t.cle); ch.saisie.dataset.emailPole = t.cle; zFr.appendChild(ch.boite);
+    const zp = el('div', 'mer-email-pole'); zFr.appendChild(zp);
     const montrer = () => {
       zp.textContent = '';
       const nom = ch.saisie.value, p = merPole(nom), tp = (p.textes || []).find((x) => x.cle === t.cle) || {};
