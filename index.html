@@ -114,6 +114,13 @@ label.etiquette .astuce { font-weight: 400; color: rgba(28,27,58,.7); font-size:
 .obligatoire::after { content: " *"; color: var(--magenta); }
 /* v3.66 : champ manquant en rouge, bien visible (téléphone compris) */
 .cache-total { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); opacity: 0; pointer-events: none; }
+/* m2.54 : contacts des responsables, tout en haut (une personne n'avait pas vu l'adresse placée en bas) */
+.contacts-haut { background: var(--hc-f3f0ff, #f3f0ff); border: 2px solid rgba(var(--hcr-6e5bd0, 110, 91, 208), .35); border-radius: 14px; padding: 12px 16px; margin: 0 0 18px; }
+.contacts-haut[hidden] { display: none !important; }
+.contacts-haut h3 { margin: 0 0 6px; font-size: 17px; }
+.contacts-haut ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.contacts-haut li { font-size: 16px; line-height: 1.4; }
+.contacts-haut a { font-weight: 700; word-break: break-word; }
 /* m2.15 : musiciens volants dans le dossier final */
 .bloc-volants { margin-top: 18px; }
 .volants-note { font-size: 1.05em; margin: 6px 0 10px; }
@@ -468,7 +475,7 @@ body::after { content: ""; position: fixed; right: -6px; bottom: -8px; width: mi
 .engagements, #vol-engagements { margin-top: 10px; display: flex; flex-direction: column; gap: 12px; }
 .engagements-titre { background: #fff; color: #1C1B3A; padding: 12px 14px; border-radius: 14px; border-left: 5px solid var(--hc-d6248c, #d6248c); font-size: 1rem; font-weight: 600; line-height: 1.45; margin: 0; opacity: 1; }
 .langue { display: flex; gap: 6px; justify-content: flex-end; margin: 0 0 10px; }
-.langue button { border: 1.5px solid rgba(var(--hcr-6b2c91, 107, 44, 145), 0.35); background: #fff; color: var(--hc-2b1a5e, #2b1a5e); border-radius: 999px; min-width: 46px; height: 38px; font: inherit; font-weight: 700; cursor: pointer; }
+.langue button { border: 1.5px solid rgba(var(--hcr-6b2c91, 107, 44, 145), 0.35); background: #fff; color: var(--hc-2b1a5e, #2b1a5e); border-radius: 999px; min-width: 46px; height: 42px; padding: 0 14px; font-size: 16px;   /* m2.54 : « 🇬🇧 English » bien visible */ font: inherit; font-weight: 700; cursor: pointer; }
 .langue button[aria-pressed="true"] { background: var(--hc-6b2c91, #6b2c91); color: #fff; border-color: var(--hc-6b2c91, #6b2c91); }
 .langue button:focus-visible { outline: 3px solid var(--hc-7fe3e8, #7fe3e8); outline-offset: 2px; }
 .note-en { display: none; font-size: .92rem; line-height: 1.45; background: var(--hc-fbefcf, #fbefcf); color: var(--hc-6b4a08, #6b4a08); border-radius: 12px; padding: 10px 14px; margin: 0 0 12px; }
@@ -741,7 +748,7 @@ html[data-etape] .zone-depot, html[data-etape] .ajout-photo { border-color: var(
 #ecran-0 .propulse { margin-top: 14px; }
 @media (prefers-reduced-motion: reduce) { .choix-carte { transition: none; } .choix-carte:hover { transform: none; } }
 </style>
-<script src="habillage.js?v=m2.53"></script>
+<script src="habillage.js?v=m2.54"></script>
 <script>try { Habillage.depuisMemoire('formulaire'); } catch (e) { /* habillage facultatif */ }</script>
 </head>
 <body data-titre-page="Inscriptions">
@@ -771,8 +778,8 @@ html[data-etape] .zone-depot, html[data-etape] .ajout-photo { border-color: var(
   </div>
 
   <main class="carte">
-    <div class="langue" id="langue" role="group" aria-label="Langue / Language"><button type="button" data-lang="fr" aria-pressed="true" lang="fr">FR</button><button type="button" data-lang="en" aria-pressed="false" lang="en">EN</button></div>
-    <p class="note-en" lang="en">Some legal texts (conditions, commitments, contract) and the emails we send are in French only. Our team is happy to answer any question in English.</p>
+    <div class="langue" id="langue" role="group" aria-label="Langue / Language"><button type="button" data-lang="fr" aria-pressed="true" lang="fr">🇫🇷 Français</button><button type="button" data-lang="en" aria-pressed="false" lang="en">🇬🇧 English</button></div>
+    <p class="note-en" lang="en">Some legal texts (commitments, contract) and the emails we send are in French. When a translation of the conditions exists, it is shown in English; the French text stays the reference. Our team is happy to answer any question in English.</p>
     <div class="fil-inscription" id="fil-inscription" hidden>
       <h1 class="titre-inscription">Je complète mon inscription</h1>
       <div class="categorie-choisie" id="fil-categorie" hidden></div>
@@ -867,6 +874,7 @@ html[data-etape] .zone-depot, html[data-etape] .ajout-photo { border-color: var(
     <section class="ecran" id="ecran-benevole">
       <p class="surtitre" data-habillage="nom_edition"></p><h1>Rejoins l'équipe</h1>
       <p class="intro">Merci d'avoir envie de nous rejoindre. Ensemble, on fait vivre le festival.</p>
+      <div class="contacts-haut" data-contacts="benevoles" hidden></div>
       <p>Choisis deux pôles dans lesquels tu as, de préférence, des compétences.</p>
       <div class="encart-benevole" id="encart-benevole" hidden></div>
       <div class="champ"><label class="etiquette obligatoire" for="vol_email">Email</label><input id="vol_email" type="email" autocomplete="email"></div>
@@ -953,6 +961,7 @@ html[data-etape] .zone-depot, html[data-etape] .ajout-photo { border-color: var(
       <p class="aide" id="note-invitation" hidden>Tu es invité·e : tes informations sont déjà remplies. Vérifie-les, complète le reste, puis envoie.</p>
       <p class="surtitre" data-etape-cand="2">Candidature · étape 2 sur 3</p>
       <h2>Qui es-tu ?</h2>
+      <div class="contacts-haut" data-contacts hidden></div>
       <div id="cand-commun"></div>
       <div class="message-erreur" id="erreur-cand-1"></div>
       <div class="nav-etapes"><button class="btn btn-retour" type="button" onclick="aller('cand-0')">Retour</button><button class="btn btn-avant" type="button" onclick="candSuite1()">Continuer</button></div>
@@ -1001,6 +1010,14 @@ html[data-etape] .zone-depot, html[data-etape] .ajout-photo { border-color: var(
         <div class="puces" id="puces-categorie"></div>
       </div>
 
+      <!-- m2.16 : hébergement des artistes, facultatif. Les choix viennent du réglage « hebergement_artistes » ; vide : la question n'apparaît pas.
+           m2.18 : ce n'est pas un besoin technique : sa propre rubrique « Hébergement ».
+           m2.54 (comme MJ) : en haut du dossier, juste après la catégorie. -->
+      <div id="tech-hebergement" class="champ bloc-hebergement" hidden>
+        <h3 id="hebergement-titre" style="font-family:var(--police-titres);font-size:20px;margin:22px 0 6px">Hébergement <span class="astuce">(facultatif)</span></h3>
+        <div class="volants-cases" id="hebergement-cases" role="radiogroup" aria-labelledby="hebergement-titre"></div>
+        <input id="hebergement_reponse" type="text" class="cache-total" tabindex="-1" aria-hidden="true">
+      </div>
       <div class="champ" id="champ-type" style="display:none">
         <label class="etiquette">Ton type</label>
         <div class="puces" id="puces-type"></div>
@@ -1327,13 +1344,6 @@ html[data-etape] .zone-depot, html[data-etape] .ajout-photo { border-color: var(
         <input type="text" id="iban" autocomplete="off" inputmode="text" maxlength="42" placeholder="FR76 1234 5678 9012 3456 7890 123">
         <p class="aide">Pour te régler plus facilement. Seules les personnes qui gèrent les paiements peuvent le voir.<span id="iban-sans"> Si tu n'as pas d'IBAN, laisse vide et préviens ta référente.</span></p>
       </div>
-      <!-- m2.16 : hébergement des artistes, facultatif. Les choix viennent du réglage « hebergement_artistes » ; vide : la question n'apparaît pas.
-           m2.18 : ce n'est pas un besoin technique : sa propre rubrique « Hébergement », juste avant « Ton accueil au festival ». -->
-      <div id="tech-hebergement" class="champ bloc-hebergement" hidden>
-        <h3 id="hebergement-titre" style="font-family:var(--police-titres);font-size:20px;margin:22px 0 6px">Hébergement <span class="astuce">(facultatif)</span></h3>
-        <div class="volants-cases" id="hebergement-cases" role="radiogroup" aria-labelledby="hebergement-titre"></div>
-        <input id="hebergement_reponse" type="text" class="cache-total" tabindex="-1" aria-hidden="true">
-      </div>
       <div id="boite-accueil" style="display:none">
         <h3 style="font-family:var(--police-titres);font-size:20px;margin:22px 0 6px">Ton accueil au festival</h3>
         <p class="aide" id="accueil-intro"></p>
@@ -1354,6 +1364,7 @@ html[data-etape] .zone-depot, html[data-etape] .ajout-photo { border-color: var(
     <section class="ecran" id="ecran-recu">
       <p class="surtitre">Ton dossier final</p>
       <h2>Ton dossier est reçu ✅</h2>
+      <div class="contacts-haut" data-contacts hidden></div>
       <p id="recu-date"></p>
       <p id="recu-ok" style="display:none;color:#1B5E20;font-weight:700"></p>
       <div id="recu-invite-carte" class="recu-carte recu-invite" style="display:none">
@@ -1378,6 +1389,7 @@ html[data-etape] .zone-depot, html[data-etape] .ajout-photo { border-color: var(
     <section class="ecran" id="ecran-contenu">
       <p class="surtitre">Ton dossier final</p>
       <h2>Modifier mes textes et mes photos</h2>
+      <div class="contacts-haut" data-contacts hidden></div>
       <p>Change ce qu'il faut, puis enregistre. Ta référente est prévenue automatiquement. Tes anciennes photos sont gardées par l'équipe.</p>
       <div id="contenu-textes"></div>
       <div id="contenu-groupe"></div>
@@ -1452,9 +1464,9 @@ html[data-etape] .zone-depot, html[data-etape] .ajout-photo { border-color: var(
    ne jamais les renommer sans changer le script Apps Script aussi.
    ================================================================ */
 const CONFIG = {
-  version:   'm2.53',   // affiche en bas de page, doit correspondre au script
+  version:   'm2.54',   // affiche en bas de page, doit correspondre au script
   festival:  '',             // nom affiché : vient de l'habillage (réglages du client)
-  scriptUrl: 'https://script.google.com/macros/s/AKfycbxrA8B-fuNFLxkKU83vylKfuApGe05800XXqlum_I7mIRzL9VUfgC4WC9v55FTlSj12qA/exec',
+  scriptUrl: 'https://script.google.com/macros/s/A-REMPLIR-ADRESSE-DU-SCRIPT/exec',
   categories: ['Artiste', 'Atelier', 'Bien-être', 'Artisan', "Services", 'Restauration', 'Autre'],
   typesArtiste: ['Concert', 'Danse', 'Spectacle', 'Cercle de chants', 'DJ'],   // remplacés par le réglage « types_artistes »
   couleursConfettis: ['#A44FC4', '#6E5BD0', '#2BB8C4', '#F0663C', '#E0A93B'],
@@ -1837,7 +1849,7 @@ function afficherRecu(message) {
   else { bouton.style.display = 'none'; info.textContent = ''; }
   // m2.34 : textes et photos
   const cc = $('recu-contenu-carte'), ci = $('recu-contenu-info'), bc = $('btn-modif-contenu');
-  if (r.contenu) { cc.style.display = 'block'; if (r.contenu_modifiable) { bc.style.display = ''; ci.textContent = 'Tu peux changer tes textes, tes photos, ton téléphone et tes besoins techniques' + (r.limite ? ' jusqu’au ' + r.limite + ' inclus, avec ce même lien.' : ' avec ce même lien.'); } else { bc.style.display = 'none'; ci.textContent = 'Les modifications sont closes depuis le ' + r.limite + '. Écris à ta référente.'; } }
+  if (r.contenu) { cc.style.display = 'block'; if (r.contenu_modifiable) { bc.style.display = ''; ci.textContent = 'Tu peux changer tes textes, tes photos, ton téléphone, tes besoins techniques et ton hébergement' + (r.limite ? ' jusqu’au ' + r.limite + ' inclus, avec ce même lien.' : ' avec ce même lien.'); } else { bc.style.display = 'none'; ci.textContent = 'Les modifications sont closes depuis le ' + r.limite + '. Écris à ta référente.'; } }
   else cc.style.display = 'none';
   aller('recu');
 }
@@ -1896,16 +1908,39 @@ function ouvrirModifContenu() {
   let section = '';
   const za = $('contenu-autres'); za.textContent = '';
   (r.contenu || []).forEach(c => {
-    const zt = c.section ? za : $('contenu-textes');   // m2.45 : « Contact » et « Besoins techniques » après les photos
-    if (c.section && c.section !== section) { section = c.section; const h = document.createElement('h3'); h.textContent = section; zt.appendChild(h); }
-    const d = document.createElement('div'); d.className = 'contenu-champ';
-    const l = document.createElement('label'); l.textContent = c.label; l.htmlFor = 'contenu_' + c.key;
+    const enHaut = c.section === 'Hébergement';   // m2.54 (comme MJ) : l'hébergement en haut
+    const zt = enHaut ? $('contenu-textes') : (c.section ? za : $('contenu-textes'));   // m2.45 : « Contact » et « Besoins techniques » après les photos
+    if (c.section && c.section !== section) { section = c.section; const h = document.createElement('h3'); h.textContent = section; if (enHaut) h.dataset.haut = '1'; zt.appendChild(h); }
+    const d = document.createElement('div'); d.className = 'contenu-champ'; if (enHaut) d.dataset.haut = '1';
+    const l = document.createElement('label'); l.textContent = c.label + (c.facultatif ? ' (facultatif)' : ''); l.htmlFor = 'contenu_' + c.key;
+    if (c.multi) {   // m2.54 : musiciens volants, des cases (« Aucun » seul)
+      const cache = document.createElement('input'); cache.type = 'hidden'; cache.id = 'contenu_' + c.key; cache.dataset.cle = c.key;
+      const choisis = String(c.valeur || '').split(/\s*(?:\||,)\s*/).map(x => x.trim()).filter(Boolean);
+      cache.value = choisis.join(', ');
+      const cases = document.createElement('div'); cases.className = 'volants-cases'; cases.setAttribute('role', 'group');
+      c.multi.forEach(nom => {
+        const lc = document.createElement('label'); lc.className = 'case-volant';
+        const cb = document.createElement('input'); cb.type = 'checkbox'; cb.value = nom; cb.checked = choisis.indexOf(nom) >= 0;
+        cb.addEventListener('change', () => {
+          if (cb.checked && nom === 'Aucun') cases.querySelectorAll('input').forEach(x => { if (x !== cb) x.checked = false; });
+          if (cb.checked && nom !== 'Aucun') cases.querySelectorAll('input').forEach(x => { if (x.value === 'Aucun') x.checked = false; });
+          cache.value = Array.from(cases.querySelectorAll('input:checked')).map(x => x.value).join(', ');
+        });
+        lc.appendChild(cb); lc.appendChild(document.createTextNode(' ' + nom)); cases.appendChild(lc);
+      });
+      d.appendChild(l);
+      if (c.note) { const pn = document.createElement('p'); pn.className = 'aide'; pn.textContent = c.note; d.appendChild(pn); }
+      d.appendChild(cases); d.appendChild(cache);
+      zt.appendChild(d);
+      return;
+    }
     const ch = document.createElement(c.choix ? 'select' : (c.long ? 'textarea' : 'input')); ch.id = 'contenu_' + c.key; ch.dataset.cle = c.key;
     if (c.choix) { ['', ...c.choix].forEach(v => { const o = document.createElement('option'); o.value = v; o.textContent = v || 'Choisir'; ch.appendChild(o); }); ch.value = c.valeur || ''; }
     else { ch.maxLength = c.max; ch.value = c.valeur || ''; }
     if (c.long && !c.choix) ch.rows = c.key === 'post_content' ? 8 : 5;
     d.appendChild(l); d.appendChild(ch); zt.appendChild(d);
   });
+  { const zt0 = $('contenu-textes'), haut = Array.from(zt0.querySelectorAll('[data-haut="1"]')); haut.reverse().forEach(x => zt0.insertBefore(x, zt0.firstChild)); }   // m2.54 : l'hébergement en haut
   const zp = $('contenu-photos'); zp.textContent = '';
   const titre = (t) => { const h = document.createElement('h3'); h.textContent = t; zp.appendChild(h); };
   const grille = () => { const g = document.createElement('div'); g.className = 'recu-photos'; zp.appendChild(g); return g; };
@@ -2200,6 +2235,7 @@ function aller(n) {
   ecran.classList.add('actif');
   etapeCourante = n;
   majCouleurEtape(n);   // m2.8
+  try { majContactsHaut(); } catch (e) { /* contacts facultatifs */ }   // m2.54
   majColibri(n);
   majFil(n);
   if (n === 'docs') afficherDocuments();
@@ -2451,6 +2487,7 @@ function creerPuces(conteneur, valeurs, auClic) {
 }
 creerPuces('puces-categorie', CONFIG.categories, v => {
   etat.category = v;
+  try { majContactsHaut(); } catch (e) { /* contacts facultatifs */ }   // m2.54
   const artiste = (v === 'Artiste');
   $('champ-type').style.display = artiste ? 'block' : 'none';
   // Artiste : prenom et nom optionnels. Toutes les autres categories : requis.
@@ -3132,7 +3169,7 @@ async function envoyer() {
   catch(e) { envoiEnCours = false; return erreur(7, 'Pièce jointe : ' + (e && e.message ? e.message : String(e))); }
   // Cles identiques au schema partage, copiees telles quelles
   const donnees = {
-    kind: 'participant',   // sans ce type, le serveur ne regardait pas le lien personnel et réclamait le code partagé
+    kind: 'participant', langue: langue,   // m2.54 : langue gardée pour les emails ; sans ce type, le serveur ne regardait pas le lien personnel et réclamait le code partagé
     submission_id: submissionIds.participant,
     access_code: etat.jeton || etat.invitation ? '' : valeur('access_code').toUpperCase(),
     invitation: etat.invitation || '',   // m2.14 : lien d'invitation
@@ -3953,7 +3990,39 @@ function candMontant(m) { return /^[0-9][0-9\s.,]*$/.test(String(m).trim()) ? St
 // La configuration (pôles, conditions, ouvert ou fermé) se charge dès l'ouverture de la page :
 // quand la personne clique sur Candidater, elle est déjà là ou presque.
 let candPrefetch = null;
+// m2.54 : CONTACTS EN HAUT. La référente du pôle (si « Afficher le contact » = OUI : nom, email, téléphone) et les « contacts utiles » du festival,
+// tout en haut du dossier final, du dossier reçu, de la modification et du formulaire bénévole. Rien si rien n'est réglé.
+function majContactsHaut() {
+  const c = derniereConfig || {};
+  const pole = (typeof etat !== 'undefined' && etat && etat.category) || '';
+  document.querySelectorAll('[data-contacts]').forEach(z => {
+    const lignes = [];
+    const p = z.dataset.contacts === 'benevoles' ? null : (Array.isArray(c.poles) ? c.poles.find(x => x.nom === pole) : null);
+    if (p && p.contact && (p.contact.email || p.contact.tel)) lignes.push({ quoi: 'Ta référente (' + (p.nom_affiche || p.nom) + ')', nom: p.contact.nom, email: p.contact.email, tel: p.contact.tel });
+    (Array.isArray(c.contacts_utiles) ? c.contacts_utiles : []).forEach(t => {
+      const m = String(t).match(/^([^:]{1,60}):\s*(.+)$/), reste = m ? m[2] : String(t);
+      const email = (reste.match(/[^\s,;]+@[^\s,;]+\.[a-z]{2,}/i) || [''])[0];
+      const tel = (reste.match(/\+?\d[\d .-]{7,}\d/) || [''])[0];
+      const nom = reste.replace(email, '').replace(tel, '').replace(/[,;·\s]+$/, '').replace(/^[,;·\s]+/, '').replace(/\s*[,;·]\s*[,;·]\s*/g, ', ').trim();
+      lignes.push({ quoi: m ? m[1].trim() : '', nom: nom, email: email, tel: tel });
+    });
+    z.textContent = '';
+    if (!lignes.length) { z.hidden = true; return; }
+    const h = document.createElement('h3'); h.textContent = '📞 Qui contacter'; z.appendChild(h);
+    const ul = document.createElement('ul');
+    lignes.forEach(l => {
+      const li = document.createElement('li');
+      if (l.quoi) { const b = document.createElement('strong'); b.textContent = l.quoi + ' : '; li.appendChild(b); }
+      if (l.nom) li.appendChild(document.createTextNode(l.nom + ' '));
+      if (l.email) { const a = document.createElement('a'); a.href = 'mailto:' + l.email; a.textContent = l.email; li.appendChild(a); li.appendChild(document.createTextNode(' ')); }
+      if (l.tel) { const a = document.createElement('a'); a.href = 'tel:' + l.tel.replace(/[^\d+]/g, ''); a.textContent = l.tel; li.appendChild(a); }
+      ul.appendChild(li);
+    });
+    z.appendChild(ul); z.hidden = false;
+  });
+}
 function appliquerOptionsPublic(c) {   // l'option « bilingue » coupée : le bouton FR / EN disparaît et la page reste en français
+  setTimeout(() => { try { majContactsHaut(); } catch (e) { /* contacts facultatifs */ } }, 0);   // m2.54
   try { if (c && c.habillage && window.Habillage) { Habillage.recu(c.habillage, 'formulaire'); majLogoAccueil(); if (c.habillage.nom_edition) CONFIG.festival = c.habillage.nom_edition; if (c.premier_jour) CONFIG.festivalDebut = c.premier_jour; datesCalendrier(c.premier_jour, c.dernier_jour); const hc = c.habillage.couleurs || {}; if (hc.principale && !(hc.principale === Habillage.DEFAUT.principale && hc.secondaire === Habillage.DEFAUT.secondaire && hc.accent === Habillage.DEFAUT.accent)) CONFIG.couleursConfettis = [hc.principale, hc.secondaire, hc.accent, Habillage.outils.melange(hc.principale, hc.accent, 0.5)]; } } catch (e) { /* habillage facultatif */ }
   // Noms des pôles et listes du formulaire (Réglages) : remplacés sur place, les questions déjà définies voient les nouvelles valeurs.
   try {
@@ -4095,6 +4164,25 @@ function majSurtitresCand() {
     s.appendChild(document.createTextNode('Candidature · ' + nomPole(cand.pole) + ' · étape ' + s.dataset.etapeCand + ' sur 3'));
   });
 }
+// m2.54 (référente Artistes, 17 déc : beaucoup d'artistes non francophones) : en anglais, les conditions traduites du pôle (« Conditions (anglais) »)
+// s'affichent, suivies du texte français de référence (repliable). Sans traduction : le texte français, comme avant.
+function candRendreConditionsLangue(zone, tarif, p) {
+  const fr = String(p.conditions || '').trim(), en = String(p.conditions_en || '').trim();
+  if (!(langue === 'en' && en && fr)) { candRendreConditions(zone, tarif, fr, p.nom === 'Restauration'); return; }
+  candRendreConditions(zone, tarif, en, false);
+  const avis = document.createElement('p'); avis.className = 'aide'; avis.setAttribute('lang', 'en'); avis.setAttribute('data-sans-traduction', '1');
+  avis.textContent = 'English translation. The French text below is the legal reference.'; zone.appendChild(avis);
+  const d = document.createElement('details'), sm = document.createElement('summary'); sm.textContent = 'Texte de référence (français)'; d.appendChild(sm);
+  const z2 = document.createElement('div'); z2.setAttribute('lang', 'fr'); d.appendChild(z2); zone.appendChild(d);
+  candRendreConditions(z2, '', fr, p.nom === 'Restauration');
+}
+function majConditionsLangue() {
+  try {
+    if (typeof cand !== 'undefined' && cand && cand.pole && cand.config && Array.isArray(cand.config.poles) && $('cand-conditions-texte')) {
+      const p = cand.config.poles.find(x => x.nom === cand.pole); if (p) candRendreConditionsLangue($('cand-conditions-texte'), cand.conditionsTarif || '', p);
+    }
+  } catch (e) { /* affichage seulement */ }
+}
 function candChoisirPole(nom) {
   cand.pole = nom; $('cand_terms').checked = false; majSurtitresCand();
   const p = cand.config.poles.find(x => x.nom === nom);
@@ -4102,7 +4190,8 @@ function candChoisirPole(nom) {
   if (p.offres && p.offres.length) tarif = 'Participation pour deux personnes : ' + p.offres.filter(o => o.montant).map(o => o.nom + ' ' + candMontant(o.montant) + ' (5 nuits de camping incluses)').join(', ') + '.\n\n';
   else if (p.payant && p.montant) tarif = 'Participation : ' + candMontant(p.montant) + (p.nom === "Services" ? ' (camping de 5 nuits compris pour une personne)' : '') + (p.montant_duo ? ' en individuel, ' + candMontant(p.montant_duo) + ' en duo' : '') + '.\n\n';
   const texte = (p.conditions || '').trim();
-  candRendreConditions($('cand-conditions-texte'), tarif, texte, p.nom === 'Restauration');
+  cand.conditionsTarif = tarif;   // m2.54 : pour refaire l'affichage quand on change de langue
+  candRendreConditionsLangue($('cand-conditions-texte'), tarif, p);
     document.querySelectorAll('.note-en').forEach(n => { n.style.display = p.nom === 'Restauration' ? 'none' : ''; });   // la phrase anglaise n'a pas de sens pour les food trucks
   $('cand-conditions-texte').style.display = texte ? 'block' : 'none';
   $('cand-conditions-vide').style.display = texte ? 'none' : 'block';
@@ -4244,7 +4333,7 @@ async function candEnvoyer() {
   const v = cand.vals;
   try {
     const res = await fetch(CONFIG.scriptUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, redirect: 'follow',
-      body: jsonEd({ kind: 'application', submission_id: cand.id, honeypot: $('honeypot').value, invitation_token: cand.invitation || '', pole: cand.pole,
+      body: jsonEd({ kind: 'application', langue: langue, submission_id: cand.id, honeypot: $('honeypot').value, invitation_token: cand.invitation || '', pole: cand.pole,
         formule: (/^Duo/.test(v.formula || '') || cand.pole === 'Restauration') ? 'Duo' : 'Individuel', name: v.name, first_name: v.first_name, last_name: v.last_name,
         email: v.email, phone: v.phone, past: v.past, past_years: v.past_years || '',
         consent_terms: (cand.engagements && cand.engagements.length) ? true : $('cand_terms').checked,
@@ -4379,6 +4468,7 @@ function appliquerLangue(l, enregistrer) {
   }
   observeurLangue.takeRecords();
   document.querySelectorAll('#langue button').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === langue ? 'true' : 'false'));
+  if (typeof majConditionsLangue === 'function') majConditionsLangue();   // m2.54
   if (enregistrer) { try { localStorage.setItem('mj_langue' + CLE_DOSSIER, langue); } catch (e) { /* stockage indisponible : le choix vaut pour cette visite */ } }
 }
 document.querySelectorAll('#langue button').forEach(b => b.addEventListener('click', () => appliquerLangue(b.dataset.lang, true)));

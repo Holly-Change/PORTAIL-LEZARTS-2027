@@ -1934,7 +1934,7 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
 .passerelle-ligne span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .passerelle-ligne.deja { opacity: .55; }
 </style>
-<script src="habillage.js?v=m2.53"></script>
+<script src="habillage.js?v=m2.54"></script>
 <script>try { Habillage.depuisMemoire('portail'); } catch (e) { /* habillage facultatif */ }</script>
 <script src="questions-modele.js"></script>
 </head>
@@ -2185,8 +2185,8 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
 
 <script>
 const CLE_DOSSIER = ':' + ((typeof location !== 'undefined' && location.pathname) || '/').replace(/[^\/]*$/, '');   // m2.31 : chaque clé du navigateur porte le dossier du Portail (plusieurs Portails sur le même site)
-const VERSION_PAGE = 'm2.53';   // version de CETTE page : comparée à celle du serveur pour repérer une page restée en mémoire
-const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxrA8B-fuNFLxkKU83vylKfuApGe05800XXqlum_I7mIRzL9VUfgC4WC9v55FTlSj12qA/exec';
+const VERSION_PAGE = 'm2.54';   // version de CETTE page : comparée à celle du serveur pour repérer une page restée en mémoire
+const SCRIPT_URL = 'https://script.google.com/macros/s/A-REMPLIR-ADRESSE-DU-SCRIPT/exec';
 const STATUTS = ['À étudier', 'Accepté', "Liste d'attente", 'Refusé'];
 const STATUTS_BENEVOLES = STATUTS.concat(['Confirmé', 'Désistement']);   // un bénévole peut aussi être confirmé, ou se désister
 // Une icône aquarelle par pôle (dossier assets/ du dépôt GitHub, noms exacts des fichiers du Drive).
@@ -4288,9 +4288,15 @@ function merC6(z, r, f, vis) {
       ['lien_whatsapp', 'Groupe WhatsApp des participants', 'Ajouté dans « Participation confirmée ». Un pôle qui a son propre groupe donne le sien à la place.'],
       ['lien_whatsapp_benevoles', 'Groupe WhatsApp des bénévoles', 'Ajouté dans les emails des bénévoles : « Bénévole accepté·e » et le planning.']
     ].map((x) => { const ch = champReglage(x[1], L[x[0]], { nom: 'as-' + x[0], placeholder: 'https://' }); ch.boite.appendChild(el('p', 'aide-statut', x[2])); z.appendChild(ch.boite); return [x[0], ch.saisie]; });
+    // m2.54 : qui contacter pour quoi (tout en haut des formulaires et du lien personnel)
+    const cu = champReglage('Qui contacter pour quoi (facultatif, une ligne par contact)', r.contacts_utiles || '', { nom: 'as-contacts_utiles', long: true, lignes: 4, placeholder: 'Technique : Fab, fab@exemple.fr, 06 00 00 00 00\nHébergement : Prénom, prenom@exemple.fr' });
+    cu.boite.appendChild(el('p', 'aide-statut', 'Affiché tout en haut du dossier final, du lien personnel et du formulaire bénévole, avec la référente du pôle (si son contact est montré).'));
+    z.appendChild(cu.boite);
     return async () => {
       const v = {}, Lr = reglagesDonnees.liens || {}; c.forEach((x) => { v[x[0]] = x[1].value.trim(); });
       const vc = merSeulementChange(v, Lr);
+      const cuV = cu.saisie.value.split('\n').map((x) => x.trim()).filter(Boolean).join('\n');
+      if (cuV !== String(r.contacts_utiles || '').trim()) vc.contacts_utiles = cuV;
       return Object.keys(vc).length ? merReglagesEcrire(vc) : { ok: true };
     };
   }
@@ -5161,6 +5167,9 @@ function construirePole(z, p, r) {
   const bC = el('div', 'champ-reglage'); bC.appendChild(el('label', '', "Montrer le nom et l'email de la référente sur le formulaire public")); bC.appendChild(selC);
   bC.appendChild(el('p', 'aide-statut', "À activer seulement quand elle est d'accord : son email devient visible de tout le monde."));
   det.appendChild(bC);
+  // m2.54 : téléphone de la référente (montré tout en haut des formulaires avec son email, si « Montrer » = Oui)
+  { const xT = champReglage('Téléphone de la référente (facultatif, montré avec son email)', p.tel_referent, { nom: 'pole-' + slug(p.nom) + '-tel_referent', type: 'tel', placeholder: '06 00 00 00 00' });
+    xT.saisie.dataset.champ = 'tel_referent'; cs.tel_referent = xT.saisie; det.appendChild(xT.boite); }
   // Pôle affiché ou caché : un pôle caché disparaît du formulaire public (rien n'est supprimé).
   const selA = document.createElement('select'); selA.dataset.champ = 'affiche'; selA.id = 'pole-' + slug(p.nom) + '-affiche';
   [['OUI', 'Oui, ce pôle existe pour ce festival'], ['NON', 'Non, caché du formulaire']].forEach((o) => { const op = document.createElement('option'); op.value = o[0]; op.textContent = o[1]; selA.appendChild(op); });
@@ -5177,6 +5186,21 @@ function construirePole(z, p, r) {
     xJ.saisie.dataset.champ = 'invite_jours'; cs.invite_jours = xJ.saisie; det.appendChild(xJ.boite);
     det.appendChild(el('p', 'aide-statut', p.invite_limite ? 'Avec les réglages actuels, le dernier jour est le ' + p.invite_limite + '.' : 'Le dernier jour se calcule à partir du premier jour du festival (Réglages, Mise en route).'));
     cs.invite = selI;
+  }
+  // m2.54 : en anglais (beaucoup de participants non francophones) : conditions et « À préparer » traduits. Le français reste la référence.
+  if (p.nom !== 'Bénévoles') {
+    det.appendChild(el('h4', '', '🇬🇧 En anglais (facultatif)'));
+    const xCe = champReglage('Conditions en anglais (traduction, montrée quand la personne choisit « English » ; le texte français reste la référence)', p.conditions_en, { nom: 'pole-' + slug(p.nom) + '-conditions_en', long: true, lignes: 6 });
+    xCe.saisie.dataset.champ = 'conditions_en'; cs.conditions_en = xCe.saisie; det.appendChild(xCe.boite);
+    const xAe = champReglage('« À préparer » en anglais (facultatif)', p.a_preparer_en, { nom: 'pole-' + slug(p.nom) + '-a_preparer_en', long: true, lignes: 4 });
+    xAe.saisie.dataset.champ = 'a_preparer_en'; cs.a_preparer_en = xAe.saisie; det.appendChild(xAe.boite);
+    // m2.54 : listes dorée et noire de CE pôle (la référente les règle ; elles s'ajoutent à la liste commune du festival)
+    det.appendChild(el('h4', '', '⭐ Listes de ce pôle'));
+    det.appendChild(el('p', 'aide-statut', 'Une personne par ligne : nom, email et/ou téléphone. Elles marquent seulement les personnes de ce pôle, en plus de la liste commune.'));
+    const xLd = champReglage('Liste dorée du pôle (étoile)', p.liste_doree, { nom: 'pole-' + slug(p.nom) + '-liste_doree', long: true, lignes: 4 });
+    xLd.saisie.dataset.champ = 'liste_doree'; cs.liste_doree = xLd.saisie; det.appendChild(xLd.boite);
+    const xLn = champReglage('Liste noire du pôle (carré noir)', p.liste_noire, { nom: 'pole-' + slug(p.nom) + '-liste_noire', long: true, lignes: 4 });
+    xLn.saisie.dataset.champ = 'liste_noire'; cs.liste_noire = xLn.saisie; det.appendChild(xLn.boite);
   }
   const sP = el('div', '', ''); sP.setAttribute('role', 'status'); const bP = el('button', 'btn', 'Enregistrer'); bP.type = 'button'; bP.dataset.enregistrerPole = p.nom;
   bP.addEventListener('click', async () => { const r = await enregistrer(sP, bP, async () => { const ch = { payant: sel.value, afficher_contact: selC.value, affiche: selA.value }; Object.keys(cs).forEach((k) => { ch[k] = cs[k].value; }); return gardeReglages(await appelReglages({ op: 'pole_ecrire', nom: p.nom, champs: ch })); }); if (r && r.ok && r.avertissement) { sP.className = 'message ko'; sP.textContent = '✓ Enregistré. ⚠ ' + r.avertissement; } });
@@ -7875,6 +7899,72 @@ function blocSuppressionProfil(genre, d) {
   return boite;
 }
 
+// m2.54 : « Modifier le dossier » (référente). Mêmes champs que le lien personnel, sans date limite. Noté avec le nom de la référente.
+async function ouvrirModifDossier(d) {
+  const contenu = el('div', 'modif-dossier');
+  const info = el('p', 'meta', 'Chargement du dossier…'); contenu.appendChild(info);
+  const fen = ouvrirPleinEcran('Modifier le dossier : ' + (d.projet || ''), contenu, null);
+  let rep = null; try { rep = await appel({ op: 'dossier_contenu', token: jeton, id: d.id }, 60000); } catch (e) { rep = null; }
+  if (!rep || !rep.ok) { info.className = 'message ko'; info.textContent = (rep && rep.error) || 'Dossier illisible pour le moment. Réessaie.'; return; }
+  contenu.textContent = '';
+  contenu.appendChild(el('p', 'meta', 'Change ce qu’il faut, puis enregistre. La fiche (Doc et PDF) et la fiche technique créée dans le formulaire sont refaites, avec les mêmes liens. Tout est noté dans « Modifications dossier » avec ton nom.'));
+  const champs = [];
+  let section = '';
+  (rep.contenu || []).forEach((c) => {
+    if (c.section && c.section !== section) { section = c.section; contenu.appendChild(el('h3', '', section)); }
+    const bloc = el('div', 'champ'); bloc.style.margin = '10px 0';
+    const lab = el('label', 'etiquette', c.label); bloc.appendChild(lab);
+    if (c.multi) {
+      const choisis = String(c.valeur || '').split(/\s*(?:\||,)\s*/).map((x) => x.trim()).filter(Boolean);
+      const cases = el('div', ''); cases.style.cssText = 'display:flex;flex-direction:column;gap:6px';
+      c.multi.forEach((nom) => {
+        const l = el('label', ''); const cb = el('input', ''); cb.type = 'checkbox'; cb.value = nom; cb.checked = choisis.indexOf(nom) >= 0;
+        cb.addEventListener('change', () => {
+          if (cb.checked && nom === 'Aucun') cases.querySelectorAll('input').forEach((x) => { if (x !== cb) x.checked = false; });
+          if (cb.checked && nom !== 'Aucun') cases.querySelectorAll('input').forEach((x) => { if (x.value === 'Aucun') x.checked = false; });
+        });
+        l.appendChild(cb); l.appendChild(document.createTextNode(' ' + nom)); cases.appendChild(l);
+      });
+      bloc.appendChild(cases);
+      champs.push({ c: c, lire: () => Array.from(cases.querySelectorAll('input:checked')).map((x) => x.value).join(', ') });
+    } else if (c.choix) {
+      const sel = el('select', ''); ['', ...c.choix].forEach((v) => { const o = el('option', '', v || 'Choisir'); o.value = v; sel.appendChild(o); }); sel.value = c.valeur || '';
+      bloc.appendChild(sel); champs.push({ c: c, lire: () => sel.value });
+    } else {
+      const ch = el(c.long ? 'textarea' : 'input', ''); if (c.long) ch.rows = c.key === 'post_content' ? 8 : 4; ch.maxLength = c.max; ch.value = c.valeur || ''; ch.style.width = '100%';
+      bloc.appendChild(ch); champs.push({ c: c, lire: () => ch.value });
+    }
+    contenu.appendChild(bloc);
+  });
+  const membres = [];
+  if (Array.isArray(rep.groupe) && rep.groupe.length) {
+    contenu.appendChild(el('h3', '', 'Les personnes du groupe'));
+    rep.groupe.forEach((m) => {
+      const b = el('div', 'champ'); b.style.margin = '10px 0';
+      b.appendChild(el('label', 'etiquette', 'Nom (place ' + m.n + ')')); const n = el('input', ''); n.value = m.nom; n.maxLength = 120; n.style.width = '100%'; b.appendChild(n);
+      b.appendChild(el('label', 'etiquette', 'Bio')); const bio = el('textarea', ''); bio.rows = 3; bio.value = m.bio || ''; bio.style.width = '100%'; b.appendChild(bio);
+      contenu.appendChild(b); membres.push({ m: m, n: n, bio: bio });
+    });
+  }
+  const st = el('p', 'message'); st.setAttribute('role', 'status'); st.hidden = true;
+  const bOk = el('button', 'btn', 'Enregistrer'); bOk.type = 'button'; bOk.style.cssText = 'background:#6E5BD0;color:#fff;border-color:#6E5BD0;margin-top:12px';
+  bOk.addEventListener('click', async () => {
+    const valeurs = {};
+    champs.forEach((x) => { const v = x.lire(); if (String(v).trim() !== String(x.c.valeur || '').trim()) valeurs[x.c.key] = v; });
+    const noms = {}, bios = {};
+    membres.forEach((x) => { if (x.n.value.trim() !== x.m.nom) noms[x.m.n] = x.n.value; if (x.bio.value.trim() !== String(x.m.bio || '').trim()) bios[x.m.n] = x.bio.value; });
+    const groupe = {}; if (Object.keys(noms).length) groupe.noms = noms; if (Object.keys(bios).length) groupe.bios = bios;
+    if (!Object.keys(valeurs).length && !Object.keys(groupe).length) { st.hidden = false; st.className = 'message'; st.textContent = 'Rien n’a changé.'; return; }
+    bOk.disabled = true; bOk.textContent = 'Enregistrement… (fiche et PDF refaits, jusqu’à une minute)';
+    let r = null; try { r = await appel({ op: 'dossier_modifier', token: jeton, id: d.id, valeurs: valeurs, groupe: groupe }, 150000); } catch (e) { r = null; }
+    bOk.disabled = false; bOk.textContent = 'Enregistrer'; st.hidden = false;
+    if (r && r.ok) {
+      st.className = 'message ok'; st.textContent = r.rien ? 'Rien n’a changé.' : '✓ Enregistré. La fiche et le PDF sont refaits (mêmes liens).';
+      if (!r.rien) setTimeout(() => { fen.fermer(); try { ouvrirFiche('participant', d.id, d.tab || detailTab); } catch (e) { /* la fiche se relira au prochain clic */ } }, 1500);
+    } else { st.className = 'message ko'; st.textContent = (r && r.error) || 'Pas enregistré. Réessaie.'; }
+  });
+  contenu.appendChild(bOk); contenu.appendChild(st);
+}
 function dessinerDetail(d, listes, mode) {
   const genre = d.genre || 'candidature';
   const sid = d.suivi_id !== undefined ? d.suivi_id : d.id;      // la ligne de Suivi qui porte les statuts et les emails
@@ -7946,6 +8036,25 @@ function dessinerDetail(d, listes, mode) {
   grands.appendChild(grosBouton('violet', 'dossier', d.medias ? 'Administratif' : 'Dossier Drive', d.dossier || '', null));
   if (d.medias) grands.appendChild(grosBouton('teal', 'image', 'Médias', d.medias, null));
   zone.appendChild(grands);
+  // m2.54 (MJ, 17 déc) : la référente modifie un dossier reçu, et refait les PDF (mêmes liens Drive)
+  if (genre === 'participant') {
+    const bm = el('div', 'actions-modif-dossier'); bm.style.cssText = 'display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 4px';
+    const b1 = el('button', 'btn btn-modif-dossier', '✏️ Modifier le dossier'); b1.type = 'button'; b1.style.cssText = 'background:#6E5BD0;color:#fff;border-color:#6E5BD0';
+    b1.addEventListener('click', () => ouvrirModifDossier(d));
+    const b2 = el('button', 'btn', '🔄 Refaire le PDF'); b2.type = 'button';
+    const st = el('p', 'message'); st.setAttribute('role', 'status'); st.hidden = true;
+    b2.addEventListener('click', async () => {
+      if (b2.disabled) return; b2.disabled = true; const avant = b2.textContent; b2.textContent = 'PDF en cours… (jusqu’à une minute)';
+      let rep = null; try { rep = await appel({ op: 'pdf_refaire', token: jeton, id: d.id }, 120000); } catch (e) { rep = null; }
+      b2.disabled = false; b2.textContent = avant; st.hidden = false;
+      if (rep && rep.ok) {
+        if (rep.lien_pdf) d.fiche_pdf = rep.lien_pdf;
+        st.className = 'message ok';
+        st.textContent = '✓ Fiche refaite' + (rep.ft_refaite ? ' et fiche technique refaite' : (rep.ft_raison === 'pdf_artiste' ? ' (la fiche technique est le PDF envoyé par l’artiste : elle ne change pas)' : '')) + '. Les liens restent les mêmes.';
+      } else { st.className = 'message ko'; st.textContent = (rep && rep.error) || 'PDF non refait. Réessaie.'; }
+    });
+    bm.appendChild(b1); bm.appendChild(b2); zone.appendChild(bm); zone.appendChild(st);
+  }
 
   // Photos : la carte existe tout de suite, chaque photo s'affiche dès qu'elle arrive
   const cartePhotos = carte(genre === 'benevole' ? 'Portrait' : 'Photos');
