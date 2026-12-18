@@ -376,7 +376,7 @@ function eqPoleDe_(op, data) {
   if ((op === 'photos_list' || op === 'photo' || op === 'photo_hd') && type === 'benevole') return 'Bénévoles';
   if (op === 'creer_suivi' && genre === 'participant') return eqPoleDeOnglet_(tab);
   if (op === 'creer_suivi' && genre === 'benevole') return 'Bénévoles';
-  if (op === 'langue_emails' || op === 'accueil_modifier' || op === 'profil_corbeille' || op === 'dossier_contenu' || op === 'dossier_modifier' || op === 'pdf_refaire') return eqPoleDePersonne_(id);   // m2.54 : dossier modifié par l'équipe
+  if (op === 'type_atelier_changer' || op === 'langue_emails' || op === 'accueil_modifier' || op === 'profil_corbeille' || op === 'dossier_contenu' || op === 'dossier_modifier' || op === 'pdf_refaire') return eqPoleDePersonne_(id);   // m2.54 : dossier modifié par l'équipe
   if (!eqIdValide_(id)) return '';
   const s = trouverSuivi_(id);
   if (s) return eqPoleNom_(s['Pôle']);
@@ -436,7 +436,7 @@ function eqPermission_(sess, op, data) {
   if (op === 'repas_liste') return null;   // m2.64 : filtré par pôle dans eqRepasListe_
   if (op === 'passerelle_liste') return null;   // m2.46 : la liste est filtrée par pôle dans eqPasserelleListe_
   if (op === 'iban_lire') return null;   // la porte de l'IBAN est plus bas : administrateur uniquement pour une référente
-  const concernes = ['langue_emails', 'dossier_contenu', 'dossier_modifier', 'pdf_refaire', 'pole_changer', 'accueil_modifier', 'profil_corbeille', 'detail', 'status', 'detail_participant', 'detail_benevole', 'benevole_contrat_relancer', 'benevole_pole_definitif', 'benevole_marquer', 'intervention_decider', 'creer_suivi', 'photos_list', 'photo', 'photo_hd', 'send_email', 'email_reessayer', 'send_libre', 'fichier_ouvrir', 'contrat_envoyer', 'personne_ajouter', 'contrat_personne_televerser', 'contrat_personne_retirer', 'remplir_lien', 'email_ignorer'];
+  const concernes = ['type_atelier_changer', 'langue_emails', 'dossier_contenu', 'dossier_modifier', 'pdf_refaire', 'pole_changer', 'accueil_modifier', 'profil_corbeille', 'detail', 'status', 'detail_participant', 'detail_benevole', 'benevole_contrat_relancer', 'benevole_pole_definitif', 'benevole_marquer', 'intervention_decider', 'creer_suivi', 'photos_list', 'photo', 'photo_hd', 'send_email', 'email_reessayer', 'send_libre', 'fichier_ouvrir', 'contrat_envoyer', 'personne_ajouter', 'contrat_personne_televerser', 'contrat_personne_retirer', 'remplir_lien', 'email_ignorer'];
   if (concernes.indexOf(op) >= 0) return eqPeutPole_(sess, eqPoleDe_(op, data)) ? null : interdit("Cette personne n'est pas dans ton pôle.");
   if (EQ_OPS_ADMIN.indexOf(op) >= 0) return null;   // l'administration a son propre mot de passe
   return interdit();   // tout ce qui n'est pas prévu pour une référente lui est refusé
@@ -570,6 +570,7 @@ function equipe_(data) {
   if (op === 'accueil_modifier') return eqVerrouille_(function () { return eqAccueilModifier_(clean_(data.id), data.accueil); });
   if (op === 'repas_liste') return eqRepasListe_(sess);   // m2.64 : la liste des repas pour la cuisine
   if (op === 'dossier_contenu') return eqDossierContenu_(clean_(data.id));   // m2.54
+  if (op === 'type_atelier_changer') return eqVerrouille_(function () { return eqTypeAtelierChanger_(clean_(data.id), clean_(data.type)); });   // m2.65
   if (op === 'langue_emails') {   // m2.63 : la référente choisit la langue des emails d'une personne (au départ : celle du formulaire)
     const idL = clean_(data.id), lg = clean_(data.langue);
     if (!eqIdValide_(idL) || ['fr', 'en'].indexOf(lg) < 0) return { ok: false, error: 'Langue inconnue.' };
@@ -1344,7 +1345,7 @@ function eqDetailParticipant_(id, tab) {
     date: eqDate_(o.timestamp), dossier: String(o.drive_folder || ''), medias: String(o.media_folder || ''), fiche: String(o.document_url || ''), fiche_pdf: lienPdfFiche_(o.document_url, o.drive_folder), fiche_technique: String(o.technical_sheet || ''),   // m2.15
     contrat: String(o.contract_file || ''), preuve: String(o.payment_proof || ''), assurance: String(o.insurance_file || ''), assurance_requise: pole !== 'Artiste', hygiene: String(o.hygiene_file || ''), hygiene_note: String(o.hygiene_note || ''), assurance_note: String(o.insurance_note || ''), hygiene_requise: pole === 'Restauration', accueil: String(o.accueil || ''), accueil_requis: pole === 'Artiste' || pole === 'Atelier', iban_possible: IBAN_POLES.indexOf(pole) >= 0, iban_renseigne: IBAN_POLES.indexOf(pole) >= 0 && !!lireIban_(id), payant: String(lirePole_(pole).payant || '').trim().toUpperCase() === 'OUI',
     accueil: String(o.accueil || ''), accueil_data: eqJsonSur_(o.accueil_data), accueil_possible: poleAccueil_(pole),
-    groupes: eqGroupes_(tab, o), suivi_id: suiviId, statuts: eqStatuts_(s), langue_emails: suiviId ? langueDe_(suiviId) : 'fr',   // m2.63
+    groupes: eqGroupes_(tab, o), suivi_id: suiviId, statuts: eqStatuts_(s), langue_emails: suiviId ? langueDe_(suiviId) : 'fr', type_atelier: suiviId ? eqTypeAtelierInfo_(suiviId) : null,   // m2.63
     email_pret: suiviId ? eqEmailPret_(suiviId) : null, emails: suiviId ? eqHistorique_(suiviId) : []
   };
   return { ok: true, detail: detail, listes: SUIVI_LISTES, mode: eqConfig_().mode };
@@ -1504,7 +1505,7 @@ function eqDetailBenevole_(id) {
       ['Premiers secours', o.volunteer_first_aid], ['A déjà participé au festival', [o.volunteer_deja_venu, o.volunteer_deja_venu_detail].filter(Boolean).join(' : ')],
       ['Autres festivals', o.volunteer_other_festivals], ['Permis B', o.volunteer_license], ['Véhicule personnel', o.volunteer_vehicle]
     ].filter(function (x) { return String(x[1] || '').trim() !== ''; }).map(function (x) { return [x[0], String(x[1])]; }),
-    suivi_id: s ? id : '', statuts: eqStatuts_(s), langue_emails: s ? langueDe_(id) : 'fr', email_pret: s ? eqEmailPret_(id) : null, emails: s ? eqHistorique_(id) : [],
+    suivi_id: s ? id : '', statuts: eqStatuts_(s), langue_emails: s ? langueDe_(id) : 'fr', type_atelier: s ? eqTypeAtelierInfo_(id) : null, email_pret: s ? eqEmailPret_(id) : null, emails: s ? eqHistorique_(id) : [],
     contrat_requis: !!s && s['Sélection'] === 'Accepté', contrat_joint: s ? eqContratPersonne_(id) : null, contrat_obligatoire: contratObligatoire_(), contrat_signe: (function () { const c = contratBenevoleRecu_(id); return c ? { date: c.date, url: c.url } : null; })()
   };
   return { ok: true, detail: detail, listes: SUIVI_LISTES, mode: eqConfig_().mode };
@@ -2968,7 +2969,7 @@ function eqLicenceEcrire_(d) {
 // ---------- Éditions : une édition = son Sheet, son dossier Drive, ses réglages et ses inscriptions. Une édition archivée se lit, elle ne s'écrit plus. ----------
 const EQ_STATUTS_EDITION = ['brouillon', 'ouverte', 'fermee', 'archivee'];
 const EQ_OPS_PROGRAMME = ['planning_lire', 'lieux_lire', 'creneau_ecrire', 'creneau_supprimer', 'lieu_ecrire', 'lieu_supprimer', 'info_ecrire', 'info_supprimer', 'contact_ecrire', 'contact_supprimer', 'programme_publier'];
-const EQ_OPS_ECRITURE = ['langue_emails', 'dossier_modifier', 'pdf_refaire', 'sousref_creer', 'sousref_modifier', 'sousref_inviter', 'sousref_reinitialiser', 'sousref_supprimer', 'invitation_regler', 'benevole_marquer', 'document_ajouter', 'remplir_lien', 'email_ignorer', 'bplan_creneau_ecrire', 'bplan_creneau_supprimer', 'bplan_affecter', 'bplan_envoyer', 'contrat_signe_ajouter', 'questions_ecrire', 'creneau_ecrire', 'creneau_supprimer', 'lieu_ecrire', 'lieu_supprimer', 'info_ecrire', 'info_supprimer', 'contact_ecrire', 'contact_supprimer', 'programme_publier', 'invitations_envoyer', 'status', 'send_email', 'send_libre', 'email_reessayer', 'personne_ajouter', 'creer_suivi', 'pole_ecrire', 'reglages_ecrire', 'texte_ecrire', 'donnees_ecrire', 'contrat_envoyer', 'contrat_personne_retirer', 'contrat_personne_televerser', 'profil_supprimer', 'benevole_pole_definitif', 'intervention_decider', 'benevole_contrat_relancer', 'valeurs_validees_appliquer', 'nouvelle_edition', 'sauvegarde_restaurer'];
+const EQ_OPS_ECRITURE = ['type_atelier_changer', 'langue_emails', 'dossier_modifier', 'pdf_refaire', 'sousref_creer', 'sousref_modifier', 'sousref_inviter', 'sousref_reinitialiser', 'sousref_supprimer', 'invitation_regler', 'benevole_marquer', 'document_ajouter', 'remplir_lien', 'email_ignorer', 'bplan_creneau_ecrire', 'bplan_creneau_supprimer', 'bplan_affecter', 'bplan_envoyer', 'contrat_signe_ajouter', 'questions_ecrire', 'creneau_ecrire', 'creneau_supprimer', 'lieu_ecrire', 'lieu_supprimer', 'info_ecrire', 'info_supprimer', 'contact_ecrire', 'contact_supprimer', 'programme_publier', 'invitations_envoyer', 'status', 'send_email', 'send_libre', 'email_reessayer', 'personne_ajouter', 'creer_suivi', 'pole_ecrire', 'reglages_ecrire', 'texte_ecrire', 'donnees_ecrire', 'contrat_envoyer', 'contrat_personne_retirer', 'contrat_personne_televerser', 'profil_supprimer', 'benevole_pole_definitif', 'intervention_decider', 'benevole_contrat_relancer', 'valeurs_validees_appliquer', 'nouvelle_edition', 'sauvegarde_restaurer'];
 function eqEditionsLire_() {
   return { ok: true, courante: edition_().id, defaut: editionParDefaut_().id, editions: editionsLire_().map(function (x) { return { id: x.id, nom: x.nom, statut: x.statut, creee: x.creee || '' }; }) };
 }
@@ -3845,7 +3846,7 @@ function eqPdfRefaire_(id) {
 // Le visiteur essaie tout (statuts, emails en mode TEST, planning…) sauf ce qui changerait la démo pour tout le monde :
 // réglages, textes des emails, pôles, comptes, questions, données, nouvelle édition, sauvegardes. L'Administration reste fermée.
 // =====================================================================
-const EQ_OPS_DEMO_INTERDITES = ['pole_ecrire', 'reglages_ecrire', 'texte_ecrire', 'donnees_ecrire', 'questions_ecrire', 'valeurs_validees_appliquer', 'nouvelle_edition', 'sauvegarde_restaurer', 'sousref_creer', 'sousref_modifier', 'sousref_inviter', 'sousref_reinitialiser', 'sousref_supprimer', 'profil_supprimer', 'programme_publier', 'invitations_envoyer', 'mon_code_changer', 'passerelle_regler', 'passerelle_listes', 'demo_creer', 'demo_supprimer', 'entraide_masquer'];
+const EQ_OPS_DEMO_INTERDITES = ['pole_ecrire', 'reglages_ecrire', 'texte_ecrire', 'donnees_ecrire', 'questions_ecrire', 'valeurs_validees_appliquer', 'nouvelle_edition', 'sauvegarde_restaurer', 'sousref_creer', 'sousref_modifier', 'sousref_inviter', 'sousref_reinitialiser', 'sousref_supprimer', 'profil_supprimer', 'programme_publier', 'invitations_envoyer', 'mon_code_changer', 'passerelle_regler', 'passerelle_listes', 'demo_creer', 'demo_supprimer', 'entraide_masquer', 'type_atelier_changer'];
 function demoPubliqueActive_() {
   try { return String(lireReglages_().demo_publique || '').trim().toUpperCase() === 'OUI' && String(lireReglages_().mode_envoi || 'TEST').trim().toUpperCase() !== 'REEL'; } catch (e) { return false; }
 }
@@ -3886,4 +3887,27 @@ function eqRepasListe_(sess) {
   });
   personnes.sort(function (a, b) { return a.nom.localeCompare(b.nom, 'fr'); });
   return { ok: true, actif: true, jours: cfg.jours, repas: cfg.repas, regimes: cfg.regimes, par_jour: parJour, personnes: personnes };
+}
+
+// m2.65 (Holly, 18 déc) : la référente Workshops change le type d'atelier d'une personne (Immersion -> Découverte, ou l'inverse), au cas par cas.
+// Seule la colonne « Formule » du Suivi change : le dossier final suit (questions de l'immersion ou non). Les réponses déjà envoyées restent.
+function eqTypeAtelierInfo_(id) {
+  const s = trouverSuivi_(id);
+  const t = typesAtelier_();
+  if (!s || s['Pôle'] !== 'Atelier' || !t.actif) return null;
+  return { nom1: t.nom1, nom2: t.nom2, actuel: String(s['Formule'] || '').trim() === t.nom2 ? '2' : '1' };
+}
+function eqTypeAtelierChanger_(id, type) {
+  if (!eqIdValide_(id) || ['1', '2'].indexOf(type) < 0) return { ok: false, error: 'Type inconnu.' };
+  const t = typesAtelier_();
+  if (!t.actif) return { ok: false, error: 'Le 2e type d’atelier n’est pas activé (Mise en route).' };
+  const s = trouverSuivi_(id);
+  if (!s || s['Pôle'] !== 'Atelier') return { ok: false, error: 'Cette personne n’est pas dans les Workshops.' };
+  const f = feuilleSuivi_(), H = f.getRange(1, 1, 1, f.getLastColumn()).getValues()[0], col = H.indexOf('Formule') + 1;
+  const ids = f.getRange(2, 1, f.getLastRow() - 1, 1).getValues();
+  let rang = -1; for (let i = 0; i < ids.length; i++) if (ids[i][0] === id) { rang = i + 2; break; }
+  if (rang < 0 || col < 1) return { ok: false, error: 'Ligne introuvable.' };
+  f.getRange(rang, col).setValue(type === '2' ? t.nom2 : t.nom1);
+  cacheInvalider_();
+  return { ok: true, type_atelier: eqTypeAtelierInfo_(id) };
 }
