@@ -1149,6 +1149,7 @@ function eqDetail_(id) {
   c.contrat_requis = contratObligatoire_();
   c.marque = eqMarquePers_(eqListesBenevoles_(), c.email, (c.prenom || '') + ' ' + (c.nom || ''), c.telephone, c.pole);   // m2.26
   c.envoi_en_cours = envoiEnCoursPour_(id);   // un envoi commencé et pas fini : { statut: 'En cours' | 'Interrompu', depuis, detail }
+  c.suivi_id = ligne ? id : ''; c.langue_emails = ligne ? langueDe_(id) : 'fr'; c.type_atelier = ligne ? eqTypeAtelierInfo_(id) : null;   // m2.66 : langue des emails et type d'atelier aussi sur une candidature
   c.interventions = interventionsDe_(id, c);   // Workshops : une ou deux interventions et leur décision (null pour les autres pôles)
   return { ok: true, detail: c, listes: SUIVI_LISTES, mode: eqConfig_().mode };
 }
