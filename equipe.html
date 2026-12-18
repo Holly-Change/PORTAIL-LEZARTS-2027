@@ -1967,7 +1967,7 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
 .choix-dans-carte { margin: 0 0 8px; padding: 10px 14px; background: #FAF8FE; border-radius: 14px; }
 @media (max-width: 640px) { .choix-ligne { grid-template-columns: 1fr; } }
 </style>
-<script src="habillage.js?v=m2.68"></script>
+<script src="habillage.js?v=m2.69"></script>
 <script>try { Habillage.depuisMemoire('portail'); } catch (e) { /* habillage facultatif */ }</script>
 <script src="questions-modele.js"></script>
 </head>
@@ -2229,8 +2229,8 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
 
 <script>
 const CLE_DOSSIER = ':' + ((typeof location !== 'undefined' && location.pathname) || '/').replace(/[^\/]*$/, '');   // m2.31 : chaque clé du navigateur porte le dossier du Portail (plusieurs Portails sur le même site)
-const VERSION_PAGE = 'm2.68';   // version de CETTE page : comparée à celle du serveur pour repérer une page restée en mémoire
-const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxrA8B-fuNFLxkKU83vylKfuApGe05800XXqlum_I7mIRzL9VUfgC4WC9v55FTlSj12qA/exec';
+const VERSION_PAGE = 'm2.69';   // version de CETTE page : comparée à celle du serveur pour repérer une page restée en mémoire
+const SCRIPT_URL = 'https://script.google.com/macros/s/A-REMPLIR-ADRESSE-DU-SCRIPT/exec';
 const STATUTS = ['À étudier', 'Accepté', "Liste d'attente", 'Refusé'];
 const STATUTS_BENEVOLES = STATUTS.concat(['Confirmé', 'Désistement']);   // un bénévole peut aussi être confirmé, ou se désister
 // Une icône aquarelle par pôle (dossier assets/ du dépôt GitHub, noms exacts des fichiers du Drive).
@@ -4536,7 +4536,8 @@ function merOptions(z, r) {
   const rj = champReglage('Jours de repas avant le premier jour du festival (0 si aucun, 1 pour l’installation…)', r.repas_jours_avant || '0', { nom: 'as-repas-jours' }); sR.appendChild(rj.boite); champs.repas_jours_avant = rj.saisie;
   const sE = partie('Entraide : covoiturage et logement partagé', 'Une page publique où les festivaliers publient « je propose / je cherche ». Les contacts ne s’affichent qu’au clic. Lien à mettre sur ton site : ' + new URL('entraide.html', location.href).href + ' (ou, dans une page du site, en cadre : ' + new URL('entraide.html?integre=1', location.href).href + ').');
   const eo = merChoix('Page Entraide ouverte', ouiNon, r.entraide_ouverte === 'OUI' ? 'OUI' : 'NON', 'as-entraide-ouverte'); sE.appendChild(eo.boite); champs.entraide_ouverte = eo.saisie;
-  const ec = merChoix('Couleurs de la page', [['boheme', 'Bohème (terracotta, rose, moutarde)'], ['festival', 'Les couleurs du festival (Habillage)']], r.entraide_couleurs === 'festival' ? 'festival' : 'boheme', 'as-entraide-couleurs'); sE.appendChild(ec.boite); champs.entraide_couleurs = ec.saisie;
+  const ec = merChoix('Couleurs de la page', [['festival', 'Les couleurs du Portail (Habillage)'], ['boheme', 'Bohème (terracotta, rose, moutarde)']], r.entraide_couleurs === 'boheme' ? 'boheme' : 'festival', 'as-entraide-couleurs'); sE.appendChild(ec.boite); champs.entraide_couleurs = ec.saisie;
+  const el2 = champReglage('Lieu du festival (pour écrire les trajets « Poitiers → Fanlac »)', r.entraide_lieu || '', { nom: 'as-entraide-lieu', placeholder: 'ex. Fanlac, Dordogne' }); sE.appendChild(el2.boite); champs.entraide_lieu = el2.saisie;   // m2.69
   const et = champReglage('Texte d’accueil de la page (facultatif)', r.entraide_texte || '', { nom: 'as-entraide-texte', long: true, lignes: 3 }); sE.appendChild(et.boite); champs.entraide_texte = et.saisie;
   const sD = partie('Démo publique', 'Seulement en mode TEST, sur un Portail de démonstration avec des données inventées : « Entrer dans la démo » sur la page de connexion. Rien ne se règle depuis la démo.');
   const dp = merChoix('Bouton « Entrer dans la démo »', ouiNon, r.demo_publique === 'OUI' ? 'OUI' : 'NON', 'as-demo-publique'); sD.appendChild(dp.boite); champs.demo_publique = dp.saisie;
@@ -5143,8 +5144,8 @@ function construireGeneral(z, r) {
   const en = blocReglages('Entraide (covoiturage et logement partagé)', "Une page publique où les festivaliers publient « je propose / je cherche ». Les contacts ne s'affichent qu'au clic. Lien à mettre sur le site du festival : " + new URL('entraide.html', location.href).href);
   en.appendChild(simpleOuiNon('Page Entraide ouverte', "Fermée : la page affiche un message, rien n'est supprimé. Les annonces se modèrent dans le menu « Entraide ».", r.entraide_ouverte === 'OUI',
     async (v) => gardeReglages(await appelReglages({ op: 'reglages_ecrire', valeurs: { entraide_ouverte: v ? 'OUI' : 'NON' } })), 'entraide_ouverte'));
-  const bEn = champsEnregistrables(en, [['entraide_texte', "Texte d'accueil de la page (facultatif)", r.entraide_texte || '', 'Partagez vos trajets et vos logements…', 3],
-    ['entraide_couleurs', 'Couleurs : « boheme » (terracotta, rose, moutarde) ou « festival » (couleurs de l’Habillage)', r.entraide_couleurs || 'boheme', 'boheme']]);
+  const bEn = champsEnregistrables(en, [['entraide_lieu', 'Lieu du festival (pour écrire les trajets « Poitiers → Fanlac »)', r.entraide_lieu || '', 'ex. Fanlac, Dordogne'], ['entraide_texte', "Texte d'accueil de la page (facultatif)", r.entraide_texte || '', 'Partagez vos trajets et vos logements…', 3],
+    ['entraide_couleurs', 'Couleurs : « festival » (couleurs du Portail) ou « boheme » (terracotta, rose, moutarde)', r.entraide_couleurs || 'festival', 'festival']]);
   bEn.id = 'reg-enregistrer-entraide'; z.appendChild(en);
   const dm = blocReglages('Démo publique', "Seulement en mode TEST. Ajoute « Entrer dans la démo » sur la page de connexion : tout se visite, rien ne se règle.");
   dm.appendChild(simpleOuiNon('Bouton « Entrer dans la démo »', "À n'utiliser que sur un Portail de démonstration, avec des données inventées.", r.demo_publique === 'OUI',

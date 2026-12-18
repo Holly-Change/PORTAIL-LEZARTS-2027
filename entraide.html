@@ -111,6 +111,18 @@ html.integre body { background: transparent; background-image: none; min-height:
 html.integre .branche, html.integre .feuilles-bas, html.integre header .logo, html.integre header .festival, html.integre .ornement { display: none; }
 html.integre header { padding: 8px 12px 0; }
 html.integre header h1 { font-size: clamp(30px, 5vw, 44px); }
+/* m2.69 (Holly) : couleurs du Portail, fond et texte neutres */
+html.theme-festival { --creme: #FAF9F7; --encre: #2F2E38; --doux: #6E6C78; --trait: color-mix(in srgb, var(--p) 60%, #6E6C78); }
+/* m2.69 : aller / retour */
+[hidden] { display: none !important; }
+.trajet { border: 1.5px solid color-mix(in srgb, var(--p) 22%, transparent); border-radius: 18px; padding: 10px 14px 4px; margin: 12px 0 6px; background: #FFFCF8; }
+.trajet.eteint .trois { opacity: .4; pointer-events: none; }
+.trajet-titre { margin: 2px 0 4px; }
+.sens-trajet { color: var(--p); font-weight: 600; }
+.trois { display: grid; grid-template-columns: 1.3fr 1fr .8fr; gap: 10px; }
+@media (max-width: 560px) { .trois { grid-template-columns: 1fr 1fr; } .trois > div:first-child { grid-column: 1 / -1; } }
+.billet .direction { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--p); font-weight: 600; margin-bottom: 2px; }
+.filtres-trajet { display: flex; justify-content: center; gap: 8px; margin: -6px 0 18px; flex-wrap: wrap; }
 </style>
 </head>
 <body>
@@ -137,6 +149,11 @@ html.integre header h1 { font-size: clamp(30px, 5vw, 44px); }
     <button class="puce" data-sens="Je cherche" aria-pressed="false">Je cherche</button>
     <input type="search" id="recherche" placeholder="Ville, date…" aria-label="Chercher une ville ou une date">
   </div>
+  <div class="filtres-trajet" id="filtres-trajet">
+    <button class="puce" data-trajet="" aria-pressed="true">Aller et retour</button>
+    <button class="puce" data-trajet="Aller" aria-pressed="false">Aller · vers le festival</button>
+    <button class="puce" data-trajet="Retour" aria-pressed="false">Retour · depuis le festival</button>
+  </div>
   <div class="grille" id="grille" aria-live="polite"></div>
   <p class="vide-liste" id="chargement">Chargement des annonces…</p>
 </main>
@@ -157,10 +174,34 @@ html.integre header h1 { font-size: clamp(30px, 5vw, 44px); }
     </div>
     <div class="deux">
       <div><label for="f-prenom">Prénom</label><input type="text" id="f-prenom" maxlength="60" autocomplete="given-name"></div>
-      <div><label for="f-places" id="l-places">Places</label><input type="text" id="f-places" maxlength="20" inputmode="numeric" placeholder="Ex. 3"></div>
+      <div id="bloc-places-log"><label for="f-places" id="l-places">Couchages</label><input type="text" id="f-places" maxlength="20" inputmode="numeric" placeholder="Ex. 2"></div>
     </div>
-    <label for="f-ville" id="l-ville">Ville de départ</label><input type="text" id="f-ville" maxlength="80" placeholder="Ex. Bordeaux">
-    <label for="f-dates">Dates</label><input type="text" id="f-dates" maxlength="120" placeholder="Ex. aller le 4 août, retour le 8 au matin">
+    <label for="f-ville" id="l-ville">Ta ville</label><input type="text" id="f-ville" maxlength="80" placeholder="Ex. Poitiers">
+    <!-- m2.69 : covoiturage, aller et retour dans la même fenêtre (deux annonces), dates au calendrier -->
+    <div id="bloc-trajets">
+      <div class="trajet" id="tr-aller">
+        <label class="case trajet-titre"><input type="checkbox" id="f-aller" checked> <span><b>Aller</b> · vers le festival : <span class="sens-trajet" id="txt-aller"></span></span></label>
+        <div class="trois">
+          <div><label for="f-aller-jour">Date</label><input type="date" id="f-aller-jour" class="cal"></div>
+          <div><label for="f-aller-heure">Heure (facultatif)</label><input type="time" id="f-aller-heure"></div>
+          <div><label for="f-aller-places" class="l-pl">Places</label><input type="text" id="f-aller-places" maxlength="20" inputmode="numeric" placeholder="Ex. 3"></div>
+        </div>
+      </div>
+      <div class="trajet" id="tr-retour">
+        <label class="case trajet-titre"><input type="checkbox" id="f-retour" checked> <span><b>Retour</b> · depuis le festival : <span class="sens-trajet" id="txt-retour"></span></span></label>
+        <div class="trois">
+          <div><label for="f-retour-jour">Date</label><input type="date" id="f-retour-jour" class="cal"></div>
+          <div><label for="f-retour-heure">Heure (facultatif)</label><input type="time" id="f-retour-heure"></div>
+          <div><label for="f-retour-places" class="l-pl">Places</label><input type="text" id="f-retour-places" maxlength="20" inputmode="numeric" placeholder="Ex. 2"></div>
+        </div>
+      </div>
+      <p class="aide" id="aide-trajets">Coche l’aller, le retour ou les deux : chacun devient une annonce, avec ses propres places.</p>
+    </div>
+    <!-- m2.69 : logement, arrivée et départ au calendrier -->
+    <div class="deux" id="bloc-dates-log">
+      <div><label for="f-jour">Arrivée</label><input type="date" id="f-jour" class="cal"></div>
+      <div><label for="f-fin">Départ</label><input type="date" id="f-fin" class="cal"></div>
+    </div>
     <label for="f-part" id="l-part">Participation aux frais (facultatif)</label><input type="text" id="f-part" maxlength="60" placeholder="Ex. 15 € ou à voir ensemble">
     <label for="f-details">Un petit mot (facultatif)</label><textarea id="f-details" maxlength="800" placeholder="Musique dans la voiture, animaux, horaires souples…"></textarea>
     <label for="f-email">Ton email (jamais affiché sans ton accord)</label><input type="email" id="f-email" maxlength="120" autocomplete="email">
@@ -201,7 +242,7 @@ if (document.documentElement.classList.contains('integre') && window.parent !== 
 const $ = (id) => document.getElementById(id);
 const P = new URLSearchParams(location.search);
 const DEMO = P.has('demo');
-let SCRIPT = '', PREUVE = '', ANNONCES = [], TYPE = 'Covoiturage', SENS = '', JETON = P.get('a') || '', MIENNE = null;
+let SCRIPT = '', PREUVE = '', ANNONCES = [], TYPE = 'Covoiturage', SENS = '', TRAJET = '', LIEU = '', PJ = '', DJ = '', JETON = P.get('a') || '', MIENNE = null;
 const ICONES = {
   voiture: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 30v-6l5-9h22l5 9v6"/><path d="M6 30h36v6H6z"/><circle cx="14" cy="36" r="3.5"/><circle cx="34" cy="36" r="3.5"/><path d="M14 24h20"/><path d="M24 6v3M17 8l1.5 2.5M31 8l-1.5 2.5"/></svg>',
   tente: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 40 24 10l18 30z"/><path d="M24 10v30M18 40l6-12 6 12"/><path d="M38 8a4 4 0 1 0 3 6 5 5 0 0 1-3-6z"/><path d="M4 40h40"/></svg>',
@@ -237,7 +278,9 @@ function nouveau(tag, cls, t) { const e = document.createElement(tag); if (cls) 
 function dessiner() {
   const g = $('grille'); g.innerHTML = '';
   const q = $('recherche').value.trim().toLowerCase();
-  const liste = ANNONCES.filter((a) => a.type === TYPE && (!SENS || a.sens === SENS) && (!q || [a.ville, a.dates, a.prenom, a.details].join(' ').toLowerCase().indexOf(q) >= 0));
+  const liste = ANNONCES.filter((a) => a.type === TYPE && (!SENS || a.sens === SENS) && (TYPE !== 'Covoiturage' || !TRAJET || a.trajet === TRAJET) && (!q || [a.ville, a.dates, a.prenom, a.details].join(' ').toLowerCase().indexOf(q) >= 0))
+    .sort((x, y) => (x.jour || '9999') < (y.jour || '9999') ? -1 : (x.jour || '9999') > (y.jour || '9999') ? 1 : 0);   // m2.69 : par date
+  $('filtres-trajet').hidden = TYPE !== 'Covoiturage';
   $('chargement').hidden = true;
   if (!liste.length) {
     const v = nouveau('div', 'vide-liste'); v.style.gridColumn = '1 / -1';
@@ -249,8 +292,9 @@ function dessiner() {
     const b = nouveau('article', 'billet' + (logement ? ' logement' : '') + (cherche ? ' cherche' : '') + (a.statut === 'Complète' ? ' complete' : ''));
     const c = nouveau('div', 'corps');
     const pa = nouveau('div', 'pastille'); pa.innerHTML = cherche ? ICONES.loupe : (logement ? ICONES.tente : ICONES.voiture); c.appendChild(pa);
+    if (!logement && a.trajet) c.appendChild(nouveau('div', 'direction', a.trajet === 'Aller' ? 'Aller · vers le festival' : 'Retour · depuis le festival'));   // m2.69
     c.appendChild(nouveau('div', 'sens', cherche ? 'Je cherche' : 'Je propose'));
-    c.appendChild(nouveau('h3', '', a.ville));
+    c.appendChild(nouveau('h3', '', !logement && a.trajet ? (a.trajet === 'Aller' ? a.ville + ' → ' + (LIEU || 'le festival') : (LIEU || 'le festival') + ' → ' + a.ville) : a.ville));
     c.appendChild(nouveau('p', 'qui', a.prenom));
     const l = nouveau('div', 'lignes'); l.appendChild(nouveau('div', '', a.dates)); if (a.participation) l.appendChild(nouveau('div', '', a.participation)); c.appendChild(l);
     const n = Math.min(parseInt(a.places, 10) || 0, 8);
@@ -273,32 +317,58 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape') document.q
 ['covoiturage', 'logement'].forEach((t) => $('t-' + t).addEventListener('click', () => { TYPE = t === 'covoiturage' ? 'Covoiturage' : 'Logement partagé'; $('t-covoiturage').setAttribute('aria-selected', String(t === 'covoiturage')); $('t-logement').setAttribute('aria-selected', String(t !== 'covoiturage')); dessiner(); }));
 document.querySelectorAll('.filtres .puce').forEach((b) => b.addEventListener('click', () => { SENS = b.dataset.sens; document.querySelectorAll('.filtres .puce').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); dessiner(); }));
 $('recherche').addEventListener('input', dessiner);
+document.querySelectorAll('#filtres-trajet .puce').forEach((b) => b.addEventListener('click', () => { TRAJET = b.dataset.trajet; document.querySelectorAll('#filtres-trajet .puce').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); dessiner(); }));   // m2.69
 // --- publier
 let fType = 'covoiturage', fSens = 'propose';
 function choix(zone, attr, val) { document.querySelectorAll('#' + zone + ' button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset[attr] === val))); }
 function libelles() {
   const log = fType === 'logement';
-  texte($('l-ville'), log ? (fSens === 'propose' ? 'Ton logement (lieu, type)' : 'Le logement que tu cherches') : (fSens === 'propose' ? 'Ville de départ' : 'D’où pars-tu ?'));
-  $('f-ville').placeholder = log ? 'Ex. tente au camping, chambre à Montignac' : 'Ex. Bordeaux';
-  texte($('l-places'), log ? 'Couchages' : 'Places');
+  texte($('l-ville'), log ? (fSens === 'propose' ? 'Ton logement (lieu, type)' : 'Le logement que tu cherches') : 'Ta ville');
+  $('f-ville').placeholder = log ? 'Ex. tente au camping, chambre à Montignac' : 'Ex. Poitiers';
+  texte($('l-places'), 'Couchages');
   texte($('l-part'), log ? 'Prix ou participation (facultatif)' : 'Participation aux frais (facultatif)');
+  $('bloc-trajets').hidden = log; $('bloc-dates-log').hidden = !log; $('bloc-places-log').hidden = !log;   // m2.69
+  document.querySelectorAll('.l-pl').forEach((l) => texte(l, fSens === 'propose' ? 'Places' : 'Personnes'));
+  majTrajets();
+}
+// m2.69 : « Poitiers → Fanlac » écrit en direct sous Aller et Retour
+function majTrajets() {
+  const v = $('f-ville').value.trim() || 'ta ville', l = LIEU || 'le festival';
+  texte($('txt-aller'), v + ' → ' + l); texte($('txt-retour'), l + ' → ' + v);
+  ['aller', 'retour'].forEach((t) => $('tr-' + t).classList.toggle('eteint', !$('f-' + t).checked));
+}
+$('f-ville').addEventListener('input', majTrajets); $('f-aller').addEventListener('change', majTrajets); $('f-retour').addEventListener('change', majTrajets);
+// m2.69 : le calendrier s'ouvre dès qu'on touche une date
+document.querySelectorAll('input[type=date]').forEach((d) => { const o = () => { try { if (d.showPicker) d.showPicker(); } catch (e) { /* rien */ } }; d.addEventListener('click', o); d.addEventListener('focus', o); });
+function datesParDefaut() {
+  if (PJ && !$('f-aller-jour').value) $('f-aller-jour').value = PJ;
+  if ((DJ || PJ) && !$('f-retour-jour').value) $('f-retour-jour').value = DJ || PJ;
+  if (PJ && !$('f-jour').value) $('f-jour').value = PJ;
+  if ((DJ || PJ) && !$('f-fin').value) $('f-fin').value = DJ || PJ;
 }
 $('choix-type').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; fType = b.dataset.type; choix('choix-type', 'type', fType); libelles(); });
 $('choix-sens').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; fSens = b.dataset.sens; choix('choix-sens', 'sens', fSens); libelles(); });
-$('btn-publier').addEventListener('click', () => { if (!MIENNE) { fType = TYPE === 'Covoiturage' ? 'covoiturage' : 'logement'; choix('choix-type', 'type', fType); libelles(); } $('msg-publier').className = 'msg'; ouvrir('voile-publier'); $('f-prenom').focus(); });
+$('btn-publier').addEventListener('click', () => { datesParDefaut(); if (!MIENNE) { fType = TYPE === 'Covoiturage' ? 'covoiturage' : 'logement'; choix('choix-type', 'type', fType); libelles(); } $('msg-publier').className = 'msg'; ouvrir('voile-publier'); $('f-prenom').focus(); });
 function corpsAnnonce() {
-  return { type: fType, sens: fSens, prenom: $('f-prenom').value, places: $('f-places').value, ville: $('f-ville').value, dates: $('f-dates').value, participation: $('f-part').value, details: $('f-details').value,
+  const c = { type: fType, sens: fSens, prenom: $('f-prenom').value, ville: $('f-ville').value, participation: $('f-part').value, details: $('f-details').value,
     email: $('f-email').value, tel: $('f-tel').value, montrer_tel: $('f-mtel').checked, montrer_email: $('f-memail').checked, honeypot: $('f-hp').value };
+  if (fType === 'logement') { c.places = $('f-places').value; c.jour = $('f-jour').value; c.jour_fin = $('f-fin').value; return c; }
+  // m2.69 : aller et/ou retour, chacun avec sa date, son heure et ses places
+  const t = (x) => ({ trajet: x, jour: $('f-' + x + '-jour').value, heure: $('f-' + x + '-heure').value, places: $('f-' + x + '-places').value });
+  if (MIENNE) { Object.assign(c, t(MIENNE.trajet_cle || ($('f-retour').checked && !$('f-aller').checked ? 'retour' : 'aller'))); return c; }
+  c.trajets = ['aller', 'retour'].filter((x) => $('f-' + x).checked).map(t);
+  return c;
 }
 $('btn-envoyer').addEventListener('click', async () => {
   const b = $('btn-envoyer'), m = $('msg-publier'); m.className = 'msg';
   const c = corpsAnnonce();
+  if (fType === 'covoiturage' && !MIENNE && !c.trajets.length) { m.className = 'msg ko'; m.textContent = 'Coche l’aller, le retour, ou les deux.'; return; }   // m2.69
   if (DEMO) { m.className = 'msg ok'; m.textContent = 'Aperçu : dans la vraie page, ton annonce serait en ligne et tu recevrais ton lien par email.'; confettis(); return; }
   b.disabled = true;
   let r = null; try { r = await appel(Object.assign({ kind: MIENNE ? 'entraide_modifier' : 'entraide_publier', jeton: JETON }, c)); } catch (e) { r = { ok: false, error: 'Pas de réponse. Vérifie ta connexion et réessaie.' }; }
   b.disabled = false;
   if (!r || !r.ok) { m.className = 'msg ko'; m.textContent = (r && r.error) || 'Envoi impossible.'; return; }
-  m.className = 'msg ok'; m.textContent = MIENNE ? 'Annonce modifiée.' : 'C’est en ligne ! Regarde tes emails : tu y trouves ton lien pour la modifier ou la retirer.';
+  m.className = 'msg ok'; m.textContent = MIENNE ? 'Annonce modifiée.' : ((r.ids && r.ids.length > 1) ? 'C’est en ligne : ton aller et ton retour ! Regarde tes emails : tu y trouves un lien par annonce pour la modifier ou la retirer.' : 'C’est en ligne ! Regarde tes emails : tu y trouves ton lien pour la modifier ou la retirer.');
   confettis(); charger();
   setTimeout(() => fermer($('voile-publier')), 2600);
 });
@@ -320,7 +390,12 @@ $('btn-contact').addEventListener('click', async () => {
 // --- mon annonce (lien privé ?a=)
 function remplir(a) {
   fType = a.type_cle || 'covoiturage'; fSens = a.sens_cle || 'propose'; choix('choix-type', 'type', fType); choix('choix-sens', 'sens', fSens); libelles();
-  $('f-prenom').value = a.prenom || ''; $('f-places').value = a.places || ''; $('f-ville').value = a.ville || ''; $('f-dates').value = a.dates || ''; $('f-part').value = a.participation || ''; $('f-details').value = a.details || '';
+  $('f-prenom').value = a.prenom || ''; $('f-places').value = a.places || ''; $('f-ville').value = a.ville || ''; $('f-part').value = a.participation || ''; $('f-details').value = a.details || '';
+  // m2.69 : une annonce = un seul trajet ; l'autre bloc est caché
+  $('f-jour').value = a.jour || ''; $('f-fin').value = a.jour_fin || '';
+  const tr = a.trajet_cle || 'aller';
+  ['aller', 'retour'].forEach((x) => { $('tr-' + x).hidden = x !== tr; $('f-' + x).checked = x === tr; $('f-' + x).disabled = true; });
+  $('f-' + tr + '-jour').value = a.jour || ''; $('f-' + tr + '-heure').value = a.heure || ''; $('f-' + tr + '-places').value = a.places || ''; $('aide-trajets').hidden = true; majTrajets();
   $('f-email').value = a.email || ''; $('f-email').disabled = true; $('f-tel').value = a.tel || ''; $('f-mtel').checked = !!a.montrer_tel; $('f-memail').checked = !!a.montrer_email;
 }
 function dessinerMienne() {
@@ -353,16 +428,19 @@ async function charger() {
   if (DEMO) { ANNONCES = EXEMPLES; dessiner(); return; }
   let r = null; try { r = await appel({ kind: 'entraide_liste' }); } catch (e) { r = null; }
   if (!r || !r.ok) { $('chargement').textContent = 'La page ne répond pas pour le moment. Réessaie dans un instant.'; return; }
-  PREUVE = r.preuve; texte($('nom-festival'), r.festival); if (r.couleurs === 'festival') couleurs(HAB, true);   // m2.53 : bohème par défaut, ou les couleurs du festival if (r.texte) texte($('accroche'), r.texte);
+  PREUVE = r.preuve; texte($('nom-festival'), r.festival); if (r.couleurs === 'festival') couleurs(HAB, true);   // m2.53 : bohème par défaut, ou les couleurs du festival
+  if (r.texte) texte($('accroche'), r.texte);   // m2.69 : le texte d'accueil s'affiche (il était resté dans un commentaire)
+  LIEU = r.lieu || ''; PJ = r.premier_jour || ''; DJ = r.dernier_jour || ''; datesParDefaut(); majTrajets();   // m2.69
   if (!r.ouvert) { $('chargement').textContent = 'La page Entraide n’est pas encore ouverte. Reviens bientôt !'; $('btn-publier').hidden = true; return; }
   ANNONCES = r.annonces; dessiner();
 }
 // Les couleurs du festival : d'abord celles gardées par le Portail dans ce navigateur, puis celles du script.
-function couleurs(h, festival) { if (!h) return; if (h.logo) { $('logo').src = h.logo; $('logo').hidden = false; } if (!festival) return; const r = document.documentElement.style; if (h.principale) r.setProperty('--p', h.principale); if (h.secondaire) r.setProperty('--s', h.secondaire); if (h.accent) r.setProperty('--a', h.accent); if (h.logo) { $('logo').src = h.logo; $('logo').hidden = false; } }
+function couleurs(h, festival) { if (festival) document.documentElement.classList.add('theme-festival'); if (!h) return; if (h.logo) { $('logo').src = h.logo; $('logo').hidden = false; } if (!festival) return; const r = document.documentElement.style; if (h.principale) r.setProperty('--p', h.principale); if (h.secondaire) r.setProperty('--s', h.secondaire); if (h.accent) r.setProperty('--a', h.accent); if (h.logo) { $('logo').src = h.logo; $('logo').hidden = false; } }
 let HAB = null; try { HAB = JSON.parse(localStorage.getItem('portail_habillage_v1:' + location.pathname.replace(/[^\/]*$/, '')) || 'null'); couleurs(HAB, false); } catch (e) { /* rien */ }
 $('soleil').innerHTML = SOLEIL; $('branche-g').innerHTML = BRANCHE; $('branche-d').innerHTML = BRANCHE;
 $('chargement').insertAdjacentHTML('afterend', FEUILLES_BAS);
 document.querySelectorAll('[data-icone]').forEach((e) => { e.outerHTML = ICONES[e.dataset.icone]; });
+libelles();   // m2.69 : le bon formulaire (covoiturage) dès le départ
 (async function () {
   if (DEMO) { $('bandeau-demo').hidden = false; charger(); return; }
   SCRIPT = await adresseScript();
