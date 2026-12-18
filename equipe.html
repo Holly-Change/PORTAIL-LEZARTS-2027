@@ -1891,9 +1891,14 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
 .mer-plus .mer-ligne { margin-top: 6px; }
 /* Onglets des pôles et des deux formulaires */
 .mer-onglets { flex-wrap: wrap; margin: 8px 0 12px; }
-.mer-sous-onglets { display: flex; gap: 8px; margin: 4px 0 12px; flex-wrap: wrap; }
-.mer-sous-onglets button { min-height: 40px; padding: 6px 14px; border-radius: 10px; border: 1px solid var(--ligne); background: #FFFFFF; font: inherit; font-weight: 600; cursor: pointer; }
-.mer-sous-onglets button[aria-selected="true"] { background: var(--hc-3e4470, #3E4470); color: #FFFFFF; border-color: var(--hc-3e4470, #3E4470); }
+/* m2.58 (Holly) : les deux formulaires d'un pôle bien visibles : deux grandes cartes, l'active en couleur */
+.mer-sous-onglets-aide { margin: 6px 0 6px; font-weight: 700; color: var(--hc-3e4470, #3E4470); }
+.mer-sous-onglets { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 4px 0 16px; }
+.mer-sous-onglets button { min-height: 68px; padding: 10px 16px; border-radius: 16px; border: 2px solid var(--bouton, #6E5BD0); background: #FFFFFF; color: var(--hc-3e4470, #3E4470); font: inherit; font-size: 17px; font-weight: 800; cursor: pointer; box-shadow: 0 2px 8px rgba(43, 26, 94, .08); transition: transform .15s ease, box-shadow .15s ease; }
+.mer-sous-onglets button:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(43, 26, 94, .16); }
+.mer-sous-onglets button[aria-selected="true"] { background: var(--bouton, #6E5BD0); color: #FFFFFF; border-color: var(--bouton, #6E5BD0); box-shadow: 0 6px 18px rgba(110, 91, 208, .35); }
+.mer-sous-onglets button small { display: block; font-size: 13px; font-weight: 600; opacity: .85; margin-top: 2px; }
+@media (max-width: 520px) { .mer-sous-onglets { grid-template-columns: 1fr; } }
 /* Formulaires : les questions à gauche, l'aperçu à droite sur un grand écran (dessous, en bouton, sur un petit) */
 .mer-form-grille { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .mer-apercu-cadre { display: none; }
@@ -1934,7 +1939,7 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
 .passerelle-ligne span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .passerelle-ligne.deja { opacity: .55; }
 </style>
-<script src="habillage.js?v=m2.57"></script>
+<script src="habillage.js?v=m2.58"></script>
 <script>try { Habillage.depuisMemoire('portail'); } catch (e) { /* habillage facultatif */ }</script>
 <script src="questions-modele.js"></script>
 </head>
@@ -2185,8 +2190,8 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
 
 <script>
 const CLE_DOSSIER = ':' + ((typeof location !== 'undefined' && location.pathname) || '/').replace(/[^\/]*$/, '');   // m2.31 : chaque clé du navigateur porte le dossier du Portail (plusieurs Portails sur le même site)
-const VERSION_PAGE = 'm2.57';   // version de CETTE page : comparée à celle du serveur pour repérer une page restée en mémoire
-const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxrA8B-fuNFLxkKU83vylKfuApGe05800XXqlum_I7mIRzL9VUfgC4WC9v55FTlSj12qA/exec';
+const VERSION_PAGE = 'm2.58';   // version de CETTE page : comparée à celle du serveur pour repérer une page restée en mémoire
+const SCRIPT_URL = 'https://script.google.com/macros/s/A-REMPLIR-ADRESSE-DU-SCRIPT/exec';
 const STATUTS = ['À étudier', 'Accepté', "Liste d'attente", 'Refusé'];
 const STATUTS_BENEVOLES = STATUTS.concat(['Confirmé', 'Désistement']);   // un bénévole peut aussi être confirmé, ou se désister
 // Une icône aquarelle par pôle (dossier assets/ du dépôt GitHub, noms exacts des fichiers du Drive).
@@ -4539,12 +4544,12 @@ function merFormulaires(z, nom) {
     droite.appendChild(cadre); droite.appendChild(boutonVoirFormulaire(p, '1'));
     grille.appendChild(gauche); grille.appendChild(droite); zone.appendChild(grille);
   };
-  [['1', '1. Candidature'], ['dossier', '2. Dossier final']].forEach((o) => {
-    const b = el('button', '', o[1]); b.type = 'button'; b.setAttribute('role', 'tab'); b.dataset.formulaire = o[0];
+  [['1', '📝 1. Candidature', 'Les questions avant la sélection'], ['dossier', '📂 2. Dossier final', 'Après la sélection : ce que la personne prépare']].forEach((o) => {   // m2.58 : plus visibles
+    const b = el('button', '', o[1]); b.type = 'button'; b.appendChild(el('small', '', o[2])); b.setAttribute('role', 'tab'); b.dataset.formulaire = o[0];
     b.addEventListener('click', async () => { if (merFormCourant === o[0]) return; await merVider(); merFormCourant = o[0]; dessiner(); });
     barre.appendChild(b);
   });
-  z.appendChild(barre); z.appendChild(zone); dessiner();
+  z.appendChild(el('p', 'mer-sous-onglets-aide', 'Ce pôle a deux formulaires : choisis lequel régler 👇')); z.appendChild(barre); z.appendChild(zone); dessiner();
 }
 
 // Tâche 5 : les emails. Ce qui manque pour qu'ils partent, puis un texte commun par email, et un texte propre à un pôle si besoin.
