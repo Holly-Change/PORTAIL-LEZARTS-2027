@@ -68,6 +68,7 @@ function eqSessionLire_(jeton) {
   const equipe = { id: 'commun', nom: 'Orga', role: 'maitre', poles: [], doit_changer: false };
   if (!s || typeof s !== 'object') return (commun && brut === eqHash_(commun)) ? equipe : null;   // jeton d'avant les comptes
   if (s.c === 'commun') return (commun && s.h === eqHash_(commun)) ? equipe : null;
+  if (s.c === 'demo') return demoPubliqueActive_() ? { id: 'demo', nom: 'Visiteur démo', role: 'maitre', poles: [], doit_changer: false, demo: true } : null;   // m2.64 : démo en ligne
   const compte = eqComptesLire_().filter(function (c) { return c.id === s.c; })[0];
   if (!compte || compte.hash !== s.h) return null;
   return eqCompteVue_(compte);
@@ -430,7 +431,9 @@ function eqPermission_(sess, op, data) {
   if (op === 'questions_lire' || op === 'questions_ecrire') return eqPeutPole_(sess, clean_(data.pole)) && CATEGORIES.indexOf(clean_(data.pole)) >= 0 ? null : interdit('Tu ne peux modifier que les questions de ton pôle.');
   if (op === 'texte_ecrire') return data.pole && CATEGORIES.indexOf(clean_(data.pole)) >= 0 && eqPeutPole_(sess, clean_(data.pole)) ? null : interdit('Tu ne peux modifier que les textes de ton pôle.');
   if (EQ_OPS_BPLAN.indexOf(op) >= 0) return null;   // m2.25 (décision Holly, 8 déc) : toutes les référentes ont le planning des bénévoles ; une sous-référente est limitée à ses équipes (plus bas)
+  if (op === 'entraide_liste' || op === 'entraide_masquer') return null;   // m2.53 : toute l'équipe voit et modère l'entraide
   if (op === 'passerelle_listes') return null;   // m2.50 : toutes les référentes ont les listes dorée et noire (m2.25)
+  if (op === 'repas_liste') return null;   // m2.64 : filtré par pôle dans eqRepasListe_
   if (op === 'passerelle_liste') return null;   // m2.46 : la liste est filtrée par pôle dans eqPasserelleListe_
   if (op === 'iban_lire') return null;   // la porte de l'IBAN est plus bas : administrateur uniquement pour une référente
   const concernes = ['langue_emails', 'dossier_contenu', 'dossier_modifier', 'pdf_refaire', 'pole_changer', 'accueil_modifier', 'profil_corbeille', 'detail', 'status', 'detail_participant', 'detail_benevole', 'benevole_contrat_relancer', 'benevole_pole_definitif', 'benevole_marquer', 'intervention_decider', 'creer_suivi', 'photos_list', 'photo', 'photo_hd', 'send_email', 'email_reessayer', 'send_libre', 'fichier_ouvrir', 'contrat_envoyer', 'personne_ajouter', 'contrat_personne_televerser', 'contrat_personne_retirer', 'remplir_lien', 'email_ignorer'];
@@ -514,6 +517,7 @@ function equipe_(data) {
     }
     return rl;
   }
+  if (op === 'demo_entrer') return demoEntrer_();   // m2.64 : bouton « Entrer dans la démo » (seulement si demo_publique = OUI)
   if (op === 'logout') { const c = CacheService.getScriptCache(); if (/^[a-f0-9]{64}$/.test(clean_(data.token))) c.remove('eq_jeton_' + clean_(data.token)); if (/^[a-f0-9]{64}$/.test(clean_(data.admin_token))) c.remove('eq_admin_' + clean_(data.admin_token)); return { ok: true }; }
   const sess = eqSessionLire_(clean_(data.token));
   EXPEDITEUR_PORTAIL = sess ? String(sess.nom || '') : '';   // gardé avec chaque email envoyé depuis le Portail
@@ -525,6 +529,7 @@ function equipe_(data) {
   if (op === 'mon_code_changer') return eqMonCodeChanger_(sess, clean_(data.token), data.ancien, data.nouveau);
   const refus = eqPermission_(sess, op, data);
   if (refus) return refus;
+  if (sess.demo && EQ_OPS_DEMO_INTERDITES.indexOf(op) >= 0) return { ok: false, demo: true, error: 'Dans la démo, les réglages, les comptes et les données ne se changent pas. Tout le reste s’essaie librement.' };
   if (op === 'editions_lire') return eqEditionsLire_();
   // Les gardes de lecture seule passent AVANT toutes les opérations qui écrivent (planning, invitations, réglages...).
   if (portailEnPause_() && EQ_OPS_ECRITURE.indexOf(op) >= 0) return { ok: false, pause: true, error: 'Ce Portail est en pause (licence) : il se lit, il ne se modifie plus. Contacte Holly.' };
@@ -563,6 +568,7 @@ function equipe_(data) {
   if (op === 'fichier_ouvrir') return eqFichierOuvrir_(data);
   if (op === 'fiche_pdf') return eqFichePdf_(data.fiche, data.dossier);
   if (op === 'accueil_modifier') return eqVerrouille_(function () { return eqAccueilModifier_(clean_(data.id), data.accueil); });
+  if (op === 'repas_liste') return eqRepasListe_(sess);   // m2.64 : la liste des repas pour la cuisine
   if (op === 'dossier_contenu') return eqDossierContenu_(clean_(data.id));   // m2.54
   if (op === 'langue_emails') {   // m2.63 : la référente choisit la langue des emails d'une personne (au départ : celle du formulaire)
     const idL = clean_(data.id), lg = clean_(data.langue);
@@ -580,6 +586,8 @@ function equipe_(data) {
   if (op === 'personne_ajouter') return eqVerrouille_(function () { return eqPersonneAjouter_(data); });
   if (op === 'personne_email_apercu') return eqPersonneEmailApercu_(data);
   if (op === 'passerelle_liste') return eqPasserelleListe_(sess, data.frais === true);
+  if (op === 'entraide_liste') return eqEntraideListe_();   // m2.53
+  if (op === 'entraide_masquer') return eqEntraideMasquer_(data);   // m2.53
   if (op === 'passerelle_listes') return eqPasserelleListes_();   // m2.50 : listes dorée et noire de l'autre festival   // m2.46 : reprendre des personnes d'un autre festival   // m2.21 : l'email « Ta place est confirmée » montré avant l'ajout
   if (op === 'contrat_envoyer') return eqVerrouille_(function () { return eqContratEnvoyer_(clean_(data.id)); });
   if (op === 'pole_changer') return eqVerrouille_(function () { return eqChangerPole_(sess, clean_(data.id), clean_(data.pole)); });   // m2.37
@@ -1710,7 +1718,7 @@ const EQ_REGLAGES_EQUIPE = {
   date_reponses: 'court', date_limite_dossier: 'court', invite_jours_avant: 'court',
   atelier_type2_actif: 'oui_non', atelier_type1_nom: 'court', atelier_type2_nom: 'court', atelier_type1_detail: 'court', atelier_type2_detail: 'court', atelier_type2_questions: 'long',   // m2.22
   relance_dossier_active: 'oui_non', relance_dossier_jours: 'court', rappel_benevoles_actif: 'oui_non', ligne_festival: 'ligne',   // m2.15
-  lien_faq: 'lien', passerelle_sheet: 'lien', passerelle_nom: 'court', lien_infos_pratiques: 'lien', lien_whatsapp: 'lien', lien_whatsapp_benevoles: 'lien', lien_formulaire_final: 'lien', jours_chantier: 'dates_liste',
+  lien_faq: 'lien', entraide_ouverte: 'oui_non', entraide_couleurs: 'court', entraide_texte: 'long', demo_publique: 'oui_non', repas_actif: 'oui_non', repas_liste: 'long', repas_regimes: 'long', repas_jours_avant: 'court', passerelle_sheet: 'lien', passerelle_nom: 'court', lien_infos_pratiques: 'lien', lien_whatsapp: 'lien', lien_whatsapp_benevoles: 'lien', lien_formulaire_final: 'lien', jours_chantier: 'dates_liste',
   contrat_obligatoire: 'oui_non', code_partage_actif: 'oui_non', email_benevoles: 'email', recap_actif: 'oui_non', infos_benevoles: 'long', premier_jour: 'date_vide', dernier_jour: 'date_vide', presence_debut: 'date_vide', presence_fin: 'date_vide', demarrage_fait: 'ids', postes_benevoles: 'long', types_artistes: 'long', musiciens_volants: 'long', hebergement_artistes: 'long',
   liste_doree: 'listenoms', liste_noire: 'listenoms', emails_de_test: 'listemails', contacts_utiles: 'long', iban_obligatoire: 'oui_non', lien_dossier_images: 'lien',
   candidatures_debut: 'date_vide', candidatures_fin: 'date_vide', formulaire_final_debut: 'date_vide', formulaire_final_fin: 'date_vide', benevoles_debut: 'date_vide', benevoles_fin: 'date_vide'
@@ -1892,6 +1900,8 @@ function eqReglagesLire_() {
     relances: { dossier: String(r.relance_dossier_active || 'NON').trim().toUpperCase() === 'OUI', jours: String(r.relance_dossier_jours || '7'), benevoles: String(r.rappel_benevoles_actif || 'NON').trim().toUpperCase() === 'OUI' },   // m2.15
     festival: { ligne_festival: String(r.ligne_festival || ''), edition: String(r.edition || FESTIVAL), premier_jour: dateIso_(r.premier_jour), dernier_jour: dateIso_(r.dernier_jour), presence_debut: dateIso_(r.presence_debut), presence_fin: dateIso_(r.presence_fin), jours_chantier: String(r.jours_chantier || ''), demarrage_fait: String(r.demarrage_fait || ''),
       mode: String(r.mode_envoi || 'TEST').trim().toUpperCase() === 'REEL' ? 'REEL' : 'TEST', logo: String(r.logo_portail || ''), couleur: String(r.couleur_principale || '') },
+    repas_actif: String(r.repas_actif || 'NON'), repas_liste: String(r.repas_liste || 'Petit-déjeuner\nDéjeuner\nDîner'), repas_regimes: String(r.repas_regimes || 'Classique\nVégétarien\nVegan\nSans gluten'), repas_jours_avant: String(r.repas_jours_avant || '0'),   // m2.64
+    entraide_ouverte: String(r.entraide_ouverte || 'NON'), entraide_couleurs: String(r.entraide_couleurs || 'boheme'), entraide_texte: String(r.entraide_texte || ''), demo_publique: String(r.demo_publique || 'NON'),   // m2.64
     infos_benevoles: String(r.infos_benevoles || ''), contacts_utiles: String(r.contacts_utiles || ''), postes_benevoles: String(r.postes_benevoles || ''), types_artistes: String(r.types_artistes || ''), musiciens_volants: String(r.musiciens_volants || ''), hebergement_artistes: String(r.hebergement_artistes || ''), atelier_type2_actif: String(r.atelier_type2_actif || 'NON'), atelier_type1_nom: String(r.atelier_type1_nom || 'Découverte'), atelier_type2_nom: String(r.atelier_type2_nom || 'Immersion'), atelier_type1_detail: String(r.atelier_type1_detail || ''), atelier_type2_detail: String(r.atelier_type2_detail || ''), atelier_type2_questions: String(r.atelier_type2_questions || ''),
     poles: poles,
     textes: EQ_TEXTES_ORDRE.map(function (cle) {
@@ -3827,4 +3837,53 @@ function eqPdfRefaire_(id) {
   } catch (e) { /* journal facultatif */ }
   cacheInvalider_();
   return { ok: true, fiche: url, lien_pdf: lienPdfFiche_(url, apres.drive_folder), fiche_technique: String(apres.technical_sheet || ''), ft_refaite: ft.fait, ft_raison: ft.fait ? '' : ft.raison };
+}
+
+// =====================================================================
+// m2.64 (Holly, 18 déc) : DÉMO EN LIGNE. Réglage « demo_publique » = OUI (seulement sur le Portail de démo, jamais chez un client).
+// La page de connexion montre « Entrer dans la démo » : une session « Visiteur démo » sans mot de passe.
+// Le visiteur essaie tout (statuts, emails en mode TEST, planning…) sauf ce qui changerait la démo pour tout le monde :
+// réglages, textes des emails, pôles, comptes, questions, données, nouvelle édition, sauvegardes. L'Administration reste fermée.
+// =====================================================================
+const EQ_OPS_DEMO_INTERDITES = ['pole_ecrire', 'reglages_ecrire', 'texte_ecrire', 'donnees_ecrire', 'questions_ecrire', 'valeurs_validees_appliquer', 'nouvelle_edition', 'sauvegarde_restaurer', 'sousref_creer', 'sousref_modifier', 'sousref_inviter', 'sousref_reinitialiser', 'sousref_supprimer', 'profil_supprimer', 'programme_publier', 'invitations_envoyer', 'mon_code_changer', 'passerelle_regler', 'passerelle_listes', 'demo_creer', 'demo_supprimer', 'entraide_masquer'];
+function demoPubliqueActive_() {
+  try { return String(lireReglages_().demo_publique || '').trim().toUpperCase() === 'OUI' && String(lireReglages_().mode_envoi || 'TEST').trim().toUpperCase() !== 'REEL'; } catch (e) { return false; }
+}
+function demoEntrer_() {
+  if (!demoPubliqueActive_()) return { ok: false, error: 'La démo n’est pas ouverte sur ce Portail.' };
+  const jeton = eqNouveauJeton_();
+  CacheService.getScriptCache().put('eq_jeton_' + jeton, JSON.stringify({ c: 'demo' }), EQ_SESSION_SECONDES);
+  try { eqJournaliserConnexion_(jeton); } catch (e) { /* journal facultatif */ }
+  return { ok: true, token: jeton, compte: { nom: 'Visiteur démo', role: 'maitre', poles: [], doit_changer: false, demo: true } };
+}
+
+// m2.64 : la liste des repas (dossiers reçus des pôles avec accueil). Chaque référente ne voit que ses pôles ; l'organisation voit tout.
+function eqRepasListe_(sess) {
+  const cfg = repasConfig_();
+  if (!cfg) return { ok: true, actif: false };
+  const classeur = classeur_(), parJour = {}, personnes = [];
+  cfg.jours.forEach(function (j) { parJour[j] = {}; cfg.repas.forEach(function (r) { parJour[j][r] = { total: 0, regimes: {} }; }); });
+  CATEGORIES.forEach(function (pole) {
+    const tab = TABS[pole];
+    if (!tab || tab === 'Bénévoles') return;
+    if (sess.poles && sess.poles.length && sess.role !== 'maitre' && sess.poles.indexOf(pole) < 0) return;
+    const f = classeur.getSheetByName(tab);
+    if (!f || f.getLastRow() < 2) return;
+    const v = f.getDataRange().getValues(), H = v[0].map(function (h) { return String(h).trim(); });
+    const cols = columnsFor_(tab), cle = function (k) { const c = cols.filter(function (x) { return x.key === k; })[0]; return c ? H.indexOf(c.label) : -1; };
+    const iData = cle('accueil_data'), iNom = cle('name'), iP = cle('first_name'), iN = cle('last_name');
+    if (iData < 0) return;
+    for (let r = 1; r < v.length; r++) {
+      let d = {}; try { d = JSON.parse(String(v[r][iData] || '{}')) || {}; } catch (e) { d = {}; }
+      const o = repasLire_(d.repas);
+      if (!Object.keys(o).length) continue;
+      const regime = String(d.regime || '').trim() || 'Non précisé';
+      const nom = [iP >= 0 ? v[r][iP] : '', iN >= 0 ? v[r][iN] : ''].join(' ').trim() || (iNom >= 0 ? String(v[r][iNom]) : '');
+      const projet = iNom >= 0 ? String(v[r][iNom] || '') : '';
+      Object.keys(o).forEach(function (j) { if (!parJour[j]) return; o[j].forEach(function (rp) { const c = parJour[j][rp]; if (!c) return; c.total++; c.regimes[regime] = (c.regimes[regime] || 0) + 1; }); });
+      personnes.push({ nom: nom, projet: projet, pole: pole, regime: regime, allergies: String(d.allergies || ''), repas: o });
+    }
+  });
+  personnes.sort(function (a, b) { return a.nom.localeCompare(b.nom, 'fr'); });
+  return { ok: true, actif: true, jours: cfg.jours, repas: cfg.repas, regimes: cfg.regimes, par_jour: parJour, personnes: personnes };
 }

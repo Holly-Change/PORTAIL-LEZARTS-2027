@@ -89,6 +89,9 @@ const REGLAGES_DEFAUT = [
   ['edition', '', 'Nom de l\'édition, utilisé dans les emails.'],
   ['lien_formulaire_final', '', 'Adresse de la page du formulaire final.'],
   ['lien_faq', '', 'Page FAQ.'],
+  ['entraide_ouverte', 'NON', 'm2.53 : OUI = la page publique Entraide (covoiturage, logement partagé) est ouverte aux festivaliers.'],
+  ['entraide_couleurs', 'boheme', 'm2.53 : couleurs de la page Entraide : boheme (terracotta, rose, moutarde) ou festival (les 3 couleurs de l’Habillage).'],
+  ['entraide_texte', '', 'm2.53 : texte d’accueil de la page Entraide (facultatif).'],
   ['passerelle_sheet', '', 'm2.46 : facultatif. Lien du Sheet d’un autre festival (partagé en lecture seule avec ce compte) pour reprendre ses personnes et leurs dossiers.'],
   ['passerelle_nom', '', 'm2.46 : le nom de cet autre festival, tel qu’il s’affiche aux participants.'],
   ['lien_infos_pratiques', '', 'Page Infos pratiques.'],
@@ -96,6 +99,11 @@ const REGLAGES_DEFAUT = [
   ['iban_obligatoire', 'OUI', 'OUI : l\'IBAN est obligatoire pour les artistes et les Workshops (le versement se fait par virement). NON : il redevient facultatif.'],
   ['lien_whatsapp_benevoles', '', 'Facultatif : le groupe WhatsApp des bénévoles. La ligne apparaît dans l\'email de bienvenue des bénévoles, et disparaît si elle est vide.'],
   ['lien_whatsapp', '', 'Facultatif : la ligne est retirée de l\'email si vide (chaque pôle peut avoir son propre lien).'],
+  ['repas_actif', 'NON', 'Repas (m2.64) : OUI ajoute « Tes repas au festival » dans l’accueil du dossier final (cases par jour) et l’écran « Repas » pour la cuisine.'],
+  ['repas_liste', 'Petit-déjeuner\nDéjeuner\nDîner', 'Repas (m2.64) : les repas proposés chaque jour, un par ligne.'],
+  ['repas_regimes', 'Classique\nVégétarien\nVegan\nSans gluten', 'Repas (m2.64) : les régimes proposés, un par ligne.'],
+  ['repas_jours_avant', '0', 'Repas (m2.64) : nombre de jours de repas AVANT le premier jour du festival (ex. 1 pour l’installation).'],
+  ['demo_publique', 'NON', 'Démo en ligne seulement (m2.64) : OUI montre « Entrer dans la démo » sur la page de connexion du Portail (sans mot de passe, réglages verrouillés). Ne marche qu’en mode TEST. Jamais OUI chez un client.'],
   ['contacts_utiles', '', 'Facultatif (m2.54) : qui contacter pour quoi, une ligne par contact (ex. « Technique : Fab, fab@exemple.fr, 06 00 00 00 00 »). Affiché tout en haut des formulaires et du lien personnel.'],
   ['invite_jours_avant', '10', "Nombre de jours avant le premier jour du festival jusqu'auquel les personnes peuvent, avec leur lien, changer leur invité, leur accueil, leurs textes et leurs photos (10 par défaut). Chaque pôle peut avoir le sien (Réglages, pôle)."],
   ['contact_fab', '', 'Contact technique (artistes et ateliers), montré seulement dans le dossier final.'],
@@ -910,6 +918,7 @@ function verifierAccueil_(category, a) {
     lignes.push('Départ : ' + dateFr_(s('departure_date')));
     if (s('allergies')) lignes.push('Allergies : ' + s('allergies'));
   }
+  { const rp = repasVerifier_(a); if (rp.erreur) return err(rp.erreur); if (rp.texte) lignes.push(rp.texte); if (rp.regime) lignes.push('Régime : ' + rp.regime); }   // m2.64 : repas par jour
   if (!regles.possible) return { texte: lignes.join('\n') };   // m2.5 : pas d'invité pour ce pôle (ce qui est envoyé est ignoré)
   if (['Oui', 'Plus tard', 'Non'].indexOf(s('invite')) < 0) return err('Indique si tu viens avec un invité (tu peux répondre « plus tard »).');
   if (s('invite') === 'Plus tard') {
@@ -2100,6 +2109,9 @@ function configPublique_() {
     engagements_version: ENGAGEMENTS_VERSION, engagements_benevoles: engagementsPublics_('Bénévoles'),
     date_reponses: String(r.date_reponses || ''), premier_jour: festivalDebut_(), dernier_jour: (function () { let v = String(r.dernier_jour || '').trim(); if (r.dernier_jour instanceof Date) v = Utilities.formatDate(r.dernier_jour, 'Europe/Paris', 'yyyy-MM-dd'); return /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : ''; })(), noms_affiches: nomsAffiches_(), questions: questionsToutes_(), listes: listesFormulaire_(r), infos_benevoles: String(r.infos_benevoles || '').trim().slice(0, 3000), texte_donnees: String(r.texte_donnees || '').trim() || DONNEES_DEFAUT, poles: poles,
     contacts_utiles: lignesListe_(r.contacts_utiles, 12),
+    demo: demoPubliqueActive_(),   // m2.64 : bouton « Entrer dans la démo »
+    entraide: entraideOuverte_(),   // m2.64 : menu « Entraide » dans le Portail
+    repas: repasConfig_(),   // m2.64 : repas par jour (null si coupé)
     types_atelier: (function () { const t = typesAtelier_(); return t.actif ? { nom1: t.nom1, nom2: t.nom2, detail1: t.detail1, detail2: t.detail2 } : null; })(),   // m2.56   // m2.54 : « qui contacter pour quoi », en haut des formulaires
     options: { bilingue: optionActive_('bilingue') }, edition: { id: edition_().id, nom: String(r.edition || edition_().nom) } };
   const json = JSON.stringify(config);
@@ -3907,4 +3919,179 @@ function ajoutsEmail_(cle, texte, ligne, estBenevole, lienPerso, reglages, versi
   }
   if (!EN && ligne && ligne['id'] && langueDe_(ligne['id']) === 'en') t = EMAIL_NOTE_EN + '\n\n' + t;   // pas de version anglaise : la ligne anglaise en haut
   return t;
+}
+
+// =====================================================================
+// m2.64 (Holly, 18 déc) : REPAS PAR JOUR. Réglage repas_actif = OUI.
+// Dans l'accueil du dossier final (et sa modification), la personne coche ses repas jour par jour et choisit un régime.
+// Données : accueil_data.repas = « 2027-08-04:Déjeuner|Dîner;2027-08-05:Petit-déjeuner » et accueil_data.regime.
+// L'équipe voit l'écran « Repas » : le nombre par jour et par repas, par régime, et la liste des noms (à imprimer pour la cuisine).
+// =====================================================================
+function repasConfig_() {
+  const r = lireReglages_();
+  if (String(r.repas_actif || '').trim().toUpperCase() !== 'OUI') return null;
+  const repas = lignesListe_(r.repas_liste || 'Petit-déjeuner\nDéjeuner\nDîner', 6), regimes = lignesListe_(r.repas_regimes || 'Classique\nVégétarien', 8);
+  const iso = function (v) { if (v instanceof Date) return Utilities.formatDate(v, 'Europe/Paris', 'yyyy-MM-dd'); return String(v || '').trim(); };
+  const jours = [], d1 = iso(r.premier_jour), d2 = iso(r.dernier_jour) || d1;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(d1)) {
+    const avant = Math.max(0, Math.min(5, parseInt(r.repas_jours_avant, 10) || 0));
+    const d = new Date(d1 + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - avant);
+    const fin = /^\d{4}-\d{2}-\d{2}$/.test(d2) ? d2 : d1;
+    for (let i = 0; i < 20; i++) { const iso = d.toISOString().slice(0, 10); if (iso > fin) break; jours.push(iso); d.setUTCDate(d.getUTCDate() + 1); }
+  }
+  if (!repas.length || !jours.length) return null;
+  return { repas: repas, regimes: regimes, jours: jours };
+}
+function repasLire_(texte) {   // « jour:a|b;jour:c » -> { jour: [a, b] }
+  const o = {};
+  String(texte || '').split(';').forEach(function (b) { const m = b.split(':'); if (m.length < 2) return; const j = m[0].trim(), l = m.slice(1).join(':').split('|').map(function (x) { return x.trim(); }).filter(Boolean); if (/^\d{4}-\d{2}-\d{2}$/.test(j) && l.length) o[j] = l; });
+  return o;
+}
+function repasVerifier_(a) {
+  const cfg = repasConfig_();
+  if (!cfg) return {};
+  const brut = clean_(a.repas), regime = clean_(a.regime);
+  if (!brut && !regime) return {};
+  const o = repasLire_(brut), morceaux = [];
+  const jours = Object.keys(o).sort();
+  for (let i = 0; i < jours.length; i++) {
+    if (cfg.jours.indexOf(jours[i]) < 0) return { erreur: 'Un jour de repas n’est pas un jour du festival.' };
+    for (let k = 0; k < o[jours[i]].length; k++) if (cfg.repas.indexOf(o[jours[i]][k]) < 0) return { erreur: 'Un repas coché n’existe pas.' };
+    morceaux.push(dateFr_(jours[i]) + ' : ' + o[jours[i]].join(', '));
+  }
+  if (regime && cfg.regimes.indexOf(regime) < 0) return { erreur: 'Ce régime n’est pas dans la liste.' };
+  return { texte: morceaux.length ? 'Repas choisis : ' + morceaux.join(' ; ') : 'Repas choisis : aucun', regime: regime };
+}
+
+// =====================================================================
+// m2.53 (Holly, 15 déc) : ENTRAIDE pour les festivaliers : covoiturage et logement partagé.
+// Page publique entraide.html (lien à mettre sur le site du festival). Réglage « entraide_ouverte » (OUI / NON) et « entraide_texte ».
+// Chacun publie une annonce (je propose / je cherche) ; le téléphone et l'email ne sont JAMAIS dans la liste :
+// ils arrivent du serveur seulement au clic « Voir le contact » (après la case « je ne suis pas un robot »), et seulement ceux que la personne a choisi de montrer.
+// L'auteur reçoit un email avec son lien privé pour modifier, marquer « complet » ou retirer l'annonce. L'équipe peut masquer une annonce dans le Portail.
+// Rien n'est supprimé automatiquement : une annonce retirée ou masquée reste dans l'onglet « Entraide ».
+// =====================================================================
+const ENTRAIDE_ONGLET = 'Entraide';
+const ENTRAIDE_COLS = ['Id', 'Date', 'Type', 'Sens', 'Prénom', 'Email', 'Téléphone', 'Montrer email', 'Montrer téléphone', 'Ville', 'Dates', 'Places', 'Participation', 'Détails', 'Statut', 'Jeton', 'Masquée par'];
+const ENTRAIDE_TYPES = { covoiturage: 'Covoiturage', logement: 'Logement partagé' };
+function entraideFeuille_() {
+  const cl = classeur_();
+  let f = cl.getSheetByName(ENTRAIDE_ONGLET);
+  if (!f) { f = cl.insertSheet(ENTRAIDE_ONGLET); f.getRange(1, 1, 1, ENTRAIDE_COLS.length).setValues([ENTRAIDE_COLS]); f.setFrozenRows(1); }
+  return f;
+}
+function entraideLire_() {
+  const f = entraideFeuille_();
+  if (f.getLastRow() < 2) return [];
+  return f.getRange(2, 1, f.getLastRow() - 1, ENTRAIDE_COLS.length).getValues().map(function (l, i) {
+    const o = { _rang: i + 2 }; ENTRAIDE_COLS.forEach(function (c, j) { o[c] = l[j] instanceof Date ? Utilities.formatDate(l[j], 'Europe/Paris', 'dd/MM/yyyy HH:mm') : String(l[j] == null ? '' : l[j]); }); return o;
+  });
+}
+function entraideOuverte_() { return /^oui$/i.test(String(lireReglages_().entraide_ouverte || '').trim()); }
+// La vue publique d'une annonce : jamais l'email, le téléphone ni le jeton.
+function entraidePublique_(o) {
+  return { id: o.Id, date: o.Date, type: o.Type, sens: o.Sens, prenom: o['Prénom'], ville: o.Ville, dates: o.Dates, places: o.Places, participation: o.Participation, details: o['Détails'], statut: o.Statut,
+    a_email: o['Montrer email'] === 'OUI' && !!o.Email, a_tel: o['Montrer téléphone'] === 'OUI' && !!o['Téléphone'] };
+}
+function entraideListe_() {
+  const r = lireReglages_();
+  const ouvert = entraideOuverte_();
+  const preuve = Utilities.getUuid().replace(/-/g, '');
+  CacheService.getScriptCache().put('ent_p_' + preuve, '1', 7200);   // la page doit avoir été ouverte pour voir un contact
+  const annonces = ouvert ? entraideLire_().filter(function (o) { return o.Statut === 'Ouverte' || o.Statut === 'Complète'; }).map(entraidePublique_).reverse() : [];
+  return { ok: true, ouvert: ouvert, festival: String(r.edition || FESTIVAL), texte: String(r.entraide_texte || ''), couleurs: /^festival$/i.test(String(r.entraide_couleurs || '').trim()) ? 'festival' : 'boheme', annonces: annonces, preuve: preuve };
+}
+function entraideChamps_(data) {
+  const o = {
+    type: ENTRAIDE_TYPES[clean_(data.type)] ? clean_(data.type) : '', sens: clean_(data.sens) === 'cherche' ? 'Je cherche' : (clean_(data.sens) === 'propose' ? 'Je propose' : ''),
+    prenom: clean_(data.prenom).slice(0, 60), email: clean_(data.email).toLowerCase().slice(0, 120), tel: clean_(data.tel).slice(0, 30),
+    montrer_email: data.montrer_email === true, montrer_tel: data.montrer_tel === true,
+    ville: clean_(data.ville).slice(0, 80), dates: clean_(data.dates).slice(0, 120), places: clean_(data.places).slice(0, 20), participation: clean_(data.participation).slice(0, 60), details: clean_(data.details).slice(0, 800)
+  };
+  if (!o.type) throw new Error('Choisis Covoiturage ou Logement partagé.');
+  if (!o.sens) throw new Error('Choisis « Je propose » ou « Je cherche ».');
+  if (!o.prenom) throw new Error('Écris ton prénom.');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(o.email)) throw new Error('Écris une adresse email valide : tu y recevras le lien pour modifier ou retirer ton annonce.');
+  if (o.montrer_tel && !o.tel) throw new Error('Écris ton téléphone, ou décoche « Montrer mon téléphone ».');
+  if (!o.montrer_tel && !o.montrer_email) throw new Error('Choisis au moins un moyen de te contacter (téléphone ou email).');
+  if (!o.ville) throw new Error(o.type === 'covoiturage' ? 'Écris ta ville de départ (ou d’arrivée).' : 'Écris le lieu ou le type de logement.');
+  if (!o.dates) throw new Error('Écris les dates.');
+  return o;
+}
+function entraideEnvoyerLien_(o, jeton, nouveau) {
+  const r = lireReglages_();
+  const lien = String(r.lien_formulaire_final || '').replace(/[^/]*$/, '') + 'entraide.html?a=' + jeton;
+  const reel = String(r.mode_envoi || '').trim().toUpperCase() === 'REEL';
+  const a = reel ? o.email : String(r.email_test || '').trim();
+  if (!a) return;
+  const nom = String(r.edition || FESTIVAL);
+  envoyerMail_({ to: a, name: String(r.nom_expediteur || nom), subject: (reel ? '' : '[TEST pour ' + o.email + '] ') + 'Ton annonce ' + ENTRAIDE_TYPES[o.type].toLowerCase() + ' · ' + nom,
+    body: 'Bonjour ' + o.prenom + ',\n\n' + (nouveau ? 'Ton annonce est en ligne' : 'Ton annonce est modifiée') + ' sur la page Entraide de ' + nom + ' (' + ENTRAIDE_TYPES[o.type] + ', ' + o.sens.toLowerCase() + ', ' + o.ville + ', ' + o.dates + ').\n\n' +
+      'Pour la modifier, la marquer « complète » ou la retirer, garde ce lien (il est à toi seul·e) :\n' + lien + '\n\nBon festival !' });
+}
+function entraidePublier_(data) {
+  if (!entraideOuverte_()) throw new Error('La page Entraide est fermée pour le moment.');
+  if (clean_(data.honeypot)) return { ok: true };
+  const o = entraideChamps_(data);
+  const c = CacheService.getScriptCache(), cle = 'ent_n_' + o.email.replace(/[^a-z0-9]/g, '_').slice(0, 100);
+  const n = +(c.get(cle) || 0);
+  if (n >= 5) throw new Error('Tu as déjà publié 5 annonces aujourd’hui. Réessaie demain, ou modifie une annonce existante avec ton lien.');
+  c.put(cle, String(n + 1), 86400);
+  const id = 'ent-' + Utilities.getUuid().slice(0, 8), jeton = Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '').slice(0, 8);
+  const verrou = LockService.getScriptLock(); if (!verrou.tryLock(20000)) throw new Error('Le serveur est occupé. Réessaie dans un instant.');
+  try {
+    entraideFeuille_().appendRow([id, new Date(), ENTRAIDE_TYPES[o.type], o.sens, o.prenom, o.email, o.tel ? "'" + o.tel : '', o.montrer_email ? 'OUI' : 'NON', o.montrer_tel ? 'OUI' : 'NON', o.ville, o.dates, o.places, o.participation, o.details, 'Ouverte', jeton, '']);
+  } finally { verrou.releaseLock(); }
+  try { entraideEnvoyerLien_(o, jeton, true); } catch (e) { Logger.log('Entraide : email : ' + e.message); }
+  return { ok: true, id: id };
+}
+function entraideTrouverJeton_(jeton) {
+  const j = clean_(jeton);
+  if (!/^[a-f0-9]{40}$/.test(j)) return null;
+  return entraideLire_().filter(function (o) { return o.Jeton === j; })[0] || null;
+}
+function entraideLireMienne_(data) {
+  const o = entraideTrouverJeton_(data.jeton);
+  if (!o) throw new Error('Ce lien n’est pas valide.');
+  const p = entraidePublique_(o);
+  return { ok: true, annonce: Object.assign(p, { email: o.Email, tel: o['Téléphone'].replace(/^'/, ''), montrer_email: o['Montrer email'] === 'OUI', montrer_tel: o['Montrer téléphone'] === 'OUI', type_cle: Object.keys(ENTRAIDE_TYPES).filter(function (k) { return ENTRAIDE_TYPES[k] === o.Type; })[0] || '', sens_cle: o.Sens === 'Je cherche' ? 'cherche' : 'propose', masquee: !!o['Masquée par'] }) };
+}
+function entraideModifier_(data) {
+  const o = entraideTrouverJeton_(data.jeton);
+  if (!o) throw new Error('Ce lien n’est pas valide.');
+  const f = entraideFeuille_(), col = function (c) { return ENTRAIDE_COLS.indexOf(c) + 1; };
+  if (data.statut) {
+    const s = { ouverte: 'Ouverte', complete: 'Complète', retiree: 'Retirée' }[clean_(data.statut)];
+    if (!s) throw new Error('Statut inconnu.');
+    f.getRange(o._rang, col('Statut')).setValue(s);
+    return { ok: true, statut: s };
+  }
+  const n = entraideChamps_(Object.assign({}, data, { email: o.Email }));
+  f.getRange(o._rang, col('Type'), 1, 12).setValues([[ENTRAIDE_TYPES[n.type], n.sens, n.prenom, o.Email, n.tel ? "'" + n.tel : '', n.montrer_email ? 'OUI' : 'NON', n.montrer_tel ? 'OUI' : 'NON', n.ville, n.dates, n.places, n.participation, n.details]]);
+  return { ok: true };
+}
+// Le contact d'une annonce, au clic seulement, avec la preuve donnée par la page (et une limite par minute).
+function entraideContact_(data) {
+  if (!entraideOuverte_()) throw new Error('La page Entraide est fermée pour le moment.');
+  const c = CacheService.getScriptCache();
+  if (!/^[a-f0-9]{32}$/.test(clean_(data.preuve)) || !c.get('ent_p_' + clean_(data.preuve))) throw new Error('Recharge la page, puis réessaie.');
+  if (data.humain !== true) throw new Error('Coche « Je ne suis pas un robot ».');
+  const cleN = 'ent_c_' + clean_(data.preuve), n = +(c.get(cleN) || 0);
+  if (n >= 20) throw new Error('Trop de contacts affichés d’un coup. Réessaie dans quelques minutes.');
+  c.put(cleN, String(n + 1), 600);
+  const o = entraideLire_().filter(function (x) { return x.Id === clean_(data.id) && (x.Statut === 'Ouverte' || x.Statut === 'Complète'); })[0];
+  if (!o) throw new Error('Cette annonce n’est plus en ligne.');
+  return { ok: true, prenom: o['Prénom'], email: o['Montrer email'] === 'OUI' ? o.Email : '', tel: o['Montrer téléphone'] === 'OUI' ? o['Téléphone'].replace(/^'/, '') : '' };
+}
+// Pour l'équipe : toutes les annonces (contacts compris), et masquer / remettre une annonce.
+function eqEntraideListe_() {
+  return { ok: true, ouvert: entraideOuverte_(), annonces: entraideLire_().map(function (o) { return Object.assign(entraidePublique_(o), { email: o.Email, tel: o['Téléphone'].replace(/^'/, ''), masquee: o['Masquée par'] }); }).reverse() };
+}
+function eqEntraideMasquer_(data) {
+  const o = entraideLire_().filter(function (x) { return x.Id === clean_(data.id); })[0];
+  if (!o) return { ok: false, error: 'Annonce introuvable.' };
+  const f = entraideFeuille_(), col = function (c) { return ENTRAIDE_COLS.indexOf(c) + 1; };
+  if (data.masquer === true) { f.getRange(o._rang, col('Statut')).setValue('Masquée'); f.getRange(o._rang, col('Masquée par')).setValue((EQ_AUTEUR || 'Orga') + ' · ' + Utilities.formatDate(new Date(), 'Europe/Paris', 'dd/MM/yyyy HH:mm')); }
+  else { f.getRange(o._rang, col('Statut')).setValue('Ouverte'); f.getRange(o._rang, col('Masquée par')).setValue(''); }
+  return { ok: true };
 }

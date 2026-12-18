@@ -117,7 +117,7 @@ function clesDeEdition_(props, prefixes) {
   });
 }
 
-const VERSION = 'm2.63';
+const VERSION = 'm2.64';
 
 const CATEGORIES = ['Artiste', 'Atelier', 'Bien-être', 'Artisan', "Services", 'Restauration', 'Autre'];
 const FT_POLES = ['Artiste'];   // m2.22 : pôles dont la fiche technique est un PDF (le sien, ou créé dans le formulaire)
@@ -501,6 +501,16 @@ function doPost(e) {
     if (data.kind === 'dossier_lookup') { stage = 'lookup'; return json_(rechercherDossier_(data)); }
     if (data.kind === 'planning_benevole') { stage = 'planning_benevole'; return json_(planningBenevolePublic_(data.token)); }   // m2.6 : page personnelle du bénévole
     if (data.kind === 'contrat_benevole') { stage = 'contrat_benevole'; return json_(contratBenevoleDeposer_(data)); }
+    if (/^entraide_/.test(String(data.kind || ''))) {   // m2.53 : page publique Entraide (covoiturage, logement partagé)
+      stage = 'entraide';
+      if (portailEnPause_()) return json_({ ok: false, error: 'Ce Portail est en pause.' });
+      if (data.kind === 'entraide_liste') return json_(entraideListe_());
+      if (data.kind === 'entraide_publier') return json_(entraidePublier_(data));
+      if (data.kind === 'entraide_contact') return json_(entraideContact_(data));
+      if (data.kind === 'entraide_mienne') return json_(entraideLireMienne_(data));
+      if (data.kind === 'entraide_modifier') return json_(entraideModifier_(data));
+      return json_({ ok: false, error: 'Demande inconnue.' });
+    }
     if (data.kind === 'dossier_passerelle') { stage = 'passerelle'; return json_(dossierPasserelle_(data)); }   // m2.46
     if (data.kind === 'dossier_brouillon') { stage = 'brouillon'; return json_(brouillonDossier_(data)); }
     if (data.kind === 'dossier_modifier_accueil') { stage = 'modif-accueil'; return json_(modifierAccueilDossier_(data)); }
