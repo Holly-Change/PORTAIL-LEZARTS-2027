@@ -1934,7 +1934,7 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
 .passerelle-ligne span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .passerelle-ligne.deja { opacity: .55; }
 </style>
-<script src="habillage.js?v=m2.55"></script>
+<script src="habillage.js?v=m2.56"></script>
 <script>try { Habillage.depuisMemoire('portail'); } catch (e) { /* habillage facultatif */ }</script>
 <script src="questions-modele.js"></script>
 </head>
@@ -2185,8 +2185,8 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
 
 <script>
 const CLE_DOSSIER = ':' + ((typeof location !== 'undefined' && location.pathname) || '/').replace(/[^\/]*$/, '');   // m2.31 : chaque clé du navigateur porte le dossier du Portail (plusieurs Portails sur le même site)
-const VERSION_PAGE = 'm2.55';   // version de CETTE page : comparée à celle du serveur pour repérer une page restée en mémoire
-const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxrA8B-fuNFLxkKU83vylKfuApGe05800XXqlum_I7mIRzL9VUfgC4WC9v55FTlSj12qA/exec';
+const VERSION_PAGE = 'm2.56';   // version de CETTE page : comparée à celle du serveur pour repérer une page restée en mémoire
+const SCRIPT_URL = 'https://script.google.com/macros/s/A-REMPLIR-ADRESSE-DU-SCRIPT/exec';
 const STATUTS = ['À étudier', 'Accepté', "Liste d'attente", 'Refusé'];
 const STATUTS_BENEVOLES = STATUTS.concat(['Confirmé', 'Désistement']);   // un bénévole peut aussi être confirmé, ou se désister
 // Une icône aquarelle par pôle (dossier assets/ du dépôt GitHub, noms exacts des fichiers du Drive).
@@ -4504,12 +4504,12 @@ function merFormulaires(z, nom) {
       if (nom === 'Atelier') {
         const rg = reglagesDonnees || {}, sT = el('div', 'mer-listes mer-type-atelier'); sT.id = 'mer-type-atelier';
         sT.appendChild(el('h4', '', 'Un 2e type d’atelier'));
-        sT.appendChild(el('p', 'aide-statut', 'Par exemple des immersions l’après-midi, en plus des ateliers habituels. Tu choisis le type dans « Ajouter une personne » ; les personnes de ce type ont leurs propres questions au dossier final.'));
+        sT.appendChild(el('p', 'aide-statut', 'Par exemple des immersions l’après-midi, en plus des ateliers habituels. La personne choisit le type dès la candidature (ou toi, dans « Ajouter une personne ») ; les personnes de ce type ont leurs propres questions au dossier final.'));
         const detail = el('div', ''); detail.hidden = String(rg.atelier_type2_actif || 'NON').toUpperCase() !== 'OUI';
         sT.appendChild(simpleOuiNon('Proposer un 2e type d’atelier', 'Non : rien ne change, personne ne le voit.', !detail.hidden,
           async (v) => { const r = await merReglagesEcrire({ atelier_type2_actif: v ? 'OUI' : 'NON' }); if (r && r.ok) { reglagesDonnees.atelier_type2_actif = v ? 'OUI' : 'NON'; detail.hidden = !v; } return r; }, 'mer-atelier_type2_actif'));
-        [['atelier_type1_nom', 'Nom du type habituel', 'Découverte'], ['atelier_type2_nom', 'Nom du 2e type', 'Immersion']].forEach((c) => {
-          const x = champReglage(c[1], rg[c[0]] || c[2], { nom: 'mer-' + c[0] }); x.saisie.id = 'mer-' + c[0]; x.saisie.maxLength = 40;
+        [['atelier_type1_nom', 'Nom du type habituel', 'Découverte'], ['atelier_type1_detail', 'Précision du type habituel, montrée à la candidature (facultatif, ex. « le matin, 2 h »)', ''], ['atelier_type2_nom', 'Nom du 2e type', 'Immersion'], ['atelier_type2_detail', 'Précision du 2e type, montrée à la candidature (facultatif, ex. « 3 après-midi : jeudi, vendredi et samedi »)', '']].forEach((c) => {   // m2.56 : précisions
+          const x = champReglage(c[1], rg[c[0]] || c[2], { nom: 'mer-' + c[0] }); x.saisie.id = 'mer-' + c[0]; x.saisie.maxLength = /_detail$/.test(c[0]) ? 160 : 40;
           const st = el('p', 'meta'); st.setAttribute('role', 'status');
           x.saisie.addEventListener('change', async () => { const v = x.saisie.value.trim() || c[2]; const o = {}; o[c[0]] = v; const r = await merReglagesEcrire(o); if (r && r.ok) reglagesDonnees[c[0]] = v; st.textContent = r && r.ok ? '✓ Enregistré' : ((r && r.error) || 'Impossible d’enregistrer.'); });
           detail.appendChild(x.boite); detail.appendChild(st);

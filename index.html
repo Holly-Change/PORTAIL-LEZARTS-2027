@@ -753,7 +753,7 @@ html[data-etape] .zone-depot, html[data-etape] .ajout-photo { border-color: var(
 #ecran-0 .propulse { margin-top: 14px; }
 @media (prefers-reduced-motion: reduce) { .choix-carte { transition: none; } .choix-carte:hover { transform: none; } }
 </style>
-<script src="habillage.js?v=m2.55"></script>
+<script src="habillage.js?v=m2.56"></script>
 <script>try { Habillage.depuisMemoire('formulaire'); } catch (e) { /* habillage facultatif */ }</script>
 </head>
 <body data-titre-page="Inscriptions">
@@ -1469,9 +1469,9 @@ html[data-etape] .zone-depot, html[data-etape] .ajout-photo { border-color: var(
    ne jamais les renommer sans changer le script Apps Script aussi.
    ================================================================ */
 const CONFIG = {
-  version:   'm2.55',   // affiche en bas de page, doit correspondre au script
+  version:   'm2.56',   // affiche en bas de page, doit correspondre au script
   festival:  '',             // nom affiché : vient de l'habillage (réglages du client)
-  scriptUrl: 'https://script.google.com/macros/s/AKfycbxrA8B-fuNFLxkKU83vylKfuApGe05800XXqlum_I7mIRzL9VUfgC4WC9v55FTlSj12qA/exec',
+  scriptUrl: 'https://script.google.com/macros/s/A-REMPLIR-ADRESSE-DU-SCRIPT/exec',
   categories: ['Artiste', 'Atelier', 'Bien-être', 'Artisan', "Services", 'Restauration', 'Autre'],
   typesArtiste: ['Concert', 'Danse', 'Spectacle', 'Cercle de chants', 'DJ'],   // remplacés par le réglage « types_artistes »
   couleursConfettis: ['#A44FC4', '#6E5BD0', '#2BB8C4', '#F0663C', '#E0A93B'],
@@ -3851,7 +3851,19 @@ function questionsPole(pole) {
   base.forEach(f => { if (!vus[f.k]) sortie.push(f); });
   return sortie;
 }
-function candChamps() { return CAND_REFERENTE(cand.pole).concat(questionsPole(cand.pole)).concat(CAND_FIN).filter(f => !(f.t === 'cases' && Array.isArray(f.o) && !f.o.length)); }
+// m2.56 : Workshops avec un 2e type (ex. Immersion) : la personne choisit le format dès la candidature.
+// Les questions « interventions » (forfait des ateliers habituels) ne s'affichent que pour le type habituel.
+function candTypeAtelier() {
+  const t = cand && cand.pole === 'Atelier' && derniereConfig && derniereConfig.types_atelier;
+  if (!t) return null;
+  return { t: t, o1: t.nom1 + (t.detail1 ? ' : ' + t.detail1 : ''), o2: t.nom2 + (t.detail2 ? ' : ' + t.detail2 : '') };
+}
+function candChamps() {
+  let q = questionsPole(cand.pole);
+  const ta = candTypeAtelier();
+  if (ta) q = [{ k: 'type_atelier', l: 'Quel format proposes-tu ?', t: 'chips', o: [ta.o1, ta.o2], r: 1 }].concat(q.map(f => (f.k === 'interventions' ? Object.assign({}, f, { si: ['type_atelier', ta.o1] }) : f)));
+  return CAND_REFERENTE(cand.pole).concat(q).concat(CAND_FIN).filter(f => !(f.t === 'cases' && Array.isArray(f.o) && !f.o.length));
+}
 
 function candVisible(f) {
   if (f.sauf) { const sv = cand.vals[f.sauf[0]]; if (Array.isArray(sv) ? sv.indexOf(f.sauf[1]) >= 0 : sv === f.sauf[1]) return false; }   // masqué quand l'autre réponse le remplace (ex. « Je n'ai pas de SIRET »)
@@ -4339,7 +4351,7 @@ async function candEnvoyer() {
   try {
     const res = await fetch(CONFIG.scriptUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, redirect: 'follow',
       body: jsonEd({ kind: 'application', langue: langue, submission_id: cand.id, honeypot: $('honeypot').value, invitation_token: cand.invitation || '', pole: cand.pole,
-        formule: (/^Duo/.test(v.formula || '') || cand.pole === 'Restauration') ? 'Duo' : 'Individuel', name: v.name, first_name: v.first_name, last_name: v.last_name,
+        formule: (candTypeAtelier() && v.type_atelier === candTypeAtelier().o2) ? candTypeAtelier().t.nom2 : ((/^Duo/.test(v.formula || '') || cand.pole === 'Restauration') ? 'Duo' : 'Individuel'), name: v.name, first_name: v.first_name, last_name: v.last_name,
         email: v.email, phone: v.phone, past: v.past, past_years: v.past_years || '',
         consent_terms: (cand.engagements && cand.engagements.length) ? true : $('cand_terms').checked,
         engagements: (cand.engagements || []).filter(id => $('eng_' + id) && $('eng_' + id).checked), consent_data: $('cand_data').checked, photos: cand.photos, answers: reponses }) });
