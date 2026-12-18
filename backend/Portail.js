@@ -3885,7 +3885,7 @@ function langueDe_(id) {
 function emailInsererAvantFin_(texte, phrase) {
   const lignes = String(texte).split('\n');
   let premiere = -1;   // la PREMIÈRE ligne de la formule de fin, parmi les 6 dernières lignes
-  for (let i = lignes.length - 1; i > 0 && i >= lignes.length - 6; i--) if (/^\s*(\*\*)?(à|a) (très|tres) (vite|bientôt)|^\s*(\*\*)?(belle|bonne) (journée|journee|soirée|fin)|^\s*(\*\*)?(l[’']équipe|l[’']equipe|team |avec (joie|amour|douceur)|bises|chaleureusement|au plaisir)/i.test(lignes[i])) premiere = i;
+  for (let i = lignes.length - 1; i > 0 && i >= lignes.length - 6; i--) if (/^\s*(\*\*)?(à|a) (très|tres) (vite|bientôt)|^\s*(\*\*)?(belle|bonne) (journée|journee|soirée|fin)|^\s*(\*\*)?(l[’']équipe|l[’']equipe|team |avec (joie|amour|douceur)|bises|chaleureusement|au plaisir)|^\s*(\*\*)?(see you|hope to see|looking forward|with (all )?(our )?(love|gratitude)|warmly|the .{0,40} team\s*$)/i.test(lignes[i])) premiere = i;   // m2.62 : formules anglaises aussi
   if (premiere > 0) { lignes.splice(premiere, 0, phrase, ''); return lignes.join('\n'); }
   // Pas de formule reconnue : avant le dernier paragraphe (en général la signature)
   const t = String(texte).replace(/\s*$/, ''), k = t.lastIndexOf('\n\n');
