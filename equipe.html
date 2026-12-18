@@ -1952,8 +1952,22 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
 .repas-totaux td strong { font-size: 20px; }
 .repas-detail { font-size: 13px; color: var(--texte-doux, #6b6b80); }
 @media print { .menu, #barre-retour, .btn, header, nav { display: none !important; } #vue-repas { display: block !important; } }
+/* m2.67 : réglages de la fiche (langue des emails, type d'atelier) */
+.reglages-fiche { background: #FFFFFF; border-radius: 20px; padding: 6px 20px; margin: 0 0 16px; box-shadow: 0 4px 18px rgba(43, 26, 94, .06); }
+.choix-ligne { display: grid; grid-template-columns: 190px 1fr; align-items: center; gap: 8px 16px; padding: 12px 0; }
+.reglages-fiche .choix-ligne + .choix-ligne { border-top: 1px solid var(--ligne, #ECE8F6); }
+.choix-libelle { font-weight: 700; color: var(--hc-3e4470, #3E4470); }
+.choix-droite { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.choix-segment { display: inline-flex; padding: 4px; gap: 4px; background: #F3F0FA; border-radius: 999px; }
+.choix-segment button { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 6px 18px; border: 0; border-radius: 999px; background: transparent; color: var(--hc-3e4470, #3E4470); font: inherit; font-weight: 600; font-size: 15px; cursor: pointer; }
+.choix-segment button svg { width: 20px; height: 14px; border-radius: 2px; }
+.choix-segment button[aria-pressed="true"] { background: var(--bouton, #6E5BD0); color: #FFFFFF; box-shadow: 0 4px 12px rgba(110, 91, 208, .30); }
+.choix-segment button:focus-visible { outline: 3px solid var(--bouton, #6E5BD0); outline-offset: 2px; }
+.choix-statut { font-size: 14px; }
+.choix-dans-carte { margin: 0 0 8px; padding: 10px 14px; background: #FAF8FE; border-radius: 14px; }
+@media (max-width: 640px) { .choix-ligne { grid-template-columns: 1fr; } }
 </style>
-<script src="habillage.js?v=m2.66"></script>
+<script src="habillage.js?v=m2.67"></script>
 <script>try { Habillage.depuisMemoire('portail'); } catch (e) { /* habillage facultatif */ }</script>
 <script src="questions-modele.js"></script>
 </head>
@@ -2215,8 +2229,8 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
 
 <script>
 const CLE_DOSSIER = ':' + ((typeof location !== 'undefined' && location.pathname) || '/').replace(/[^\/]*$/, '');   // m2.31 : chaque clé du navigateur porte le dossier du Portail (plusieurs Portails sur le même site)
-const VERSION_PAGE = 'm2.66';   // version de CETTE page : comparée à celle du serveur pour repérer une page restée en mémoire
-const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxrA8B-fuNFLxkKU83vylKfuApGe05800XXqlum_I7mIRzL9VUfgC4WC9v55FTlSj12qA/exec';
+const VERSION_PAGE = 'm2.67';   // version de CETTE page : comparée à celle du serveur pour repérer une page restée en mémoire
+const SCRIPT_URL = 'https://script.google.com/macros/s/A-REMPLIR-ADRESSE-DU-SCRIPT/exec';
 const STATUTS = ['À étudier', 'Accepté', "Liste d'attente", 'Refusé'];
 const STATUTS_BENEVOLES = STATUTS.concat(['Confirmé', 'Désistement']);   // un bénévole peut aussi être confirmé, ou se désister
 // Une icône aquarelle par pôle (dossier assets/ du dépôt GitHub, noms exacts des fichiers du Drive).
@@ -7734,11 +7748,45 @@ function carteGroupe(g) {
   c.appendChild(liste);
   return c;
 }
+// m2.67 : une ligne « libellé + boutons collés » (choix unique), avec un message sous les boutons.
+function choixSegment(libelle, options, actuel, enregistrer) {
+  const ligne = el('div', 'choix-ligne');
+  ligne.appendChild(el('span', 'choix-libelle', libelle));
+  const droite = el('div', 'choix-droite');
+  const grp = el('div', 'choix-segment'); grp.setAttribute('role', 'group'); grp.setAttribute('aria-label', libelle);
+  const st = el('span', 'aide-statut choix-statut'); st.setAttribute('role', 'status');
+  const marquer = (v) => grp.querySelectorAll('button').forEach((y) => y.setAttribute('aria-pressed', y.dataset.v === v ? 'true' : 'false'));
+  options.forEach((o) => {
+    const bt = el('button', '', o[1]); bt.type = 'button'; bt.dataset.v = o[0];
+    if (o[2]) bt.insertAdjacentHTML('afterbegin', o[2]);
+    bt.addEventListener('click', async () => {
+      if (bt.getAttribute('aria-pressed') === 'true') return;
+      st.textContent = 'Un instant…';
+      let r = null; try { r = await enregistrer(o[0]); } catch (e) { r = null; }
+      if (r && r.ok) { marquer(r.valeur); st.textContent = r.message || '✓ Enregistré.'; }
+      else st.textContent = (r && r.error) || 'Pas enregistré. Réessaie.';
+    });
+    grp.appendChild(bt);
+  });
+  marquer(actuel);
+  droite.appendChild(grp); droite.appendChild(st); ligne.appendChild(droite);
+  return ligne;
+}
+// m2.65 : type d'atelier (Découverte / Immersion), changeable au cas par cas par la référente
+function blocTypeAtelier(d) {
+  const ta = d.type_atelier;
+  return choixSegment('Type d’atelier', [['1', ta.nom1], ['2', ta.nom2]], ta.actuel, async (v) => {
+    const r = await appel({ op: 'type_atelier_changer', token: jeton, id: d.suivi_id, type: v }, 30000);
+    if (r && r.ok && r.type_atelier) { d.type_atelier = r.type_atelier; return { ok: true, valeur: r.type_atelier.actuel, message: '✓ Passé en ' + (v === '2' ? ta.nom2 : ta.nom1) + '. Son dossier final suit ce type (les réponses déjà envoyées restent).' }; }
+    return r;
+  });
+}
 // Workshops : une ou deux interventions (forfait 135 € ou 185 €). Chaque intervention a sa décision ; la candidature est acceptée dès qu'une l'est.
 function carteInterventions(d, genre) {
   const i = d.interventions;
   if (!i) return null;
   const c = carte('Interventions proposées'); c.id = 'carte-interventions';
+  if (d.type_atelier && d.suivi_id) { const ta = blocTypeAtelier(d); ta.classList.add('choix-dans-carte'); c.appendChild(ta); }   // m2.67 : le type d'atelier dans cette carte
   c.appendChild(lienAide('r-interventions'));
   c.appendChild(el('p', 'compte', i.nombre === 2 ? '2 interventions proposées : forfait de ' + i.forfait + '.' : '1 intervention proposée : forfait de ' + i.forfait + '.'));
   if (i.nombre !== 2) return c;
@@ -8177,46 +8225,16 @@ function dessinerDetail(d, listes, mode) {
   zone.appendChild(hero);
 
   // Trois gros boutons avec icône
-  // m2.63 : langue des emails de cette personne (au départ : la langue choisie dans le formulaire). La référente peut la changer.
+  // m2.63 / m2.65 / m2.67 : réglages de la personne dans une carte : langue des emails ; type d'atelier ici seulement si la carte « Interventions proposées » n'existe pas (sinon il y est).
   if ((genre === 'participant' || genre === 'candidature') && d.suivi_id) {
-    const bl = el('div', 'langue-emails'); bl.style.cssText = 'display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:8px 0 12px';
-    bl.appendChild(el('strong', '', 'Ses emails partent en :'));
-    const grp = el('div', 'mer-sous-onglets'); grp.style.cssText = 'display:flex;gap:8px;margin:0'; grp.setAttribute('role', 'group');
-    const st = el('span', 'aide-statut'); st.setAttribute('role', 'status');
-    [['fr', 'Français'], ['en', 'English']].forEach((x) => {
-      const bt = el('button', '', x[1]); bt.type = 'button'; bt.dataset.langueEmails = x[0]; bt.style.minHeight = '44px'; bt.style.fontSize = '15px';
-      bt.insertAdjacentHTML('afterbegin', DRAPEAUX_SVG[x[0]]);
-      bt.setAttribute('aria-selected', (d.langue_emails || 'fr') === x[0] ? 'true' : 'false');
-      bt.addEventListener('click', async () => {
-        if (bt.getAttribute('aria-selected') === 'true') return;
-        st.textContent = 'Un instant…';
-        let r = null; try { r = await appel({ op: 'langue_emails', token: jeton, id: d.suivi_id, langue: x[0] }, 30000); } catch (e) { r = null; }
-        if (r && r.ok) { d.langue_emails = r.langue_emails; grp.querySelectorAll('button').forEach((y) => y.setAttribute('aria-selected', y.dataset.langueEmails === r.langue_emails ? 'true' : 'false')); st.textContent = '✓ Les prochains emails partiront en ' + (r.langue_emails === 'en' ? 'anglais' : 'français') + '.'; }
-        else st.textContent = (r && r.error) || 'Pas enregistré. Réessaie.';
-      });
-      grp.appendChild(bt);
-    });
-    bl.appendChild(grp); bl.appendChild(st); zone.appendChild(bl);
-  }
-  // m2.65 : type d'atelier (Découverte / Immersion), changeable au cas par cas par la référente
-  if ((genre === 'participant' || genre === 'candidature') && d.suivi_id && d.type_atelier) {
-    const ta = d.type_atelier, bl = el('div', 'type-atelier'); bl.style.cssText = 'display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 12px';
-    bl.appendChild(el('strong', '', 'Type d’atelier :'));
-    const grp = el('div', 'mer-sous-onglets'); grp.style.cssText = 'display:flex;gap:8px;margin:0'; grp.setAttribute('role', 'group');
-    const st = el('span', 'aide-statut'); st.setAttribute('role', 'status');
-    [['1', ta.nom1], ['2', ta.nom2]].forEach((x) => {
-      const bt = el('button', '', x[1]); bt.type = 'button'; bt.dataset.typeAtelier = x[0]; bt.style.minHeight = '44px'; bt.style.fontSize = '15px';
-      bt.setAttribute('aria-selected', ta.actuel === x[0] ? 'true' : 'false');
-      bt.addEventListener('click', async () => {
-        if (bt.getAttribute('aria-selected') === 'true') return;
-        st.textContent = 'Un instant…';
-        let r = null; try { r = await appel({ op: 'type_atelier_changer', token: jeton, id: d.suivi_id, type: x[0] }, 30000); } catch (e) { r = null; }
-        if (r && r.ok && r.type_atelier) { d.type_atelier = r.type_atelier; grp.querySelectorAll('button').forEach((y) => y.setAttribute('aria-selected', y.dataset.typeAtelier === r.type_atelier.actuel ? 'true' : 'false')); st.textContent = '✓ Passé en ' + x[1] + '. Son dossier final suit ce type (les réponses déjà envoyées restent).'; }
-        else st.textContent = (r && r.error) || 'Pas enregistré. Réessaie.';
-      });
-      grp.appendChild(bt);
-    });
-    bl.appendChild(grp); bl.appendChild(st); zone.appendChild(bl);
+    const rf = el('div', 'reglages-fiche');
+    rf.appendChild(choixSegment('Ses emails partent en', [['fr', 'Français', DRAPEAUX_SVG.fr], ['en', 'English', DRAPEAUX_SVG.en]], d.langue_emails || 'fr', async (v) => {
+      const r = await appel({ op: 'langue_emails', token: jeton, id: d.suivi_id, langue: v }, 30000);
+      if (r && r.ok) { d.langue_emails = r.langue_emails; return { ok: true, valeur: r.langue_emails, message: '✓ Les prochains emails partiront en ' + (r.langue_emails === 'en' ? 'anglais' : 'français') + '.' }; }
+      return r;
+    }));
+    if (d.type_atelier && !d.interventions) rf.appendChild(blocTypeAtelier(d));
+    zone.appendChild(rf);
   }
   const grands = el('div', 'actions-grandes');
   grands.appendChild(grosBouton('teal', 'doc', 'Fiche Google Docs', d.fiche || '', null));
