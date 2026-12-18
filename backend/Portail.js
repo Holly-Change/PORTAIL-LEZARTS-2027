@@ -3874,7 +3874,8 @@ function eqPasserelleListes_() {
 //  2. (référente Artistes, 17 déc) une personne qui a rempli le formulaire en anglais reçoit une ligne en anglais en haut de l'email.
 // =====================================================================
 const EMAIL_NOTE_EN = '🇬🇧 **This email is in French.** Your mail app can translate it (Translate button). You can reply in English: our team will answer you.';
-function langueRetenir_(id, langue) {
+function langueRetenir_(id, langue, effacer) {
+  if (id && effacer) { try { PropertiesService.getScriptProperties().deleteProperty(cleProp_('lang_' + id)); } catch (e) { /* rien */ } return; }   // m2.63 : l'équipe repasse en français
   if (!id || langue !== 'en') return;
   try { PropertiesService.getScriptProperties().setProperty(cleProp_('lang_' + id), 'en'); } catch (e) { /* pas grave : email en français seulement */ }
 }
