@@ -751,7 +751,8 @@ function eqInscriptions_() {
     if (p.suivi_id && vus[p.suivi_id]) return;
     items.push({ id: p.suivi_id || p.id, date: '', pole: p.pole, projet: p.nom, formule: '', prenom: '', nom: '', email: '', telephone: '', selection: p.selection || '', dossier_final: p.dossier_final || 'Reçu', paiement: p.paiement || '', confirmation: p.confirmation || '', alerte: '', email_a_envoyer: false, origine: '', candidature: false, participant: { id: p.id, tab: p.tab } });
   });
-  return { ok: true, items: items, config: liste.config, version: VERSION };
+  const ta = typesAtelier_();   // m2.68 : filtre Découverte / Immersion dans la liste
+  return { ok: true, items: items, config: liste.config, version: VERSION, types_atelier: ta.actif ? { nom1: ta.nom1, nom2: ta.nom2 } : null };
 }
 
 // Réglages du Portail : logo, grande image, nom de l'édition, dossier Drive principal.
@@ -1734,7 +1735,7 @@ const EQ_CHAMPS_POLE = {
   montant2: ['Montant (option 2)', 'court'], lien2: ['Lien HelloAsso (option 2)', 'lien'], ouverture: ['Ouverture', 'date_vide'], fermeture: ['Fermeture', 'date_vide'], afficher_contact: ['Afficher le contact', 'oui_non_vide'], whatsapp: ['Lien WhatsApp', 'lien'],
   affiche: ['Affiché', 'oui_non_vide'], nom_affiche: ['Nom affiché', 'court'], invite: ['Invité', 'oui_non_vide'], invite_jours: ['Jours pour changer l’invité', 'court'],
   paiement_mode: ['Mode de paiement', 'paiement_mode'], virement: ['Infos virement', 'long'],   // m2.10
-  tel_referent: ['Téléphone référent', 'court'], liste_doree: ['Liste dorée', 'listenoms'], liste_noire: ['Liste noire', 'listenoms'], conditions_en: ['Conditions (anglais)', 'long'], a_preparer_en: ['À préparer (anglais)', 'long']   // m2.54
+  tel_referent: ['Téléphone référent', 'court'], liste_doree: ['Liste dorée', 'listenoms'], liste_noire: ['Liste noire', 'listenoms'], conditions_en: ['Conditions (anglais)', 'long'], a_preparer_en: ['À préparer (anglais)', 'long'], email_reponse: ['Email de réponse', 'email']   // m2.54 ; m2.68
 };
 
 // Vérifie une valeur selon son type. Retourne { ok: true, valeur } ou { ok: false, error }.
@@ -1878,7 +1879,7 @@ function eqReglagesLire_() {
       montant2: String(p.montant2 || ''), lien2: String(p.lien2 || ''), ouverture: dateIso_(p.ouverture), fermeture: dateIso_(p.fermeture), afficher_contact: String(p.afficher_contact || ''), whatsapp: String(p.whatsapp || ''),
       affiche: String(p.affiche || '').trim().toUpperCase() === 'NON' ? 'NON' : 'OUI', nom_affiche: String(p.nom_affiche || ''), nom_affiche_defaut: POLE_AFFICHAGE[nom] || nom,
       invite: String(p.invite || '').trim().toUpperCase(), invite_defaut: INVITE_POLES_DEFAUT.indexOf(nom) >= 0 ? 'OUI' : 'NON', invite_jours: String(p.invite_jours == null ? '' : p.invite_jours), invite_limite: (function () { try { return inviteRegles_(nom).texte; } catch (err) { return ''; } })(),
-      tel_referent: String(p.tel_referent || ''), liste_doree: String(p.liste_doree || ''), liste_noire: String(p.liste_noire || ''), conditions_en: String(p.conditions_en || ''), a_preparer_en: String(p.a_preparer_en || ''),   // m2.54
+      tel_referent: String(p.tel_referent || ''), email_reponse: String(p.email_reponse || ''), liste_doree: String(p.liste_doree || ''), liste_noire: String(p.liste_noire || ''), conditions_en: String(p.conditions_en || ''), a_preparer_en: String(p.a_preparer_en || ''),   // m2.54
       a_preparer: String(p.a_preparer || ''), a_preparer_defaut: listeAPreparerDefaut_(nom, String(p.payant || '').trim().toUpperCase() === 'OUI'),
       textes: eqTextesDuPole_(nom) };
   });

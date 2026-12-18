@@ -27,7 +27,7 @@ const COL_ENVOYER = "Envoyer l'email";
 const SUIVI_HEADERS = ['id', 'Pôle', 'Projet', 'Formule', 'Prénom', 'Nom', 'Email', 'Sélection', 'Dossier final', 'Paiement', 'Confirmation', 'Dernier email', COL_ENVOYER, 'Alerte', 'Date du dernier email', 'Notes', 'Origine'];
 // Pôles qui paient (décision de l'équipe). « Autre » est laissé vide : à confirmer.
 const PAYANT_DEFAUT = { 'Artiste': 'NON', 'Atelier': 'NON', 'Bien-être': 'OUI', 'Artisan': 'OUI', "Services": 'OUI', 'Restauration': 'OUI' };
-const POLES_HEADERS = ['Pôle', 'Ouvert', 'Payant', 'Montant', 'Montant duo', 'Lien HelloAsso', 'Référent', 'Email référent', 'Conditions (texte complet)', 'Description courte', 'Message si fermé', 'À préparer', 'Montant (option 2)', 'Lien HelloAsso (option 2)', 'Ouverture', 'Fermeture', 'Afficher le contact', 'Lien WhatsApp', 'Affiché', 'Nom affiché', 'Invité', 'Jours pour changer l’invité', 'Mode de paiement', 'Infos virement', 'Téléphone référent', 'Liste dorée', 'Liste noire', 'Conditions (anglais)', 'À préparer (anglais)'];   // m2.54
+const POLES_HEADERS = ['Pôle', 'Ouvert', 'Payant', 'Montant', 'Montant duo', 'Lien HelloAsso', 'Référent', 'Email référent', 'Conditions (texte complet)', 'Description courte', 'Message si fermé', 'À préparer', 'Montant (option 2)', 'Lien HelloAsso (option 2)', 'Ouverture', 'Fermeture', 'Afficher le contact', 'Lien WhatsApp', 'Affiché', 'Nom affiché', 'Invité', 'Jours pour changer l’invité', 'Mode de paiement', 'Infos virement', 'Téléphone référent', 'Liste dorée', 'Liste noire', 'Conditions (anglais)', 'À préparer (anglais)', 'Email de réponse'];   // m2.54 ; m2.68 : Email de réponse
 // Modèle : pôles cachés au départ (on les montre dans Réglages, pôle, « Affiché »).
 let POLES_CACHES_AU_DEPART = ['Services'];
 // Une ligne par pôle, avec exactement autant de cases que de colonnes (Google Sheets refuse des lignes plus courtes que la plage).
@@ -412,7 +412,7 @@ function lirePolesTousBrut_() {
       const l = donnees[i];
       sortie[normaliserNom_(l[0])] = { trouve: true, ouvert: lire(l, 'Ouvert'), payant: lire(l, 'Payant'), montant: lire(l, 'Montant'), montant_duo: lire(l, 'Montant duo'),
         lien: lire(l, 'Lien HelloAsso'), referent: lire(l, 'Référent'), email_referent: lire(l, 'Email référent'), conditions: lire(l, 'Conditions (texte complet)'), paiement_mode: lire(l, 'Mode de paiement'), virement: lire(l, 'Infos virement'),
-        description: lire(l, 'Description courte'), message_ferme: lire(l, 'Message si fermé'), a_preparer: lire(l, 'À préparer'), tel_referent: lire(l, 'Téléphone référent'), liste_doree: lire(l, 'Liste dorée'), liste_noire: lire(l, 'Liste noire'), conditions_en: lire(l, 'Conditions (anglais)'), a_preparer_en: lire(l, 'À préparer (anglais)'), montant2: lire(l, 'Montant (option 2)'), lien2: lire(l, 'Lien HelloAsso (option 2)'), ouverture: lire(l, 'Ouverture'), fermeture: lire(l, 'Fermeture'), afficher_contact: lire(l, 'Afficher le contact'), whatsapp: lire(l, 'Lien WhatsApp'), affiche: lire(l, 'Affiché'), nom_affiche: lire(l, 'Nom affiché'), invite: lire(l, 'Invité'), invite_jours: lire(l, 'Jours pour changer l’invité') };
+        description: lire(l, 'Description courte'), message_ferme: lire(l, 'Message si fermé'), a_preparer: lire(l, 'À préparer'), tel_referent: lire(l, 'Téléphone référent'), email_reponse: lire(l, 'Email de réponse'), liste_doree: lire(l, 'Liste dorée'), liste_noire: lire(l, 'Liste noire'), conditions_en: lire(l, 'Conditions (anglais)'), a_preparer_en: lire(l, 'À préparer (anglais)'), montant2: lire(l, 'Montant (option 2)'), lien2: lire(l, 'Lien HelloAsso (option 2)'), ouverture: lire(l, 'Ouverture'), fermeture: lire(l, 'Fermeture'), afficher_contact: lire(l, 'Afficher le contact'), whatsapp: lire(l, 'Lien WhatsApp'), affiche: lire(l, 'Affiché'), nom_affiche: lire(l, 'Nom affiché'), invite: lire(l, 'Invité'), invite_jours: lire(l, 'Jours pour changer l’invité') };
     }
   } catch (err) { /* onglet absent */ }
   return sortie;
@@ -461,7 +461,7 @@ function lirePole_(nom) {
         return { trouve: true, ouvert: lire(l, 'Ouvert'), payant: lire(l, 'Payant'), montant: lire(l, 'Montant'), montant_duo: lire(l, 'Montant duo'),
           lien: lire(l, 'Lien HelloAsso'), referent: lire(l, 'Référent'),
           email_referent: lire(l, 'Email référent'), conditions: lire(l, 'Conditions (texte complet)'), paiement_mode: lire(l, 'Mode de paiement'), virement: lire(l, 'Infos virement'),
-          description: lire(l, 'Description courte'), message_ferme: lire(l, 'Message si fermé'), a_preparer: lire(l, 'À préparer'), tel_referent: lire(l, 'Téléphone référent'), liste_doree: lire(l, 'Liste dorée'), liste_noire: lire(l, 'Liste noire'), conditions_en: lire(l, 'Conditions (anglais)'), a_preparer_en: lire(l, 'À préparer (anglais)'), montant2: lire(l, 'Montant (option 2)'), lien2: lire(l, 'Lien HelloAsso (option 2)'), ouverture: lire(l, 'Ouverture'), fermeture: lire(l, 'Fermeture'), afficher_contact: lire(l, 'Afficher le contact'), whatsapp: lire(l, 'Lien WhatsApp'), affiche: lire(l, 'Affiché'), nom_affiche: lire(l, 'Nom affiché'), invite: lire(l, 'Invité'), invite_jours: lire(l, 'Jours pour changer l’invité') };
+          description: lire(l, 'Description courte'), message_ferme: lire(l, 'Message si fermé'), a_preparer: lire(l, 'À préparer'), tel_referent: lire(l, 'Téléphone référent'), email_reponse: lire(l, 'Email de réponse'), liste_doree: lire(l, 'Liste dorée'), liste_noire: lire(l, 'Liste noire'), conditions_en: lire(l, 'Conditions (anglais)'), a_preparer_en: lire(l, 'À préparer (anglais)'), montant2: lire(l, 'Montant (option 2)'), lien2: lire(l, 'Lien HelloAsso (option 2)'), ouverture: lire(l, 'Ouverture'), fermeture: lire(l, 'Fermeture'), afficher_contact: lire(l, 'Afficher le contact'), whatsapp: lire(l, 'Lien WhatsApp'), affiche: lire(l, 'Affiché'), nom_affiche: lire(l, 'Nom affiché'), invite: lire(l, 'Invité'), invite_jours: lire(l, 'Jours pour changer l’invité') };
       }
     }
   } catch (err) { /* pôle absent */ }
@@ -1268,7 +1268,7 @@ function invitationsEnvoyer_(sourceId, ids) {
       else {
         const options = { to: reel ? i.email : String(reglages.email_test || Session.getEffectiveUser().getEmail()), subject: (reel ? '' : '[TEST pour ' + i.email + '] ') + vu.objet, body: vu.texte, htmlBody: vu.html, name: String(reglages.nom_expediteur || FESTIVAL) };
         const polePersonne = lirePole_(i.pole);
-        if (polePersonne && polePersonne.email_referent) options.replyTo = String(polePersonne.email_referent).split(/[,;]/)[0].trim();   // une réponse (STOP, une question) arrive chez la référente du pôle
+        if (polePersonne && (polePersonne.email_reponse || polePersonne.email_referent)) options.replyTo = adresseReponse_(polePersonne);   // une réponse (STOP, une question) arrive chez la référente du pôle
         envoyerMail_(options);
         detail = reel ? '' : 'Mode TEST';
       }
@@ -1489,7 +1489,7 @@ function construireEmail_(cle, ligne) {
   const reel = String(reglages.mode_envoi || 'TEST').trim().toUpperCase() === 'REEL';
   const destinataire = reel ? ligne['Email'] : (reglages.email_test || Session.getEffectiveUser().getEmail());
   const options = { to: destinataire, subject: (reel ? '' : '[TEST pour ' + ligne['Email'] + '] ') + enleverGras_(vars.__invitee ? objet.texte.replace('Ta candidature est retenue', 'Ta place est confirmée') : objet.texte), body: enleverGras_(corps.texte), htmlBody: versHtml_(corps.texte), name: reglages.nom_expediteur || FESTIVAL };
-  if (pole.email_referent) options.replyTo = String(pole.email_referent).split(/[,;]/)[0].trim();   // m2.10 : plusieurs personnes : la première reçoit les réponses
+  if (pole.email_reponse || pole.email_referent) options.replyTo = adresseReponse_(pole);   // m2.10 : plusieurs personnes : la première reçoit les réponses
   return { options: options, reel: reel, optionnels: optionnels };
 }
 
@@ -1785,7 +1785,7 @@ function envoyerLibre_(ligne, objet, corps, pieceJointe, groupe) {
       subject: (reel ? '' : '[TEST pour ' + adresse + '] ') + enleverGras_(objet), body: enleverGras_(corps), htmlBody: versHtml_(corps),
       name: reglages.nom_expediteur || FESTIVAL
     };
-    if (pole && pole.email_referent) options.replyTo = String(pole.email_referent).split(/[,;]/)[0].trim();
+    if (pole && (pole.email_reponse || pole.email_referent)) options.replyTo = adresseReponse_(pole);
     if (pieceJointe) options.attachments = [pieceJointe];
     try { envoyerMail_(options); detail = reel ? 'Email libre' : 'Mode TEST - Email libre'; }
     catch (err) { statut = 'Erreur'; detail = String(err && err.message ? err.message : err); }
@@ -4094,4 +4094,12 @@ function eqEntraideMasquer_(data) {
   if (data.masquer === true) { f.getRange(o._rang, col('Statut')).setValue('Masquée'); f.getRange(o._rang, col('Masquée par')).setValue((EQ_AUTEUR || 'Orga') + ' · ' + Utilities.formatDate(new Date(), 'Europe/Paris', 'dd/MM/yyyy HH:mm')); }
   else { f.getRange(o._rang, col('Statut')).setValue('Ouverte'); f.getRange(o._rang, col('Masquée par')).setValue(''); }
   return { ok: true };
+}
+
+// m2.68 : à qui arrivent les réponses aux emails d'un pôle. « Email de réponse » du pôle s'il est rempli (ex. une adresse commune du pôle),
+// sinon la première adresse « Email référent » (comme avant).
+function adresseReponse_(pole) {
+  const r = String(pole.email_reponse || '').split(/[,;]/)[0].trim();
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(r)) return r;
+  return String(pole.email_referent || '').split(/[,;]/)[0].trim();
 }
