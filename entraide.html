@@ -435,7 +435,7 @@ async function charger() {
   ANNONCES = r.annonces; dessiner();
 }
 // Les couleurs du festival : d'abord celles gardées par le Portail dans ce navigateur, puis celles du script.
-function couleurs(h, festival) { if (festival) document.documentElement.classList.add('theme-festival'); if (!h) return; if (h.logo) { $('logo').src = h.logo; $('logo').hidden = false; } if (!festival) return; const r = document.documentElement.style; if (h.principale) r.setProperty('--p', h.principale); if (h.secondaire) r.setProperty('--s', h.secondaire); if (h.accent) r.setProperty('--a', h.accent); if (h.logo) { $('logo').src = h.logo; $('logo').hidden = false; } }
+function couleurs(h, festival) { if (festival) document.documentElement.classList.add('theme-festival'); if (!h) return; if (h.logo) { $('logo').src = h.logo; $('logo').hidden = false; } if (!festival) return; const r = document.documentElement.style, k = h.couleurs || h;   /* m2.70 : les couleurs sont dans habillage.couleurs */ if (k.principale) r.setProperty('--p', k.principale); if (k.secondaire) r.setProperty('--s', k.secondaire); if (k.accent) r.setProperty('--a', k.accent); if (h.logo) { $('logo').src = h.logo; $('logo').hidden = false; } }
 let HAB = null; try { HAB = JSON.parse(localStorage.getItem('portail_habillage_v1:' + location.pathname.replace(/[^\/]*$/, '')) || 'null'); couleurs(HAB, false); } catch (e) { /* rien */ }
 $('soleil').innerHTML = SOLEIL; $('branche-g').innerHTML = BRANCHE; $('branche-d').innerHTML = BRANCHE;
 $('chargement').insertAdjacentHTML('afterend', FEUILLES_BAS);
