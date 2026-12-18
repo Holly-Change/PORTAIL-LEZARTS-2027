@@ -3986,12 +3986,19 @@ function entraideFeuille_() {
   if (n < ENTRAIDE_COLS.length) f.getRange(1, n + 1, 1, ENTRAIDE_COLS.length - n).setValues([ENTRAIDE_COLS.slice(n)]);
   return f;
 }
+// m2.72 : plus rapide : la liste est gardée 60 s dans le cache (vidé à chaque annonce publiée, modifiée ou masquée)
+function entraideCacheVider_() { try { CacheService.getScriptCache().put(cleProp_('ent_v'), String(Date.now()), 21600); } catch (e) { /* sans cache */ } delete MEMO.ent; }
 function entraideLire_() {
+  let v = '0'; try { v = CacheService.getScriptCache().get(cleProp_('ent_v')) || '0'; } catch (e) { v = 'x'; }
+  return memoLire_('ent', function () { return cacheLire_('ent_' + v, 60, entraideLireBrut_); });
+}
+function entraideLireBrut_() {
   const f = entraideFeuille_();
   if (f.getLastRow() < 2) return [];
   return f.getRange(2, 1, f.getLastRow() - 1, ENTRAIDE_COLS.length).getValues().map(function (l, i) {
     const o = { _rang: i + 2 }; ENTRAIDE_COLS.forEach(function (c, j) {
-      if (l[j] instanceof Date) o[c] = (c === 'Jour' || c === 'Jour fin') ? Utilities.formatDate(l[j], 'Europe/Paris', 'yyyy-MM-dd') : Utilities.formatDate(l[j], 'Europe/Paris', 'dd/MM/yyyy HH:mm');
+      if (l[j] instanceof Date) o[c] = (c === 'Jour' || c === 'Jour fin') ? Utilities.formatDate(l[j], 'Europe/Paris', 'yyyy-MM-dd')
+        : (c === 'Dates' ? entraideJourFr_(Utilities.formatDate(l[j], 'Europe/Paris', 'yyyy-MM-dd')) : Utilities.formatDate(l[j], 'Europe/Paris', 'dd/MM/yyyy HH:mm'));   // m2.72 : une date tapée à la main (vieille annonce) s'écrit en clair
       else o[c] = String(l[j] == null ? '' : l[j]).replace(/^'/, '');   // m2.69 : le ' qui force le texte n'est jamais montré
     }); return o;
   });
@@ -4013,7 +4020,8 @@ function entraideListe_() {
   const annonces = ouvert ? entraideLire_().filter(function (o) { return o.Statut === 'Ouverte' || o.Statut === 'Complète'; }).map(entraidePublique_).reverse() : [];
   const iso = function (v) { if (v instanceof Date) return Utilities.formatDate(v, 'Europe/Paris', 'yyyy-MM-dd'); v = String(v || '').trim(); return /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : ''; };
   return { ok: true, ouvert: ouvert, festival: String(r.edition || FESTIVAL), texte: String(r.entraide_texte || ''), couleurs: /^boheme$/i.test(String(r.entraide_couleurs || '').trim()) ? 'boheme' : 'festival',   /* m2.69 (Holly) : les couleurs du Portail par défaut */ annonces: annonces, preuve: preuve,
-    lieu: entraideLieu_(), premier_jour: iso(r.premier_jour), dernier_jour: iso(r.dernier_jour) };
+    lieu: entraideLieu_(), premier_jour: iso(r.premier_jour), dernier_jour: iso(r.dernier_jour),
+    habillage: habillage_(r) };   // m2.72 : un seul appel pour la page (plus d'appel « config » à part)
 }
 // m2.69 : une date AAAA-MM-JJ en clair (« jeu. 5 août »)
 function entraideJourFr_(iso) {
@@ -4083,6 +4091,10 @@ function entraidePublier_(data) {
   const parts = (clean_(data.type) === 'covoiturage' && Array.isArray(data.trajets) && data.trajets.length) ? data.trajets.slice(0, 2) : [{}];
   if (parts.length === 2 && clean_(parts[0].trajet) === clean_(parts[1].trajet)) throw new Error('Un aller et un retour, pas deux fois le même.');
   const annonces = parts.map(function (t) { return { o: entraideChamps_(Object.assign({}, data, t)) }; });
+  if (annonces.length === 2) {   // m2.72 (Holly) : le retour ne peut pas être avant l'aller
+    const al = annonces.filter(function (x) { return x.o.trajet === 'Aller'; })[0], re = annonces.filter(function (x) { return x.o.trajet === 'Retour'; })[0];
+    if (al && re && re.o.jour < al.o.jour) throw new Error('La date du retour est avant celle de l’aller. Vérifie les deux dates.');
+  }
   const c = CacheService.getScriptCache(), cle = 'ent_n_' + annonces[0].o.email.replace(/[^a-z0-9]/g, '_').slice(0, 100);
   const n = +(c.get(cle) || 0);
   if (n + annonces.length > 6) throw new Error('Tu as déjà publié plusieurs annonces aujourd’hui. Réessaie demain, ou modifie une annonce existante avec ton lien.');
@@ -4095,6 +4107,7 @@ function entraidePublier_(data) {
       f.appendRow(entraideLigne_(x.id, x.o, x.jeton));
     });
   } finally { verrou.releaseLock(); }
+  entraideCacheVider_();
   try { entraideEnvoyerLien_(annonces, true); } catch (e) { Logger.log('Entraide : email : ' + e.message); }
   return { ok: true, id: annonces[0].id, ids: annonces.map(function (x) { return x.id; }) };
 }
@@ -4117,11 +4130,13 @@ function entraideModifier_(data) {
     const s = { ouverte: 'Ouverte', complete: 'Complète', retiree: 'Retirée' }[clean_(data.statut)];
     if (!s) throw new Error('Statut inconnu.');
     f.getRange(o._rang, col('Statut')).setValue(s);
+    entraideCacheVider_();   // m2.72
     return { ok: true, statut: s };
   }
   const n = entraideChamps_(Object.assign({}, data, { email: o.Email, trajet: data.trajet || (o.Trajet || '').toLowerCase() }));
   f.getRange(o._rang, col('Type'), 1, 12).setValues([[ENTRAIDE_TYPES[n.type], n.sens, n.prenom, o.Email, n.tel ? "'" + n.tel : '', n.montrer_email ? 'OUI' : 'NON', n.montrer_tel ? 'OUI' : 'NON', n.ville, n.dates, n.places, n.participation, n.details]]);
   f.getRange(o._rang, col('Trajet'), 1, 4).setValues([[n.trajet, n.jour ? "'" + n.jour : '', n.heure ? "'" + n.heure : '', n.jour_fin ? "'" + n.jour_fin : '']]);   // m2.69
+  entraideCacheVider_();   // m2.72
   return { ok: true };
 }
 // Le contact d'une annonce, au clic seulement, avec la preuve donnée par la page (et une limite par minute).
@@ -4138,8 +4153,9 @@ function entraideContact_(data) {
   return { ok: true, prenom: o['Prénom'], email: o['Montrer email'] === 'OUI' ? o.Email : '', tel: o['Montrer téléphone'] === 'OUI' ? o['Téléphone'].replace(/^'/, '') : '' };
 }
 // Pour l'équipe : toutes les annonces (contacts compris), et masquer / remettre une annonce.
-function eqEntraideListe_() {
-  return { ok: true, ouvert: entraideOuverte_(), annonces: entraideLire_().map(function (o) { return Object.assign(entraidePublique_(o), { email: o.Email, tel: o['Téléphone'].replace(/^'/, ''), masquee: o['Masquée par'] }); }).reverse() };
+function eqEntraideListe_(sess) {
+  const demo = !!(sess && sess.demo);   // m2.72 : le visiteur de la démo ne voit pas les vrais contacts
+  return { ok: true, ouvert: entraideOuverte_(), lieu: entraideLieu_(), lien: entraideLien_('').replace(/\?a=$/, ''), annonces: entraideLire_().map(function (o) { return Object.assign(entraidePublique_(o), { email: demo ? (o.Email ? 'masqué dans la démo' : '') : o.Email, tel: demo ? (o['Téléphone'] ? 'masqué dans la démo' : '') : o['Téléphone'].replace(/^'/, ''), masquee: o['Masquée par'] }); }).reverse() };
 }
 function eqEntraideMasquer_(data) {
   const o = entraideLire_().filter(function (x) { return x.Id === clean_(data.id); })[0];
@@ -4147,6 +4163,7 @@ function eqEntraideMasquer_(data) {
   const f = entraideFeuille_(), col = function (c) { return ENTRAIDE_COLS.indexOf(c) + 1; };
   if (data.masquer === true) { f.getRange(o._rang, col('Statut')).setValue('Masquée'); f.getRange(o._rang, col('Masquée par')).setValue((EQ_AUTEUR || 'Orga') + ' · ' + Utilities.formatDate(new Date(), 'Europe/Paris', 'dd/MM/yyyy HH:mm')); }
   else { f.getRange(o._rang, col('Statut')).setValue('Ouverte'); f.getRange(o._rang, col('Masquée par')).setValue(''); }
+  entraideCacheVider_();   // m2.72
   return { ok: true };
 }
 

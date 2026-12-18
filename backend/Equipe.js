@@ -587,7 +587,7 @@ function equipe_(data) {
   if (op === 'personne_ajouter') return eqVerrouille_(function () { return eqPersonneAjouter_(data); });
   if (op === 'personne_email_apercu') return eqPersonneEmailApercu_(data);
   if (op === 'passerelle_liste') return eqPasserelleListe_(sess, data.frais === true);
-  if (op === 'entraide_liste') return eqEntraideListe_();   // m2.53
+  if (op === 'entraide_liste') return eqEntraideListe_(sess);   // m2.53
   if (op === 'entraide_masquer') return eqEntraideMasquer_(data);   // m2.53
   if (op === 'passerelle_listes') return eqPasserelleListes_();   // m2.50 : listes dorée et noire de l'autre festival   // m2.46 : reprendre des personnes d'un autre festival   // m2.21 : l'email « Ta place est confirmée » montré avant l'ajout
   if (op === 'contrat_envoyer') return eqVerrouille_(function () { return eqContratEnvoyer_(clean_(data.id)); });
