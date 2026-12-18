@@ -119,6 +119,8 @@ const REGLAGES_DEFAUT = [
   ['atelier_type2_actif', 'NON', "OUI : les Workshops ont un 2e type d'atelier (ex. immersions), choisi dans « Ajouter une personne », avec ses propres questions au dossier final."],
   ['atelier_type1_nom', 'Découverte', "Nom du type d'atelier habituel (quand un 2e type existe)."],
   ['atelier_type2_nom', 'Immersion', "Nom du 2e type d'atelier."],
+  ['atelier_type1_detail', '', "Facultatif (m2.56) : précision du type habituel, montrée dans le formulaire de candidature (ex. « le matin, 2 h »)."],
+  ['atelier_type2_detail', '', "Facultatif (m2.56) : précision du 2e type, montrée dans le formulaire de candidature (ex. « 3 après-midi : jeudi, vendredi et samedi, 2 h par jour »)."],
   ['atelier_type2_questions', "Description détaillée de l'immersion\nProgression sur les 3 jours", "Questions du dossier final pour le 2e type d'atelier, une par ligne (obligatoires)."],
   ['hebergement_artistes', '', "Facultatif : les choix d'hébergement proposés aux artistes dans le dossier final, un par ligne. Vide : la question n'apparaît pas."],
   ['demarrage_fait', '', "Mise en route : les étapes déjà faites (rempli par le Portail)."],
@@ -1051,7 +1053,8 @@ function typesAtelier_() {
   const r = lireReglages_();
   const actif = String(r.atelier_type2_actif || 'NON').trim().toUpperCase() === 'OUI';
   const questions = String(r.atelier_type2_questions || '').split(/\r?\n/).map(function (x) { return x.trim(); }).filter(Boolean).slice(0, 5);
-  return { actif: actif, nom1: String(r.atelier_type1_nom || 'Découverte').trim() || 'Découverte', nom2: String(r.atelier_type2_nom || 'Immersion').trim() || 'Immersion', questions: questions };
+  return { actif: actif, nom1: String(r.atelier_type1_nom || 'Découverte').trim() || 'Découverte', nom2: String(r.atelier_type2_nom || 'Immersion').trim() || 'Immersion', questions: questions,
+    detail1: String(r.atelier_type1_detail || '').trim(), detail2: String(r.atelier_type2_detail || '').trim() };   // m2.56 : précisions montrées à la candidature
 }
 function typeAtelierDe_(d) {
   if (!d || d.pole !== 'Atelier') return null;
@@ -2093,7 +2096,8 @@ function configPublique_() {
     code_partage_actif: String(r.code_partage_actif || 'OUI').trim().toUpperCase() !== 'NON',
     engagements_version: ENGAGEMENTS_VERSION, engagements_benevoles: engagementsPublics_('Bénévoles'),
     date_reponses: String(r.date_reponses || ''), premier_jour: festivalDebut_(), dernier_jour: (function () { let v = String(r.dernier_jour || '').trim(); if (r.dernier_jour instanceof Date) v = Utilities.formatDate(r.dernier_jour, 'Europe/Paris', 'yyyy-MM-dd'); return /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : ''; })(), noms_affiches: nomsAffiches_(), questions: questionsToutes_(), listes: listesFormulaire_(r), infos_benevoles: String(r.infos_benevoles || '').trim().slice(0, 3000), texte_donnees: String(r.texte_donnees || '').trim() || DONNEES_DEFAUT, poles: poles,
-    contacts_utiles: lignesListe_(r.contacts_utiles, 12),   // m2.54 : « qui contacter pour quoi », en haut des formulaires
+    contacts_utiles: lignesListe_(r.contacts_utiles, 12),
+    types_atelier: (function () { const t = typesAtelier_(); return t.actif ? { nom1: t.nom1, nom2: t.nom2, detail1: t.detail1, detail2: t.detail2 } : null; })(),   // m2.56   // m2.54 : « qui contacter pour quoi », en haut des formulaires
     options: { bilingue: optionActive_('bilingue') }, edition: { id: edition_().id, nom: String(r.edition || edition_().nom) } };
   const json = JSON.stringify(config);
   if (json.length < 90000) cache.put(cleProp_('cfg_public'), json, 60);
@@ -2136,7 +2140,8 @@ function recevoirCandidature_(data) {
       if (!/^\d{14}$/.test(chiffres)) throw new Error('Le numéro de SIRET doit avoir 14 chiffres.');
       ligneSiret.value = chiffres;
     }
-    const formule = clean_(data.formule) === 'Duo' ? 'Duo' : 'Individuel';
+    let formule = clean_(data.formule) === 'Duo' ? 'Duo' : 'Individuel';
+    if (pole === 'Atelier') { const ta = typesAtelier_(); if (ta.actif && clean_(data.formule) === ta.nom2) formule = ta.nom2; }   // m2.56 : une immersion se propose dès la candidature
 
     const classeur = classeur_();
     const onglet = creerOnglet_(classeur, P_TABS.CANDIDATURES, CANDIDATURES_HEADERS, []);
