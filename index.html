@@ -452,9 +452,9 @@ input[type="file"]:not([hidden])::file-selector-button { border:1px solid var(--
 /* ---------- Habillage aquarelle (v3.17) : images du dossier assets/ du dépôt GitHub ----------
    Étirées (100% 100%), jamais répétées, légèrement agrandies pour cacher la marge transparente des images. Si une image manque, on voit seulement les couleurs douces. */
 body::before { content: ""; position: fixed; left: -2.65%; top: -1.95%; width: 102.9%; height: 103.4%; z-index: -1; pointer-events: none; opacity: .45;
-  background: url("assets/BACKGTOUND%20LEFT.png") 0 0 / 100% 100% no-repeat; }
+  background: url("assets/BACKGTOUND%20LEFT.webp") 0 0 / 100% 100% no-repeat; }
 body::after { content: ""; position: fixed; right: -6px; bottom: -8px; width: min(220px, 34vw); aspect-ratio: 286 / 307; z-index: -1; pointer-events: none; opacity: .7;
-  background: url("assets/BACKGROUND%20OVERLAY%201.png") 0 0 / 100% 100% no-repeat; }
+  background: url("assets/BACKGROUND%20OVERLAY%201.webp") 0 0 / 100% 100% no-repeat; }
 #cand-poles .puce .icone-pole { width: 38px; height: 38px; object-fit: contain; flex: none; margin-right: 12px; }
 .surtitre .icone-pole { width: 30px; height: 30px; object-fit: contain; vertical-align: middle; margin-right: 8px; }
 
@@ -761,7 +761,7 @@ html[data-etape] .zone-depot, html[data-etape] .ajout-photo { border-color: var(
 .repas-grille th:first-child { text-align: left; font-weight: 600; white-space: nowrap; }
 .repas-grille input[type=checkbox] { width: 22px; height: 22px; }
 </style>
-<script src="habillage.js?v=m2.71"></script>
+<script src="habillage.js?v=m2.72"></script>
 <script>try { Habillage.depuisMemoire('formulaire'); } catch (e) { /* habillage facultatif */ }</script>
 </head>
 <body data-titre-page="Inscriptions">
@@ -1477,9 +1477,9 @@ html[data-etape] .zone-depot, html[data-etape] .ajout-photo { border-color: var(
    ne jamais les renommer sans changer le script Apps Script aussi.
    ================================================================ */
 const CONFIG = {
-  version:   'm2.71',   // affiche en bas de page, doit correspondre au script
+  version:   'm2.72',   // affiche en bas de page, doit correspondre au script
   festival:  '',             // nom affiché : vient de l'habillage (réglages du client)
-  scriptUrl: 'https://script.google.com/macros/s/AKfycbxrA8B-fuNFLxkKU83vylKfuApGe05800XXqlum_I7mIRzL9VUfgC4WC9v55FTlSj12qA/exec',
+  scriptUrl: 'https://script.google.com/macros/s/A-REMPLIR-ADRESSE-DU-SCRIPT/exec',
   categories: ['Artiste', 'Atelier', 'Bien-être', 'Artisan', "Services", 'Restauration', 'Autre'],
   typesArtiste: ['Concert', 'Danse', 'Spectacle', 'Cercle de chants', 'DJ'],   // remplacés par le réglage « types_artistes »
   couleursConfettis: ['#A44FC4', '#6E5BD0', '#2BB8C4', '#F0663C', '#E0A93B'],

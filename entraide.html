@@ -33,9 +33,10 @@ header { text-align: center; padding: 26px 18px 8px; position: relative; overflo
 .branche.g { left: -40px; } .branche.d { right: -40px; transform: scaleX(-1); }
 @media (max-width: 760px) { .branche { width: 150px; height: 220px; opacity: .55; } }
 .feuilles-bas { display: block; margin: 30px auto 0; color: var(--trait); opacity: .8; }
-header .logo { max-height: 64px; max-width: 180px; margin-bottom: 6px; }
-header .festival { font-size: 12px; letter-spacing: .28em; text-transform: uppercase; color: var(--doux); margin: 4px 0 2px; }
-header h1 { font-size: clamp(44px, 8vw, 72px); margin: 0; line-height: 1; color: var(--encre); }
+header .logo { max-height: 96px; max-width: 220px; margin: 0 auto 8px; display: block; }
+header .nom-fest { font: 600 clamp(22px, 3.4vw, 30px) 'Cormorant Garamond', Georgia, serif; color: var(--encre); margin: 2px 0 0; }   /* m2.72 : nom du festival bien visible */
+header .dates-fest { font-size: 13px; letter-spacing: .2em; text-transform: uppercase; color: var(--p); margin: 4px 0 6px; font-weight: 500; }
+header h1 { font-size: clamp(38px, 6vw, 56px); margin: 0; line-height: 1; color: var(--encre); }
 header p.accroche { max-width: 560px; margin: 10px auto 0; color: var(--doux); font-size: 17px; line-height: 1.5; }
 .publier { margin-top: 18px; font: 500 15px 'Jost'; letter-spacing: .12em; text-transform: uppercase; border: 0; border-radius: 999px; padding: 14px 30px; background: var(--p); color: #fff; cursor: pointer; box-shadow: 0 10px 24px color-mix(in srgb, var(--p) 30%, transparent); }
 .publier:hover { background: color-mix(in srgb, var(--p) 85%, #000); }
@@ -108,7 +109,7 @@ canvas#confettis { display: none; }
 @media (max-width: 520px) { .publier { width: 100%; } .compteur { gap: 18px; } }
 /* m2.68 : mode « intégré » (?integre=1) pour une page du site du festival : pas de fond, pas de branches, petit en-tête, pas de logo */
 html.integre body { background: transparent; background-image: none; min-height: 0; }
-html.integre .branche, html.integre .feuilles-bas, html.integre header .logo, html.integre header .festival, html.integre .ornement { display: none; }
+html.integre .branche, html.integre .feuilles-bas, html.integre header .logo, html.integre header .nom-fest, html.integre .ornement { display: none; }
 html.integre header { padding: 8px 12px 0; }
 html.integre header h1 { font-size: clamp(30px, 5vw, 44px); }
 /* m2.69 (Holly) : couleurs du Portail, fond et texte neutres */
@@ -119,10 +120,48 @@ html.theme-festival { --creme: #FAF9F7; --encre: #2F2E38; --doux: #6E6C78; --tra
 .trajet.eteint .trois { opacity: .4; pointer-events: none; }
 .trajet-titre { margin: 2px 0 4px; }
 .sens-trajet { color: var(--p); font-weight: 600; }
-.trois { display: grid; grid-template-columns: 1.3fr 1fr .8fr; gap: 10px; }
+.trois { display: grid; grid-template-columns: 1.3fr 1fr .8fr; gap: 10px; align-items: end; }
 @media (max-width: 560px) { .trois { grid-template-columns: 1fr 1fr; } .trois > div:first-child { grid-column: 1 / -1; } }
 .billet .direction { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--p); font-weight: 600; margin-bottom: 2px; }
 .filtres-trajet { display: flex; justify-content: center; gap: 8px; margin: -6px 0 18px; flex-wrap: wrap; }
+/* m2.72 (Holly) : une LISTE en colonnes plutôt que des cartes, triée par date */
+.liste { display: grid; gap: 10px; }
+.ligne { display: grid; grid-template-columns: 46px minmax(170px, 1.7fr) minmax(120px, 1fr) 100px minmax(90px, .9fr) 130px; align-items: center; gap: 14px; background: #FFFFFF; border-radius: 18px; padding: 12px 16px; box-shadow: 0 1px 0 color-mix(in srgb, var(--encre) 8%, transparent); border: 1px solid color-mix(in srgb, var(--encre) 7%, transparent); }
+.ligne.complete { opacity: .55; }
+.ligne .ico { width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; background: color-mix(in srgb, var(--p) 14%, #FFFFFF); color: var(--p); }
+.ligne.cherche .ico { background: color-mix(in srgb, var(--s) 16%, #FFFFFF); color: var(--s); }
+.ligne .ico svg { width: 28px; height: 28px; }
+.ligne .tit { font: 600 19px/1.15 'Cormorant Garamond', Georgia, serif; color: var(--encre); overflow-wrap: anywhere; }
+.ligne .sous { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--doux); margin-bottom: 2px; }
+.ligne .sous b { color: var(--p); font-weight: 600; }
+.ligne .qui { font-size: 13px; color: var(--doux); }
+.ligne .quand { font-size: 15px; color: var(--encre); }
+.ligne .nb { font-size: 14px; font-weight: 600; color: var(--encre); }
+.ligne .prix { font-size: 14px; color: var(--doux); }
+.ligne .voir { margin: 0; white-space: nowrap; justify-self: end; }
+.ligne details { grid-column: 2 / -1; font-size: 14px; color: var(--doux); }
+.ligne details summary { cursor: pointer; color: var(--p); font-size: 13px; }
+.ligne details p { margin: 6px 0 0; white-space: pre-wrap; font-style: italic; }
+.ligne .tampon { position: static; justify-self: end; }
+.entete-liste { display: grid; grid-template-columns: 46px minmax(170px, 1.7fr) minmax(120px, 1fr) 100px minmax(90px, .9fr) 130px; gap: 14px; padding: 0 16px 4px; font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--doux); }
+@media (max-width: 720px) {
+  .entete-liste { display: none; }
+  .ligne { grid-template-columns: 40px 1fr; gap: 2px 12px; padding: 12px 14px; }
+  .ligne .ico { width: 40px; height: 40px; grid-row: span 4; align-self: start; }
+  .ligne .quand, .ligne .nb, .ligne .prix { grid-column: 2; font-size: 14px; }
+  .ligne .voir, .ligne .tampon { grid-column: 2; justify-self: start; margin-top: 8px; }
+  .ligne details { grid-column: 2; }
+}
+/* m2.72 : contact affiché en grand, chargement visible */
+.contact-gros { display: grid; gap: 10px; margin-top: 14px; }
+.contact-gros a { display: flex; align-items: center; gap: 12px; padding: 14px 18px; border-radius: 18px; background: #FFFFFF; border: 1.5px solid color-mix(in srgb, var(--p) 30%, transparent); text-decoration: none; color: var(--encre); font-size: 17px; font-weight: 500; overflow-wrap: anywhere; }
+.contact-gros a span.t { font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--doux); display: block; }
+.contact-gros a .e { font-size: 24px; }
+.tourne { display: inline-block; width: 16px; height: 16px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: tourne .7s linear infinite; vertical-align: -3px; margin-right: 8px; }
+@keyframes tourne { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .tourne { animation-duration: 2s; } }
+.dates-rappel { margin: 12px 0 2px; padding: 10px 14px; border-radius: 14px; background: color-mix(in srgb, var(--p) 8%, #FFFFFF); color: var(--encre); font-size: 14px; }
+.dates-rappel b { color: var(--p); }
 </style>
 </head>
 <body>
@@ -131,7 +170,8 @@ html.theme-festival { --creme: #FAF9F7; --encre: #2F2E38; --doux: #6E6C78; --tra
   <div class="branche g" id="branche-g" aria-hidden="true"></div><div class="branche d" id="branche-d" aria-hidden="true"></div>
   <div id="soleil"></div>
   <img class="logo" id="logo" alt="" hidden>
-  <p class="festival" id="nom-festival">Le festival</p>
+  <p class="nom-fest" id="nom-festival">Le festival</p>
+  <p class="dates-fest" id="dates-festival" hidden></p>
   <h1>Entraide</h1>
   <p class="accroche" id="accroche">Partage la route et le toit : trouve un covoiturage ou une place pour dormir, ou propose les tiennes.</p>
   <button class="publier publier-haut" id="btn-publier">＋ Publier une annonce</button>
@@ -141,7 +181,7 @@ html.theme-festival { --creme: #FAF9F7; --encre: #2F2E38; --doux: #6E6C78; --tra
   <div class="mienne" id="mienne" hidden></div>
   <div class="onglets" role="tablist">
     <button class="onglet" role="tab" id="t-covoiturage" aria-selected="true"><span data-icone="voiture"></span>Covoiturage</button>
-    <button class="onglet" role="tab" id="t-logement" aria-selected="false"><span data-icone="tente"></span>Logement partagé</button>
+    <button class="onglet" role="tab" id="t-logement" aria-selected="false"><span data-icone="lit"></span>Logement partagé</button>
   </div>
   <div class="filtres">
     <button class="puce" data-sens="" aria-pressed="true">Tout</button>
@@ -154,7 +194,8 @@ html.theme-festival { --creme: #FAF9F7; --encre: #2F2E38; --doux: #6E6C78; --tra
     <button class="puce" data-trajet="Aller" aria-pressed="false">Aller · vers le festival</button>
     <button class="puce" data-trajet="Retour" aria-pressed="false">Retour · depuis le festival</button>
   </div>
-  <div class="grille" id="grille" aria-live="polite"></div>
+  <div class="entete-liste" id="entete-liste" aria-hidden="true"></div>
+  <div class="liste" id="grille" aria-live="polite"></div>
   <p class="vide-liste" id="chargement">Chargement des annonces…</p>
 </main>
 <footer>Le téléphone et l’email ne s’affichent qu’au clic, pour éviter les robots. Chaque auteur peut modifier ou retirer son annonce avec le lien reçu par email.</footer>
@@ -166,7 +207,7 @@ html.theme-festival { --creme: #FAF9F7; --encre: #2F2E38; --doux: #6E6C78; --tra
     <h2 id="titre-publier">Ta petite annonce</h2>
     <div class="choix" id="choix-type">
       <button type="button" data-type="covoiturage" aria-pressed="true"><span data-icone="voiture"></span>Covoiturage</button>
-      <button type="button" data-type="logement" aria-pressed="false"><span data-icone="tente"></span>Logement</button>
+      <button type="button" data-type="logement" aria-pressed="false"><span data-icone="lit"></span>Logement</button>
     </div>
     <div class="choix" id="choix-sens">
       <button type="button" data-sens="propose" aria-pressed="true"><span data-icone="main"></span>Je propose</button>
@@ -178,6 +219,7 @@ html.theme-festival { --creme: #FAF9F7; --encre: #2F2E38; --doux: #6E6C78; --tra
     </div>
     <label for="f-ville" id="l-ville">Ta ville</label><input type="text" id="f-ville" maxlength="80" placeholder="Ex. Poitiers">
     <!-- m2.69 : covoiturage, aller et retour dans la même fenêtre (deux annonces), dates au calendrier -->
+    <p class="dates-rappel" id="rappel-dates" hidden></p>
     <div id="bloc-trajets">
       <div class="trajet" id="tr-aller">
         <label class="case trajet-titre"><input type="checkbox" id="f-aller" checked> <span><b>Aller</b> · vers le festival : <span class="sens-trajet" id="txt-aller"></span></span></label>
@@ -220,9 +262,11 @@ html.theme-festival { --creme: #FAF9F7; --encre: #2F2E38; --doux: #6E6C78; --tra
   <div class="fenetre">
     <button class="fermer" data-fermer aria-label="Fermer">×</button>
     <h2 id="titre-contact">Contacter <span id="c-prenom"></span></h2>
-    <label class="robot"><input type="checkbox" id="c-robot"> Je ne suis pas un robot</label>
-    <button class="btn" id="btn-contact" type="button">Voir le contact</button>
-    <div class="contact" id="c-res" hidden></div>
+    <div id="c-avant">
+      <label class="robot"><input type="checkbox" id="c-robot"> Je ne suis pas un robot</label>
+      <button class="btn" id="btn-contact" type="button">Voir le contact</button>
+    </div>
+    <div class="contact-gros" id="c-res" hidden></div>
     <div class="msg" id="msg-contact" role="alert"></div>
     <p class="aide">Présente-toi, dis de quelle annonce tu parles, et mettez-vous d’accord directement. Le festival n’organise pas les trajets ni les logements.</p>
   </div>
@@ -247,6 +291,7 @@ const ICONES = {
   voiture: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 30v-6l5-9h22l5 9v6"/><path d="M6 30h36v6H6z"/><circle cx="14" cy="36" r="3.5"/><circle cx="34" cy="36" r="3.5"/><path d="M14 24h20"/><path d="M24 6v3M17 8l1.5 2.5M31 8l-1.5 2.5"/></svg>',
   tente: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 40 24 10l18 30z"/><path d="M24 10v30M18 40l6-12 6 12"/><path d="M38 8a4 4 0 1 0 3 6 5 5 0 0 1-3-6z"/><path d="M4 40h40"/></svg>',
   loupe: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="21" cy="21" r="11"/><path d="m29 29 11 11"/><path d="M21 14v14M14 21h14" opacity=".5"/></svg>',
+  lit: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 14v24M43 38v-9H5"/><path d="M5 29h38v-4a5 5 0 0 0-5-5H21v9"/><circle cx="13" cy="23" r="4"/><path d="M5 38h0M43 38h0"/></svg>',   // m2.72 : un petit lit pour le logement
   main: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M16 26V12a2.5 2.5 0 0 1 5 0v11M21 22V9a2.5 2.5 0 0 1 5 0v13M26 22V11a2.5 2.5 0 0 1 5 0v13M31 24v-6a2.5 2.5 0 0 1 5 0v10c0 7-5 12-11 12h-2c-5 0-8-3-10-7l-4-7a2.5 2.5 0 0 1 4-3l3 3"/></svg>'
 };
 const BRANCHE = '<svg viewBox="0 0 230 330" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">'
@@ -258,12 +303,13 @@ const BRANCHE = '<svg viewBox="0 0 230 330" fill="none" stroke="currentColor" st
 const FEUILLES_BAS = '<svg class="feuilles-bas" width="220" height="40" viewBox="0 0 220 40" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"><path d="M10 20h200"/><path d="M110 8a6 6 0 1 0 5 9 7 7 0 0 1-5-9z"/>'
   + [30, 60, 160, 190].map(function (x, i) { return '<path d="M' + x + ' 20q8 -' + (10 + i % 2 * 4) + ' 18 -6M' + x + ' 20q8 ' + (10 + i % 2 * 4) + ' 18 6" fill="color-mix(in srgb, var(--s) 40%, transparent)"/>'; }).join('') + '<circle cx="84" cy="20" r="3" fill="var(--a)" stroke="none"/><circle cx="136" cy="20" r="3" fill="var(--a)" stroke="none"/></svg>';
 const SOLEIL = '<svg class="ornement" width="120" height="60" viewBox="0 0 120 60" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"><path d="M38 56a22 22 0 0 1 44 0"/><path d="M48 56a12 12 0 0 1 24 0"/>' + Array.from({ length: 13 }, (x, i) => { const a = Math.PI * (i / 12), r1 = 27, r2 = i % 2 ? 36 : 42; return '<path d="M' + (60 - Math.cos(a) * r1).toFixed(1) + ' ' + (56 - Math.sin(a) * r1).toFixed(1) + 'L' + (60 - Math.cos(a) * r2).toFixed(1) + ' ' + (56 - Math.sin(a) * r2).toFixed(1) + '"/>'; }).join('') + '<path d="M10 20l2 4 4 2-4 2-2 4-2-4-4-2 4-2zM108 14l1.5 3 3 1.5-3 1.5-1.5 3-1.5-3-3-1.5 3-1.5z"/><circle cx="96" cy="40" r="1.5"/><circle cx="22" cy="44" r="1.5"/></svg>';
-const EXEMPLES = [
-  { id: 'd1', type: 'Covoiturage', sens: 'Je propose', prenom: 'Léa', ville: 'Bordeaux', dates: 'Aller mercredi 4 août vers 10 h, retour dimanche soir', places: '3', participation: '15 €', details: 'Playlist ecstatic garantie 🎶 Coffre assez grand pour une tente.', statut: 'Ouverte', a_tel: true, a_email: true },
-  { id: 'd2', type: 'Covoiturage', sens: 'Je cherche', prenom: 'Malik', ville: 'Toulouse', dates: 'Aller le 4, retour le 8', places: '1', participation: 'Je partage l’essence', details: 'Je voyage léger, un sac et un tambour.', statut: 'Ouverte', a_tel: false, a_email: true },
-  { id: 'd3', type: 'Covoiturage', sens: 'Je propose', prenom: 'Claire', ville: 'Périgueux (gare)', dates: 'Navettes le 4 août, 14 h et 18 h', places: '4', participation: 'Gratuit', details: '', statut: 'Complète', a_tel: true, a_email: false },
-  { id: 'd4', type: 'Logement partagé', sens: 'Je propose', prenom: 'Sam', ville: 'Grande tente cloche, camping du festival', dates: 'Du 4 au 8 août', places: '2', participation: '', details: 'Matelas pour une personne, amène ton duvet ✨', statut: 'Ouverte', a_tel: true, a_email: true },
-  { id: 'd5', type: 'Logement partagé', sens: 'Je cherche', prenom: 'Nina', ville: 'Gîte ou chambre à Montignac', dates: 'Nuits du 5 au 7', places: '1', participation: 'Jusqu’à 30 € la nuit', details: 'Calme et non fumeuse.', statut: 'Ouverte', a_tel: false, a_email: true }
+const EXEMPLES = [   // m2.72 : exemples au nouveau format (aller / retour, dates)
+  { id: 'd1', type: 'Covoiturage', sens: 'Je propose', prenom: 'Léa', ville: 'Bordeaux', trajet: 'Aller', jour: '2027-08-04', dates: 'mer. 4 août, vers 10 h', places: '3', participation: '15 €', details: 'Playlist ecstatic garantie 🎶 Coffre assez grand pour une tente.', statut: 'Ouverte', a_tel: true, a_email: true },
+  { id: 'd1b', type: 'Covoiturage', sens: 'Je propose', prenom: 'Léa', ville: 'Bordeaux', trajet: 'Retour', jour: '2027-08-08', dates: 'dim. 8 août, vers 18 h', places: '2', participation: '15 €', details: '', statut: 'Ouverte', a_tel: true, a_email: true },
+  { id: 'd2', type: 'Covoiturage', sens: 'Je cherche', prenom: 'Malik', ville: 'Toulouse', trajet: 'Aller', jour: '2027-08-04', dates: 'mer. 4 août', places: '1', participation: 'Je partage l’essence', details: 'Je voyage léger, un sac et un tambour.', statut: 'Ouverte', a_tel: false, a_email: true },
+  { id: 'd3', type: 'Covoiturage', sens: 'Je propose', prenom: 'Claire', ville: 'Périgueux (gare)', trajet: 'Aller', jour: '2027-08-04', dates: 'mer. 4 août, vers 14 h', places: '4', participation: 'Gratuit', details: '', statut: 'Complète', a_tel: true, a_email: false },
+  { id: 'd4', type: 'Logement partagé', sens: 'Je propose', prenom: 'Sam', ville: 'Grande tente cloche, camping du festival', jour: '2027-08-04', dates: 'Du mer. 4 août au dim. 8 août', places: '2', participation: '', details: 'Matelas pour une personne, amène ton duvet ✨', statut: 'Ouverte', a_tel: true, a_email: true },
+  { id: 'd5', type: 'Logement partagé', sens: 'Je cherche', prenom: 'Nina', ville: 'Gîte ou chambre à Montignac', jour: '2027-08-05', dates: 'Du jeu. 5 août au sam. 7 août', places: '1', participation: 'Jusqu’à 30 € la nuit', details: 'Calme et non fumeuse.', statut: 'Ouverte', a_tel: false, a_email: true }
 ];
 function fanions() { const f = $('fanions'), c = ['var(--p)', 'var(--p2)', 'var(--p3)', 'var(--p4)']; for (let i = 0, x = 6; x < 2400; i++, x += 44) { const s = document.createElement('span'); s.style.left = x + 'px'; s.style.borderTopColor = c[i % 4]; f.appendChild(s); } }
 async function adresseScript() {
@@ -283,26 +329,32 @@ function dessiner() {
   $('filtres-trajet').hidden = TYPE !== 'Covoiturage';
   $('chargement').hidden = true;
   if (!liste.length) {
-    const v = nouveau('div', 'vide-liste'); v.style.gridColumn = '1 / -1';
+    const v = nouveau('div', 'vide-liste');
     v.appendChild(document.createTextNode('Pas encore d’annonce ici. Publie la première !'));
     g.appendChild(v);
   }
+  // m2.72 : en-têtes de colonnes, puis une ligne par annonce
+  const log = TYPE !== 'Covoiturage', eh = $('entete-liste'); eh.innerHTML = '';
+  ['', log ? 'Logement' : 'Trajet', log ? 'Dates' : 'Date et heure', log ? 'Couchages' : 'Places', log ? 'Prix' : 'Participation', ''].forEach((t) => eh.appendChild(nouveau('span', '', t)));
+  eh.hidden = !liste.length;
   liste.forEach((a) => {
     const logement = a.type !== 'Covoiturage', cherche = a.sens === 'Je cherche';
-    const b = nouveau('article', 'billet' + (logement ? ' logement' : '') + (cherche ? ' cherche' : '') + (a.statut === 'Complète' ? ' complete' : ''));
-    const c = nouveau('div', 'corps');
-    const pa = nouveau('div', 'pastille'); pa.innerHTML = cherche ? ICONES.loupe : (logement ? ICONES.tente : ICONES.voiture); c.appendChild(pa);
-    if (!logement && a.trajet) c.appendChild(nouveau('div', 'direction', a.trajet === 'Aller' ? 'Aller · vers le festival' : 'Retour · depuis le festival'));   // m2.69
-    c.appendChild(nouveau('div', 'sens', cherche ? 'Je cherche' : 'Je propose'));
-    c.appendChild(nouveau('h3', '', !logement && a.trajet ? (a.trajet === 'Aller' ? a.ville + ' → ' + (LIEU || 'le festival') : (LIEU || 'le festival') + ' → ' + a.ville) : a.ville));
-    c.appendChild(nouveau('p', 'qui', a.prenom));
-    const l = nouveau('div', 'lignes'); l.appendChild(nouveau('div', '', a.dates)); if (a.participation) l.appendChild(nouveau('div', '', a.participation)); c.appendChild(l);
-    const n = Math.min(parseInt(a.places, 10) || 0, 8);
-    if (n) c.appendChild(nouveau('div', 'places', n + (logement ? ' couchage' : ' place') + (n > 1 ? 's' : '')));
-    if (a.details) c.appendChild(nouveau('p', 'details', a.details));
+    const b = nouveau('article', 'ligne' + (logement ? ' logement' : '') + (cherche ? ' cherche' : '') + (a.statut === 'Complète' ? ' complete' : ''));
+    const ic = nouveau('div', 'ico'); ic.innerHTML = logement ? ICONES.lit : ICONES.voiture; b.appendChild(ic);
+    const t = nouveau('div', '');
+    const so = nouveau('div', 'sous');
+    if (!logement && a.trajet) { so.appendChild(nouveau('b', '', a.trajet === 'Aller' ? 'Aller' : 'Retour')); so.appendChild(document.createTextNode(' · ')); }
+    so.appendChild(document.createTextNode(cherche ? 'Je cherche' : 'Je propose')); t.appendChild(so);
+    t.appendChild(nouveau('div', 'tit', !logement && a.trajet ? (a.trajet === 'Aller' ? a.ville + ' → ' + (LIEU || 'le festival') : (LIEU || 'le festival') + ' → ' + a.ville) : a.ville));
+    t.appendChild(nouveau('div', 'qui', a.prenom)); b.appendChild(t);
+    b.appendChild(nouveau('div', 'quand', a.dates || ''));
+    const n = parseInt(a.places, 10) || 0;
+    b.appendChild(nouveau('div', 'nb', n ? n + ' ' + (logement ? 'couchage' : (cherche ? 'personne' : 'place')) + (n > 1 ? 's' : '') : (a.places || '')));
+    b.appendChild(nouveau('div', 'prix', a.participation || ''));
     if (a.statut === 'Complète') b.appendChild(nouveau('div', 'tampon', 'COMPLET'));
-    else { const v = nouveau('button', 'voir', 'Voir le contact'); v.type = 'button'; v.addEventListener('click', () => ouvrirContact(a)); c.appendChild(v); }
-    b.appendChild(c); g.appendChild(b);
+    else { const v = nouveau('button', 'voir', 'Contacter'); v.type = 'button'; v.setAttribute('aria-label', 'Contacter ' + a.prenom); v.addEventListener('click', () => ouvrirContact(a)); b.appendChild(v); }
+    if (a.details) { const d = nouveau('details', ''); d.appendChild(nouveau('summary', '', 'Son petit mot')); d.appendChild(nouveau('p', '', a.details)); b.appendChild(d); }
+    g.appendChild(b);
   });
   const ouvertes = ANNONCES.filter((a) => a.statut === 'Ouverte');
   const places = ouvertes.filter((a) => a.sens === 'Je propose').reduce((t, a) => t + (parseInt(a.places, 10) || 0), 0);
@@ -340,11 +392,22 @@ function majTrajets() {
 $('f-ville').addEventListener('input', majTrajets); $('f-aller').addEventListener('change', majTrajets); $('f-retour').addEventListener('change', majTrajets);
 // m2.69 : le calendrier s'ouvre dès qu'on touche une date
 document.querySelectorAll('input[type=date]').forEach((d) => { const o = () => { try { if (d.showPicker) d.showPicker(); } catch (e) { /* rien */ } }; d.addEventListener('click', o); d.addEventListener('focus', o); });
+// m2.72 : « du mer. 4 au dim. 8 août » pour se repérer
+function jourFr(iso) { if (!/^\d{4}-\d{2}-\d{2}$/.test(iso || '')) return ''; try { return new Date(iso + 'T12:00:00Z').toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'long', timeZone: 'UTC' }); } catch (e) { return iso; } }
+function datesFestival() { if (!PJ) return ''; return DJ && DJ !== PJ ? 'du ' + jourFr(PJ) + ' au ' + jourFr(DJ) : 'le ' + jourFr(PJ); }
+// m2.72 (Holly) : le retour ne peut pas être avant l'aller, le départ pas avant l'arrivée
+function bornes() {
+  $('f-retour-jour').min = $('f-aller').checked && $('f-aller-jour').value ? $('f-aller-jour').value : '';
+  $('f-fin').min = $('f-jour').value || '';
+}
+['f-aller-jour', 'f-jour', 'f-aller'].forEach((id) => $(id).addEventListener('change', bornes));
 function datesParDefaut() {
   if (PJ && !$('f-aller-jour').value) $('f-aller-jour').value = PJ;
   if ((DJ || PJ) && !$('f-retour-jour').value) $('f-retour-jour').value = DJ || PJ;
   if (PJ && !$('f-jour').value) $('f-jour').value = PJ;
   if ((DJ || PJ) && !$('f-fin').value) $('f-fin').value = DJ || PJ;
+  const df = datesFestival(); $('rappel-dates').hidden = !df; if (df) { $('rappel-dates').innerHTML = ''; $('rappel-dates').appendChild(document.createTextNode('📅 Le festival : ')); $('rappel-dates').appendChild(nouveau('b', '', df)); }
+  bornes();
 }
 $('choix-type').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; fType = b.dataset.type; choix('choix-type', 'type', fType); libelles(); });
 $('choix-sens').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; fSens = b.dataset.sens; choix('choix-sens', 'sens', fSens); libelles(); });
@@ -363,6 +426,8 @@ $('btn-envoyer').addEventListener('click', async () => {
   const b = $('btn-envoyer'), m = $('msg-publier'); m.className = 'msg';
   const c = corpsAnnonce();
   if (fType === 'covoiturage' && !MIENNE && !c.trajets.length) { m.className = 'msg ko'; m.textContent = 'Coche l’aller, le retour, ou les deux.'; return; }   // m2.69
+  if (fType === 'covoiturage' && !MIENNE && c.trajets.length === 2 && c.trajets[0].jour && c.trajets[1].jour && c.trajets[1].jour < c.trajets[0].jour) { m.className = 'msg ko'; m.textContent = 'La date du retour est avant celle de l’aller. Vérifie les deux dates.'; return; }   // m2.72
+  if (fType === 'logement' && c.jour && c.jour_fin && c.jour_fin < c.jour) { m.className = 'msg ko'; m.textContent = 'La date de départ est avant la date d’arrivée.'; return; }
   if (DEMO) { m.className = 'msg ok'; m.textContent = 'Aperçu : dans la vraie page, ton annonce serait en ligne et tu recevrais ton lien par email.'; confettis(); return; }
   b.disabled = true;
   let r = null; try { r = await appel(Object.assign({ kind: MIENNE ? 'entraide_modifier' : 'entraide_publier', jeton: JETON }, c)); } catch (e) { r = { ok: false, error: 'Pas de réponse. Vérifie ta connexion et réessaie.' }; }
@@ -374,18 +439,22 @@ $('btn-envoyer').addEventListener('click', async () => {
 });
 // --- contact
 let cible = null;
-function ouvrirContact(a) { cible = a; texte($('c-prenom'), a.prenom); $('c-robot').checked = false; $('c-res').hidden = true; $('msg-contact').className = 'msg'; ouvrir('voile-contact'); }
+function ouvrirContact(a) { cible = a; texte($('c-prenom'), a.prenom); $('c-robot').checked = false; $('c-res').hidden = true; $('c-avant').hidden = false; $('msg-contact').className = 'msg'; texte($('btn-contact'), 'Voir le contact'); $('btn-contact').disabled = false; ouvrir('voile-contact'); }
 $('btn-contact').addEventListener('click', async () => {
-  const m = $('msg-contact'), res = $('c-res'); m.className = 'msg';
+  const m = $('msg-contact'), res = $('c-res'), b = $('btn-contact'); m.className = 'msg';
   if (!$('c-robot').checked) { m.className = 'msg ko'; m.textContent = 'Coche « Je ne suis pas un robot ».'; return; }
+  b.disabled = true; b.innerHTML = '<span class="tourne" aria-hidden="true"></span>Un instant…';   // m2.72 : chargement visible
   let r;
   if (DEMO) r = { ok: true, prenom: cible.prenom, tel: cible.a_tel ? '06 12 34 56 78' : '', email: cible.a_email ? cible.prenom.toLowerCase() + '@exemple.fr' : '' };
   else { try { r = await appel({ kind: 'entraide_contact', id: cible.id, preuve: PREUVE, humain: true }); } catch (e) { r = { ok: false, error: 'Pas de réponse. Réessaie.' }; } }
+  b.disabled = false; texte(b, 'Voir le contact');
   if (!r || !r.ok) { m.className = 'msg ko'; m.textContent = (r && r.error) || 'Impossible d’afficher le contact.'; return; }
+  // m2.72 (Holly) : une fois le contact montré, la case et le bouton disparaissent ; le contact est grand, avec Appeler / Écrire
   res.innerHTML = '';
-  if (r.tel) { const a = nouveau('a', '', r.tel); a.href = 'tel:' + r.tel.replace(/[^\d+]/g, ''); res.appendChild(a); res.appendChild(document.createElement('br')); }
-  if (r.email) { const a = nouveau('a', '', r.email); a.href = 'mailto:' + r.email; res.appendChild(a); }
-  res.hidden = false;
+  const lien = (href, emoji, type, val) => { const a = nouveau('a', ''); a.href = href; const e = nouveau('span', 'e', emoji); e.setAttribute('aria-hidden', 'true'); a.appendChild(e); const d = nouveau('span', ''); d.appendChild(nouveau('span', 't', type)); d.appendChild(document.createTextNode(val)); a.appendChild(d); res.appendChild(a); };
+  if (r.tel) lien('tel:' + r.tel.replace(/[^\d+]/g, ''), '📞', 'Appeler', r.tel);
+  if (r.email) lien('mailto:' + r.email, '✉️', 'Écrire', r.email);
+  $('c-avant').hidden = true; res.hidden = false;
 });
 // --- mon annonce (lien privé ?a=)
 function remplir(a) {
@@ -428,9 +497,13 @@ async function charger() {
   if (DEMO) { ANNONCES = EXEMPLES; dessiner(); return; }
   let r = null; try { r = await appel({ kind: 'entraide_liste' }); } catch (e) { r = null; }
   if (!r || !r.ok) { $('chargement').textContent = 'La page ne répond pas pour le moment. Réessaie dans un instant.'; return; }
-  PREUVE = r.preuve; texte($('nom-festival'), r.festival); if (r.couleurs === 'festival') couleurs(HAB, true);   // m2.53 : bohème par défaut, ou les couleurs du festival
+  PREUVE = r.preuve; texte($('nom-festival'), r.festival);
+  if (r.habillage) HAB = r.habillage;   // m2.72 : les couleurs et le logo arrivent avec la liste (un seul appel)
+  couleurs(HAB, r.couleurs === 'festival');
   if (r.texte) texte($('accroche'), r.texte);   // m2.69 : le texte d'accueil s'affiche (il était resté dans un commentaire)
   LIEU = r.lieu || ''; PJ = r.premier_jour || ''; DJ = r.dernier_jour || ''; datesParDefaut(); majTrajets();   // m2.69
+  { const df = datesFestival(); texte($('dates-festival'), df ? df.charAt(0).toUpperCase() + df.slice(1) : ''); $('dates-festival').hidden = !df; }   // m2.72 : dates sous le nom
+  if (HAB && HAB.logo) $('soleil').hidden = true;   // m2.72 : le logo remplace le petit soleil
   if (!r.ouvert) { $('chargement').textContent = 'La page Entraide n’est pas encore ouverte. Reviens bientôt !'; $('btn-publier').hidden = true; return; }
   ANNONCES = r.annonces; dessiner();
 }
@@ -445,9 +518,10 @@ libelles();   // m2.69 : le bon formulaire (covoiturage) dès le départ
   if (DEMO) { $('bandeau-demo').hidden = false; charger(); return; }
   SCRIPT = await adresseScript();
   if (!SCRIPT) { DEMO = true; $('bandeau-demo').hidden = false; charger(); return; }
-  try { const c = await (await fetch(SCRIPT + '?action=config')).json(); if (c && c.habillage) { HAB = c.habillage; couleurs(HAB, false); } } catch (e) { /* palette par défaut */ }
+  // m2.72 : plus rapide : la liste porte les couleurs (plus d'appel « config ») ; « mon annonce » est demandée en même temps
+  const mienne = JETON ? appel({ kind: 'entraide_mienne', jeton: JETON }).catch(() => null) : null;
   await charger();
-  if (JETON) { try { const r = await appel({ kind: 'entraide_mienne', jeton: JETON }); if (r && r.ok) { MIENNE = r.annonce; dessinerMienne(); } } catch (e) { /* lien invalide */ } }
+  if (mienne) { const r = await mienne; if (r && r.ok) { MIENNE = r.annonce; dessinerMienne(); } }
 })();
 </script>
 </body>
