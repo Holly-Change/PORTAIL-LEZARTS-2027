@@ -1967,7 +1967,7 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
 .choix-dans-carte { margin: 0 0 8px; padding: 10px 14px; background: #FAF8FE; border-radius: 14px; }
 @media (max-width: 640px) { .choix-ligne { grid-template-columns: 1fr; } }
 </style>
-<script src="habillage.js?v=m2.67"></script>
+<script src="habillage.js?v=m2.68"></script>
 <script>try { Habillage.depuisMemoire('portail'); } catch (e) { /* habillage facultatif */ }</script>
 <script src="questions-modele.js"></script>
 </head>
@@ -2229,8 +2229,8 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
 
 <script>
 const CLE_DOSSIER = ':' + ((typeof location !== 'undefined' && location.pathname) || '/').replace(/[^\/]*$/, '');   // m2.31 : chaque clé du navigateur porte le dossier du Portail (plusieurs Portails sur le même site)
-const VERSION_PAGE = 'm2.67';   // version de CETTE page : comparée à celle du serveur pour repérer une page restée en mémoire
-const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxrA8B-fuNFLxkKU83vylKfuApGe05800XXqlum_I7mIRzL9VUfgC4WC9v55FTlSj12qA/exec';
+const VERSION_PAGE = 'm2.68';   // version de CETTE page : comparée à celle du serveur pour repérer une page restée en mémoire
+const SCRIPT_URL = 'https://script.google.com/macros/s/A-REMPLIR-ADRESSE-DU-SCRIPT/exec';
 const STATUTS = ['À étudier', 'Accepté', "Liste d'attente", 'Refusé'];
 const STATUTS_BENEVOLES = STATUTS.concat(['Confirmé', 'Désistement']);   // un bénévole peut aussi être confirmé, ou se désister
 // Une icône aquarelle par pôle (dossier assets/ du dépôt GitHub, noms exacts des fichiers du Drive).
@@ -2526,7 +2526,7 @@ function majMenuProgramme() {
 // ====== m2.6 : INSCRIPTIONS (candidatures et participants dans une seule liste) ======
 // Une ligne par personne, colorée selon son étape. Les 4 pistes restent celles du Suivi (Sélection, Dossier final, Paiement, Confirmation).
 // Toute la ligne ouvre la fiche ; seul le bouton de l'étape suivante fait autre chose.
-let inscriptions = null, inscFiltre = { etape: '', pole: '', refuses: false, q: '' }, ficheDepuisInscriptions = false;
+let inscriptions = null, inscTypesAtelier = null, inscFiltre = { etape: '', pole: '', refuses: false, q: '', type: '' }, ficheDepuisInscriptions = false;
 const INSC_ETAPES = [
   ['email', 'Email à envoyer'], ['etudier', 'À étudier'], ['attente', 'Liste d’attente'], ['recevoir', 'Dossier attendu'], ['verifier', 'Dossier à vérifier'],
   ['paiement', 'Paiement à vérifier'], ['confirmer', 'À confirmer'], ['ok', 'Confirmés'], ['non', 'Refusés, désistements']
@@ -2565,7 +2565,7 @@ async function chargerInscriptions(force) {
   if (inscriptions && !force) return { ok: true };
   const r = await appel({ op: 'list_inscriptions', token: jeton });
   if (sessionExpiree(r)) return null;
-  if (r && r.ok) inscriptions = r.items || [];
+  if (r && r.ok) { inscriptions = r.items || []; inscTypesAtelier = r.types_atelier || null; }
   return r;
 }
 // m2.7 : chaque avertissement dit OÙ agir. Retourne { ou, sel } (texte lisible, élément de la fiche) ou null.
@@ -2631,6 +2631,13 @@ function dessinerInscriptions() {
     selP.value = inscFiltre.pole; selP.addEventListener('change', () => { inscFiltre.pole = selP.value; dessinerInscriptions(); });
     filtres.appendChild(planChamp('Pôle', selP));
   }
+  // m2.68 : Workshops, filtre par type d'atelier (Découverte / Immersion)
+  if (inscTypesAtelier && inscriptions.some((i) => i.pole === 'Atelier') && (!inscFiltre.pole || inscFiltre.pole === 'Atelier')) {
+    const selT = document.createElement('select'); selT.id = 'insc-type-atelier'; selT.setAttribute('aria-label', 'Type d’atelier');
+    [['', 'Tous les types'], ['1', inscTypesAtelier.nom1], ['2', inscTypesAtelier.nom2]].forEach((x) => { const o = document.createElement('option'); o.value = x[0]; o.textContent = x[1]; selT.appendChild(o); });
+    selT.value = inscFiltre.type; selT.addEventListener('change', () => { inscFiltre.type = selT.value; dessinerInscriptions(); });
+    filtres.appendChild(planChamp('Type d’atelier', selT));
+  } else inscFiltre.type = '';
   const lr = document.createElement('label'); lr.className = 'insc-refuses';
   const cr = document.createElement('input'); cr.type = 'checkbox'; cr.id = 'insc-voir-refuses'; cr.checked = inscFiltre.refuses;
   cr.addEventListener('change', () => { inscFiltre.refuses = cr.checked; dessinerInscriptions(); });
@@ -2678,6 +2685,7 @@ function dessinerInscriptionsListe() {
   const vues = inscriptions.map((i) => Object.assign({ _e: inscEtape(i) }, i))
     .filter((i) => (!inscFiltre.pole || i.pole === inscFiltre.pole) && (!inscFiltre.etape || i._e === inscFiltre.etape) && (inscFiltre.refuses || inscFiltre.etape === 'non' || i._e !== 'non'))
     .filter((i) => !q || [i.projet, i.prenom, i.nom, i.email].join(' ').toLowerCase().indexOf(q) >= 0)
+    .filter((i) => !inscFiltre.type || !inscTypesAtelier || (i.pole === 'Atelier' && ((i.formule === inscTypesAtelier.nom2) ? '2' : '1') === inscFiltre.type))   // m2.68
     .sort((a, b) => ordre.indexOf(a._e) - ordre.indexOf(b._e) || String(a.projet || a.nom).localeCompare(String(b.projet || b.nom)));
   inscVues = vues;
   const nb = $('insc-nombre'); if (nb) nb.textContent = vues.length + ' personne' + (vues.length > 1 ? 's' : '');
@@ -3970,7 +3978,8 @@ const MER_TACHES = [
   { id: 'ouvrir', titre: 'Tester et ouvrir', texte: 'Un email d’essai, les accès au Portail, puis les vrais envois.' }
 ];
 const MER_PLUS_LOIN = [
-  { id: 'dates', titre: 'Dates d’ouverture', texte: 'Facultatif : les formulaires s’ouvrent et se ferment tout seuls.' }
+  { id: 'dates', titre: 'Dates d’ouverture', texte: 'Facultatif : les formulaires s’ouvrent et se ferment tout seuls.' },
+  { id: 'options', titre: 'Options : repas, entraide, démo', texte: 'Facultatif : les repas par jour, la page d’entraide (covoiturage, logement), le bouton de démo.' }   // m2.68
 ];
 // Ces tâches ne sont jamais cochées « sur parole » : seulement quand c'est vraiment rempli.
 const MER_CALCULEES = ['festival', 'poles', 'tarifs', 'emails'];
@@ -4515,6 +4524,28 @@ function merC10(z, r, f, vis) {
     return async () => ({ ok: true });
   }
 
+// m2.68 : options facultatives, dans la Mise en route (règle Holly : tout ce qui se règle est ici). Tout est coupé par défaut.
+function merOptions(z, r) {
+  const ouiNon = [['NON', 'Non'], ['OUI', 'Oui']];
+  const partie = (t, aide) => { const s = el('section', 'mer-section'); s.appendChild(el('h4', 'mer-partie', t)); if (aide) s.appendChild(el('p', 'aide-statut', aide)); z.appendChild(s); return s; };
+  const champs = {};
+  const sR = partie('Repas par jour', 'Les participants (pôles avec arrivée et départ) cochent leurs repas jour par jour dans leur dossier final. La cuisine a l’écran « Repas » dans le menu, à imprimer.');
+  const ra = merChoix('Proposer les repas', ouiNon, r.repas_actif === 'OUI' ? 'OUI' : 'NON', 'as-repas-actif'); sR.appendChild(ra.boite); champs.repas_actif = ra.saisie;
+  const rl = champReglage('Les repas de chaque jour (un par ligne)', r.repas_liste || '', { nom: 'as-repas-liste', long: true, lignes: 3 }); sR.appendChild(rl.boite); champs.repas_liste = rl.saisie;
+  const rg = champReglage('Les régimes proposés (un par ligne)', r.repas_regimes || '', { nom: 'as-repas-regimes', long: true, lignes: 4 }); sR.appendChild(rg.boite); champs.repas_regimes = rg.saisie;
+  const rj = champReglage('Jours de repas avant le premier jour du festival (0 si aucun, 1 pour l’installation…)', r.repas_jours_avant || '0', { nom: 'as-repas-jours' }); sR.appendChild(rj.boite); champs.repas_jours_avant = rj.saisie;
+  const sE = partie('Entraide : covoiturage et logement partagé', 'Une page publique où les festivaliers publient « je propose / je cherche ». Les contacts ne s’affichent qu’au clic. Lien à mettre sur ton site : ' + new URL('entraide.html', location.href).href + ' (ou, dans une page du site, en cadre : ' + new URL('entraide.html?integre=1', location.href).href + ').');
+  const eo = merChoix('Page Entraide ouverte', ouiNon, r.entraide_ouverte === 'OUI' ? 'OUI' : 'NON', 'as-entraide-ouverte'); sE.appendChild(eo.boite); champs.entraide_ouverte = eo.saisie;
+  const ec = merChoix('Couleurs de la page', [['boheme', 'Bohème (terracotta, rose, moutarde)'], ['festival', 'Les couleurs du festival (Habillage)']], r.entraide_couleurs === 'festival' ? 'festival' : 'boheme', 'as-entraide-couleurs'); sE.appendChild(ec.boite); champs.entraide_couleurs = ec.saisie;
+  const et = champReglage('Texte d’accueil de la page (facultatif)', r.entraide_texte || '', { nom: 'as-entraide-texte', long: true, lignes: 3 }); sE.appendChild(et.boite); champs.entraide_texte = et.saisie;
+  const sD = partie('Démo publique', 'Seulement en mode TEST, sur un Portail de démonstration avec des données inventées : « Entrer dans la démo » sur la page de connexion. Rien ne se règle depuis la démo.');
+  const dp = merChoix('Bouton « Entrer dans la démo »', ouiNon, r.demo_publique === 'OUI' ? 'OUI' : 'NON', 'as-demo-publique'); sD.appendChild(dp.boite); champs.demo_publique = dp.saisie;
+  return async () => {
+    const v = {}; Object.keys(champs).forEach((k) => { v[k] = champs[k].value.trim ? champs[k].value.trim() : champs[k].value; });
+    const vc = merSeulementChange(v, reglagesDonnees);
+    return Object.keys(vc).length ? merReglagesEcrire(vc) : { ok: true };
+  };
+}
 // Le contenu de chaque tâche. Retourne la fonction qui enregistre (appelée à chaque changement, au changement de pôle et au retour à la liste).
 // Réponse : { ok } ; { ok: false, error } ; { ok: true, avertir } (enregistré, mais il manque encore quelque chose).
 function merContenu(id, z, st, majStatut) {
@@ -4563,6 +4594,7 @@ function merContenu(id, z, st, majStatut) {
     return a;
   }
   if (id === 'dates') return merC8(z, r, f, vis);
+  if (id === 'options') return merOptions(z, r);   // m2.68
   return async () => ({ ok: true });
 }
 
@@ -5354,6 +5386,9 @@ function construirePole(z, p, r) {
   // m2.54 : téléphone de la référente (montré tout en haut des formulaires avec son email, si « Montrer » = Oui)
   { const xT = champReglage('Téléphone de la référente (facultatif, montré avec son email)', p.tel_referent, { nom: 'pole-' + slug(p.nom) + '-tel_referent', type: 'tel', placeholder: '06 00 00 00 00' });
     xT.saisie.dataset.champ = 'tel_referent'; cs.tel_referent = xT.saisie; det.appendChild(xT.boite); }
+  { const xR = champReglage('Les réponses aux emails arrivent à (facultatif)', p.email_reponse, { nom: 'pole-' + slug(p.nom) + '-email_reponse', type: 'email', placeholder: 'ex. une adresse commune du pôle' });   // m2.68
+    xR.boite.appendChild(el('p', 'aide-statut', 'Vide : la première adresse de la référente. Une adresse ici : les réponses des participants arrivent là, pas dans la boîte personnelle de la référente.'));
+    xR.saisie.dataset.champ = 'email_reponse'; cs.email_reponse = xR.saisie; det.appendChild(xR.boite); }
   // Pôle affiché ou caché : un pôle caché disparaît du formulaire public (rien n'est supprimé).
   const selA = document.createElement('select'); selA.dataset.champ = 'affiche'; selA.id = 'pole-' + slug(p.nom) + '-affiche';
   [['OUI', 'Oui, ce pôle existe pour ce festival'], ['NON', 'Non, caché du formulaire']].forEach((o) => { const op = document.createElement('option'); op.value = o[0]; op.textContent = o[1]; selA.appendChild(op); });

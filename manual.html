@@ -205,7 +205,7 @@ footer strong { color: var(--navy); }
   .app { display: block; } .carte, .recette, .etape .corps, details, .tableau { box-shadow: none; break-inside: avoid; background: #fff; }
 }
 </style>
-<script src="habillage.js?v=m2.67"></script>
+<script src="habillage.js?v=m2.68"></script>
 </head>
 <body>
 <a class="saut" href="#contenu">Aller au contenu</a>
@@ -286,6 +286,10 @@ footer strong { color: var(--navy); }
     <a class="tuile" href="#r-contrat-signe"><img src="assets/CONTRACT.png" alt="" loading="lazy" onerror="this.remove()">Ajouter un document reçu par email</a>
     <a class="tuile" href="#r-corbeille"><img src="assets/ALERT.png" alt="" loading="lazy" onerror="this.remove()">Mettre quelqu’un à la corbeille</a>
     <a class="tuile" href="#r-invite"><img src="assets/PERSON.png" alt="" loading="lazy" onerror="this.remove()">Changer l’accueil ou l’invité après le dossier</a>
+    <a class="tuile" href="#r-langue-type"><img src="assets/PERSON.png" alt="" loading="lazy" onerror="this.remove()">Langue des emails et type d’atelier d’une personne</a>
+    <a class="tuile" href="#r-repas"><img src="assets/CALENDAR.png" alt="" loading="lazy" onerror="this.remove()">Les repas par jour et la liste pour la cuisine</a>
+    <a class="tuile" href="#r-entraide"><img src="assets/PARTICIPANTS.png" alt="" loading="lazy" onerror="this.remove()">L’entraide : covoiturage et logement partagé</a>
+    <a class="tuile" href="#r-demo"><img src="assets/HOME.png" alt="" loading="lazy" onerror="this.remove()">Le bouton « Entrer dans la démo »</a>
     <a class="tuile" href="#r-modifier-dossier"><img src="assets/DOC.png" alt="" loading="lazy" onerror="this.remove()">Modifier un dossier reçu ou refaire le PDF</a>
     <a class="tuile" href="#r-inscriptions"><img src="assets/PARTICIPANTS.png" alt="" loading="lazy" onerror="this.remove()">Suivre les inscriptions</a>
     <a class="tuile" href="#r-bplanning"><img src="assets/CALENDAR.png" alt="" loading="lazy" onerror="this.remove()">Faire et envoyer le planning des bénévoles</a>
@@ -568,6 +572,50 @@ footer strong { color: var(--navy); }
       <li>Pour refaire les PDF sans rien changer : <b class="ui">🔄 Refaire le PDF</b>.</li>
     </ol>
     <div class="resultat"><strong>Tu dois voir</strong><p>La fiche (Doc et PDF) et la fiche technique créée dans le formulaire sont refaites, avec les mêmes liens. Une fiche technique envoyée en PDF par l’artiste ne change pas. Chaque changement est noté dans l’onglet « Modifications dossier » avec ton nom.</p></div>
+  </article>
+
+  <article class="recette" id="r-langue-type" data-bloc>
+    <header><img src="assets/PERSON.png" alt="" loading="lazy" onerror="this.remove()"><div><h3>Langue des emails et type d’atelier d’une personne</h3></div></header>
+    <p class="qui"><span class="puce violet">Candidatures et participants</span> <span class="puce">Référente</span></p>
+    <ol class="etapes">
+      <li>Ouvre sa fiche. Sous la photo : <b class="ui">Ses emails partent en</b> <b class="ui">Français</b> ou <b class="ui">English</b>. Au départ, c’est la langue choisie dans le formulaire.</li>
+      <li>Workshops : en haut de la carte <b class="ui">Interventions proposées</b> (ou sous la photo), <b class="ui">Type d’atelier</b> : un clic passe la personne en Découverte ou en Immersion, au cas par cas.</li>
+      <li>Dans <b class="ui">Inscriptions</b>, le filtre <b class="ui">Type d’atelier</b> montre seulement les Découverte ou seulement les Immersion.</li>
+    </ol>
+    <div class="resultat"><strong>Tu dois voir</strong><p>« ✓ » sous les boutons. Les prochains emails partent dans la langue choisie (s’il existe un texte anglais pour cet email). Le dossier final suit le type d’atelier ; les réponses déjà envoyées restent.</p></div>
+  </article>
+
+  <article class="recette" id="r-repas" data-bloc>
+    <header><img src="assets/CALENDAR.png" alt="" loading="lazy" onerror="this.remove()"><div><h3>Les repas par jour et la liste pour la cuisine</h3></div></header>
+    <p class="qui"><span class="puce violet">Participants</span> <span class="puce">Organisation</span></p>
+    <ol class="etapes">
+      <li>Mise en route › <b class="ui">Options : repas, entraide, démo</b> › <b class="ui">Proposer les repas</b> : Oui. Écris les repas de chaque jour et les régimes.</li>
+      <li>Les participants cochent leurs repas jour par jour dans leur dossier final (et avec leur lien personnel).</li>
+      <li>Menu <b class="ui">Repas</b> : le nombre par jour, par repas et par régime, puis qui mange quand, avec les allergies. <b class="ui">🖨️ Imprimer pour la cuisine</b>.</li>
+    </ol>
+    <div class="resultat"><strong>Tu dois voir</strong><p>La grille « Tes repas au festival » dans le dossier final, et les totaux dans l’écran Repas.</p></div>
+  </article>
+
+  <article class="recette" id="r-entraide" data-bloc>
+    <header><img src="assets/PARTICIPANTS.png" alt="" loading="lazy" onerror="this.remove()"><div><h3>L’entraide : covoiturage et logement partagé</h3></div></header>
+    <p class="qui"><span class="puce violet">Festivaliers</span> <span class="puce">Organisation</span></p>
+    <ol class="etapes">
+      <li>Mise en route › <b class="ui">Options : repas, entraide, démo</b> › <b class="ui">Page Entraide ouverte</b> : Oui. Le lien de la page est écrit juste au-dessus.</li>
+      <li>Mets ce lien sur le site du festival, dans les emails et sur WhatsApp. Pour l’afficher dans une page du site : la version avec <b class="ui">?integre=1</b> dans un cadre.</li>
+      <li>Les festivaliers publient « je propose / je cherche ». Leur téléphone ou leur email s’affiche seulement au clic « Voir le contact ».</li>
+      <li>Menu <b class="ui">Entraide</b> : toutes les annonces, avec les contacts. <b class="ui">Masquer</b> une annonce qui ne va pas ; <b class="ui">Remettre en ligne</b> si besoin.</li>
+    </ol>
+    <div class="resultat"><strong>Tu dois voir</strong><p>Rien n’est jamais supprimé : une annonce masquée ou retirée reste dans l’onglet « Entraide » du Sheet.</p></div>
+  </article>
+
+  <article class="recette" id="r-demo" data-bloc>
+    <header><img src="assets/HOME.png" alt="" loading="lazy" onerror="this.remove()"><div><h3>Le bouton « Entrer dans la démo »</h3></div></header>
+    <p class="qui"><span class="puce">Démo seulement</span></p>
+    <ol class="etapes">
+      <li>Seulement sur un Portail de démonstration, en mode TEST, avec des données inventées.</li>
+      <li>Mise en route › <b class="ui">Options : repas, entraide, démo</b> › <b class="ui">Bouton « Entrer dans la démo »</b> : Oui.</li>
+    </ol>
+    <div class="resultat"><strong>Tu dois voir</strong><p>« ✨ Entrer dans la démo » sur la page de connexion. Le visiteur voit tout, mais ne peut changer ni les réglages, ni les comptes, ni les données. En mode REEL, le bouton disparaît.</p></div>
   </article>
 
   <article class="recette" id="r-inscriptions" data-bloc>
