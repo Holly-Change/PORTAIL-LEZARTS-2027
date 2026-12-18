@@ -1890,7 +1890,8 @@ function eqReglagesLire_() {
     poles: poles,
     textes: EQ_TEXTES_ORDRE.map(function (cle) {
       const t = textes[cle] || defauts[cle] || { objet: '', corps: '' };
-      return { cle: cle, libelle: EQ_LIBELLES_TEXTES[cle], objet: String(t.objet), corps: String(t.corps), defaut: defauts[cle] || { objet: '', corps: '' } };
+      const en = textes[cle + '_en'];   // m2.59 : version anglaise (vide : le français part)
+      return { cle: cle, libelle: EQ_LIBELLES_TEXTES[cle], objet: String(t.objet), corps: String(t.corps), defaut: defauts[cle] || { objet: '', corps: '' }, en: en ? { objet: String(en.objet), corps: String(en.corps) } : null };
     }),
     donnees: { texte: String(r.texte_donnees || ''), defaut: DONNEES_DEFAUT },
     mots: eqMotsConnus_(),
@@ -1908,7 +1909,9 @@ function eqTextesDuPole_(nom) {
     const commun = communs[cle] || defauts[cle] || { objet: '', corps: '' };
     const propre = propres[nom + '|' + cle];
     const t = propre || commun;
-    return { cle: cle, libelle: EQ_LIBELLES_TEXTES[cle], objet: String(t.objet), corps: String(t.corps), personnalise: !!propre, commun: { objet: String(commun.objet), corps: String(commun.corps) } };
+    const enP = propres[nom + '|' + cle + '_en'], enC = communs[cle + '_en'];   // m2.59 : anglais propre au pôle, sinon anglais commun
+    return { cle: cle, libelle: EQ_LIBELLES_TEXTES[cle], objet: String(t.objet), corps: String(t.corps), personnalise: !!propre, commun: { objet: String(commun.objet), corps: String(commun.corps) },
+      en: enP ? { objet: String(enP.objet), corps: String(enP.corps) } : null, en_commun: enC ? { objet: String(enC.objet), corps: String(enC.corps) } : null };
   });
 }
 
@@ -2006,8 +2009,17 @@ function eqValeursValideesAppliquer_() {
   return Object.assign(eqReglagesLire_(), { ok: true, appliquees: apercu.nb_changements });
 }
 
+// m2.59 : une clé qui finit par « _en » est la version anglaise (envoyée aux personnes qui ont rempli en anglais).
+// « Remettre » sur une version anglaise l'efface : le texte français repart.
 function eqEcrireTexte_(cle, objet, corps, remettre) {
-  if (EQ_TEXTES_ORDRE.indexOf(cle) < 0) return { ok: false, error: 'Email inconnu.' };
+  const enAnglais = /_en$/.test(cle), base = enAnglais ? cle.slice(0, -3) : cle;
+  if (EQ_TEXTES_ORDRE.indexOf(base) < 0) return { ok: false, error: 'Email inconnu.' };
+  if (enAnglais && remettre) {
+    const fe = classeur_().getSheetByName(P_TABS.TEXTES);
+    cacheInvalider_();
+    if (fe && fe.getLastRow() >= 2) { const ks = fe.getRange(2, 1, fe.getLastRow() - 1, 1).getValues().map(function (l) { return String(l[0]).trim(); }); const r = ks.indexOf(cle); if (r >= 0) { fe.deleteRow(r + 2); eqJournalReglage_('Équipe', 'Email ' + cle, 'anglais', 'effacé (le français part)'); } }
+    return Object.assign(eqReglagesLire_(), { ok: true, enregistre: true });
+  }
   let sujet = String(objet == null ? '' : objet).replace(/[\r\n]+/g, ' ').trim();
   let texte = String(corps == null ? '' : corps).replace(/\r\n/g, '\n').trim();
   if (remettre) {
@@ -2039,7 +2051,7 @@ function eqEcrireTexte_(cle, objet, corps, remettre) {
 // Texte d'un email pour UN pôle seulement. « Remettre » supprime son texte propre : le pôle reprend alors le texte commun.
 function eqEcrireTextePole_(pole, cle, objet, corps, remettre) {
   if (CATEGORIES.indexOf(pole) < 0) return { ok: false, error: 'Pôle inconnu.' };
-  if (EQ_TEXTES_ORDRE.slice(0, 6).indexOf(cle) < 0) return { ok: false, error: 'Email inconnu.' };
+  if (EQ_TEXTES_ORDRE.slice(0, 6).indexOf(String(cle).replace(/_en$/, '')) < 0) return { ok: false, error: 'Email inconnu.' };   // m2.59 : « _en » = anglais
   const classeur = classeur_();
   const feuille = creerOnglet_(classeur, P_TABS.TEXTES_POLE, ['Pôle', 'Clé', 'Objet', 'Texte'], []);
   const n = feuille.getLastRow();

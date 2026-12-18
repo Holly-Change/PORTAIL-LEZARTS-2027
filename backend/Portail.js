@@ -1431,7 +1431,10 @@ function offrePole_(ligne, pole) {
 function construireEmail_(cle, ligne) {
   const reglages = lireReglages_();
   const estBenevole = ligne['Pôle'] === POLE_BENEVOLE;
-  const modele = (!estBenevole && lireTextesPole_()[ligne['Pôle'] + '|' + cle]) || lireTextes_()[cle];
+  // m2.59 : une personne qui a rempli en anglais reçoit la version anglaise (du pôle, sinon commune) ; sans version anglaise, le français.
+  const enAnglais = !estBenevole && ligne['id'] && langueDe_(ligne['id']) === 'en';
+  const modeleEn = enAnglais ? ((lireTextesPole_()[ligne['Pôle'] + '|' + cle + '_en']) || lireTextes_()[cle + '_en'] || null) : null;
+  const modele = modeleEn || (!estBenevole && lireTextesPole_()[ligne['Pôle'] + '|' + cle]) || lireTextes_()[cle];
   if (!modele) return { erreur: 'Modèle introuvable : ' + cle };
   const pole = estBenevole
     ? { trouve: true, payant: '', montant: '', montant_duo: '', lien: '', referent: '', email_referent: String(reglages.email_benevoles || '').trim(), conditions: '' }
@@ -1459,7 +1462,7 @@ function construireEmail_(cle, ligne) {
     lien_modif_invite: (cle === 'final_recu' && !estBenevole && ligne['id'] && inviteRegles_(String(ligne['Pôle'])).possible && !inviteRegles_(String(ligne['Pôle'])).passee) ? lienFinalPour_(ligne['id'], reglages.lien_formulaire_final) : '',
     lien_contrat_benevole: estBenevole ? lienContratBenevole_(ligne['id'], reglages.lien_formulaire_final) : '',
     lien_faq: reglages.lien_faq, lien_infos_pratiques: reglages.lien_infos_pratiques, lien_whatsapp: estBenevole ? reglages.lien_whatsapp_benevoles : (pole.whatsapp || reglages.lien_whatsapp),
-    a_preparer: estBenevole ? '' : texteAPreparer_(ligne['Pôle'], pole, payant),
+    a_preparer: estBenevole ? '' : ((modeleEn && String(pole.a_preparer_en || '').trim()) || texteAPreparer_(ligne['Pôle'], pole, payant)),   // m2.59 : « À préparer » en anglais pour la version anglaise
     nb_etapes: payant ? '3' : '2',
     __contrat: (cle === 'acceptee' && !estBenevole && (!!ligne.__contrat_apercu || !!lireContratPersonne_(ligne['id']))),
     __invitee: String(ligne['Origine'] || '') === 'Invitée'
@@ -1473,7 +1476,7 @@ function construireEmail_(cle, ligne) {
     return { manquants: manquants.slice(), erreur: 'À compléter : ' + manquants.map(function (m) { return EMPLACEMENT_CHAMP[m] || m; }).join(' ; ') + ' (pôle : ' + ligne['Pôle'] + '). Remplis-le dans la Mise en route du Portail.' + (offre && offre.nom === 'Food truck desserts et glaces' ? ' Pour les desserts et glaces, ce sont le deuxième montant et le deuxième lien du pôle.' : '') };
   }
   if (!ligne['Email']) return { erreur: 'Adresse email du participant absente.' };
-  corps.texte = ajoutsEmail_(cle, corps.texte, ligne, estBenevole, lienPerso, reglages);   // m2.54
+  corps.texte = ajoutsEmail_(cle, corps.texte, ligne, estBenevole, lienPerso, reglages, !!modeleEn);   // m2.54 ; m2.59 : en anglais
   const reel = String(reglages.mode_envoi || 'TEST').trim().toUpperCase() === 'REEL';
   const destinataire = reel ? ligne['Email'] : (reglages.email_test || Session.getEffectiveUser().getEmail());
   const options = { to: destinataire, subject: (reel ? '' : '[TEST pour ' + ligne['Email'] + '] ') + enleverGras_(vars.__invitee ? objet.texte.replace('Ta candidature est retenue', 'Ta place est confirmée') : objet.texte), body: enleverGras_(corps.texte), htmlBody: versHtml_(corps.texte), name: reglages.nom_expediteur || FESTIVAL };
@@ -3888,17 +3891,19 @@ function emailInsererAvantFin_(texte, phrase) {
   const t = String(texte).replace(/\s*$/, ''), k = t.lastIndexOf('\n\n');
   return k > 0 ? t.slice(0, k) + '\n\n' + phrase + t.slice(k) : t + '\n\n' + phrase;
 }
-function ajoutsEmail_(cle, texte, ligne, estBenevole, lienPerso, reglages) {
+function ajoutsEmail_(cle, texte, ligne, estBenevole, lienPerso, reglages, versionAnglaise) {
   let t = String(texte || '');
+  const EN = !!versionAnglaise;
   if (!estBenevole && ligne && ligne['id']) {
-    const parleDeModif = /modifier (ton|tes|le) dossier|m[êe]me lien/i.test(t);
+    const parleDeModif = /modifier (ton|tes|le) dossier|m[êe]me lien|same link|edit your (dossier|file)/i.test(t);
     if (cle === 'final_recu' && !parleDeModif) {
       const lim = limiteModifAccueil_(String(ligne['Pôle']));
       const lien = lienFinalPour_(ligne['id'], reglages.lien_formulaire_final);
-      if (!lim.passee && /^https:\/\//.test(String(lien || ''))) t = emailInsererAvantFin_(t, '✏️ **Besoin de changer quelque chose ?** Tu peux modifier tes textes, tes photos, les personnes de ton groupe, ton téléphone et tes besoins techniques' + (lim.texte ? ' jusqu’au ' + lim.texte : '') + ', avec ton lien personnel (le même que pour le dossier) : [Modifier mon dossier](' + lien + ')');
+      if (EN && !lim.passee && /^https:\/\//.test(String(lien || ''))) t = emailInsererAvantFin_(t, '✏️ **Need to change something?** You can edit your texts, photos, group members, phone number and technical needs' + (lim.texte ? ' until ' + lim.texte : '') + ', with your personal link (the same one as for the dossier): [Edit my dossier](' + lien + ')');
+      else if (!lim.passee && /^https:\/\//.test(String(lien || ''))) t = emailInsererAvantFin_(t, '✏️ **Besoin de changer quelque chose ?** Tu peux modifier tes textes, tes photos, les personnes de ton groupe, ton téléphone et tes besoins techniques' + (lim.texte ? ' jusqu’au ' + lim.texte : '') + ', avec ton lien personnel (le même que pour le dossier) : [Modifier mon dossier](' + lien + ')');
     }
-    if ((cle === 'acceptee' || cle === 'relance_dossier') && lienPerso && !parleDeModif) t = emailInsererAvantFin_(t, '✏️ Garde cet email : ce même lien servira aussi à modifier ton dossier après l’envoi.');
+    if ((cle === 'acceptee' || cle === 'relance_dossier') && lienPerso && !parleDeModif) t = emailInsererAvantFin_(t, EN ? '✏️ Keep this email: the same link will also let you edit your dossier after sending it.' : '✏️ Garde cet email : ce même lien servira aussi à modifier ton dossier après l’envoi.');
   }
-  if (ligne && ligne['id'] && langueDe_(ligne['id']) === 'en') t = EMAIL_NOTE_EN + '\n\n' + t;
+  if (!EN && ligne && ligne['id'] && langueDe_(ligne['id']) === 'en') t = EMAIL_NOTE_EN + '\n\n' + t;   // pas de version anglaise : la ligne anglaise en haut
   return t;
 }
