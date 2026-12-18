@@ -474,9 +474,12 @@ body::after { content: ""; position: fixed; right: -6px; bottom: -8px; width: mi
 .verrouille { pointer-events: none; opacity: .65; }
 .engagements, #vol-engagements { margin-top: 10px; display: flex; flex-direction: column; gap: 12px; }
 .engagements-titre { background: #fff; color: #1C1B3A; padding: 12px 14px; border-radius: 14px; border-left: 5px solid var(--hc-d6248c, #d6248c); font-size: 1rem; font-weight: 600; line-height: 1.45; margin: 0; opacity: 1; }
-.langue { display: flex; gap: 6px; justify-content: flex-end; margin: 0 0 10px; }
-.langue button { border: 1.5px solid rgba(var(--hcr-6b2c91, 107, 44, 145), 0.35); background: #fff; color: var(--hc-2b1a5e, #2b1a5e); border-radius: 999px; min-width: 46px; height: 42px; padding: 0 14px; font-size: 16px;   /* m2.54 : « 🇬🇧 English » bien visible */ font: inherit; font-weight: 700; cursor: pointer; }
-.langue button[aria-pressed="true"] { background: var(--hc-6b2c91, #6b2c91); color: #fff; border-color: var(--hc-6b2c91, #6b2c91); }
+/* m2.55 (Holly) : FR / EN en interrupteur (drapeaux + bouton qui glisse), sous le logo */
+.langue { position: relative; display: flex; width: max-content; margin: 0 auto 12px; padding: 4px; gap: 0; border-radius: 999px; background: #fff; border: 1.5px solid rgba(var(--hcr-6b2c91, 107, 44, 145), 0.35); box-shadow: 0 2px 8px rgba(43, 26, 94, .12); }
+.langue::before { content: ""; position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px); border-radius: 999px; background: var(--hc-6b2c91, #6b2c91); transition: transform .25s ease; }
+.langue:has(button[data-lang="en"][aria-pressed="true"])::before { transform: translateX(100%); }
+.langue button { position: relative; z-index: 1; border: 0; background: transparent; color: var(--hc-2b1a5e, #2b1a5e); border-radius: 999px; min-width: 104px; height: 40px; padding: 0 14px; font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; transition: color .25s ease; }
+.langue button[aria-pressed="true"] { color: #fff; }
 .langue button:focus-visible { outline: 3px solid var(--hc-7fe3e8, #7fe3e8); outline-offset: 2px; }
 .note-en { display: none; font-size: .92rem; line-height: 1.45; background: var(--hc-fbefcf, #fbefcf); color: var(--hc-6b4a08, #6b4a08); border-radius: 12px; padding: 10px 14px; margin: 0 0 12px; }
 html[lang=en] .note-en { display: block; }
@@ -718,7 +721,9 @@ html[data-etape] .zone-depot, html[data-etape] .ajout-photo { border-color: var(
 .carte { position: relative; }
 .page:has(#ecran-0.actif) .entete { display: none; }                      /* un seul logo : celui du rond */
 .page:has(#ecran-0.actif) .carte { padding: 0; overflow: hidden; border-radius: 32px; background: #F6F7FC; }
-.page:has(#ecran-0.actif) .langue { position: absolute; top: 18px; right: 18px; z-index: 3; margin: 0; padding: 4px; border-radius: 16px; background: rgba(255, 255, 255, .4); }
+.page:has(#ecran-0.actif) .langue { position: absolute; top: 262px; left: 50%; transform: translateX(-50%); z-index: 3; margin: 0; }   /* m2.55 : sous le logo du rond */
+.page:has(#ecran-0.actif) .accueil-panneau { padding-top: 58px; }   /* m2.55 : place pour l'interrupteur */
+.page:has(#ecran-0.actif) .note-en { display: none !important; }   /* m2.55 : sur l'accueil, la note anglaise attend l'écran suivant (sinon elle pousse le logo sous l'interrupteur) */
 #ecran-0 { text-align: left; }
 #ecran-0 .accueil-tete { position: relative; margin: 0 !important; padding: 0 !important; height: 300px; border-radius: 0 !important;
   background: radial-gradient(circle at 15% 20%, #8EDCF2 0, transparent 55%), radial-gradient(circle at 90% 25%, #D7A9F2 0, transparent 50%), radial-gradient(circle at 70% 95%, #F3B5D6 0, transparent 50%), radial-gradient(circle at 10% 90%, #A9C0F7 0, transparent 55%), #C7C2F2 !important; }
@@ -748,7 +753,7 @@ html[data-etape] .zone-depot, html[data-etape] .ajout-photo { border-color: var(
 #ecran-0 .propulse { margin-top: 14px; }
 @media (prefers-reduced-motion: reduce) { .choix-carte { transition: none; } .choix-carte:hover { transform: none; } }
 </style>
-<script src="habillage.js?v=m2.54"></script>
+<script src="habillage.js?v=m2.55"></script>
 <script>try { Habillage.depuisMemoire('formulaire'); } catch (e) { /* habillage facultatif */ }</script>
 </head>
 <body data-titre-page="Inscriptions">
@@ -1464,9 +1469,9 @@ html[data-etape] .zone-depot, html[data-etape] .ajout-photo { border-color: var(
    ne jamais les renommer sans changer le script Apps Script aussi.
    ================================================================ */
 const CONFIG = {
-  version:   'm2.54',   // affiche en bas de page, doit correspondre au script
+  version:   'm2.55',   // affiche en bas de page, doit correspondre au script
   festival:  '',             // nom affiché : vient de l'habillage (réglages du client)
-  scriptUrl: 'https://script.google.com/macros/s/AKfycbxrA8B-fuNFLxkKU83vylKfuApGe05800XXqlum_I7mIRzL9VUfgC4WC9v55FTlSj12qA/exec',
+  scriptUrl: 'https://script.google.com/macros/s/A-REMPLIR-ADRESSE-DU-SCRIPT/exec',
   categories: ['Artiste', 'Atelier', 'Bien-être', 'Artisan', "Services", 'Restauration', 'Autre'],
   typesArtiste: ['Concert', 'Danse', 'Spectacle', 'Cercle de chants', 'DJ'],   // remplacés par le réglage « types_artistes »
   couleursConfettis: ['#A44FC4', '#6E5BD0', '#2BB8C4', '#F0663C', '#E0A93B'],
@@ -4471,7 +4476,7 @@ function appliquerLangue(l, enregistrer) {
   if (typeof majConditionsLangue === 'function') majConditionsLangue();   // m2.54
   if (enregistrer) { try { localStorage.setItem('mj_langue' + CLE_DOSSIER, langue); } catch (e) { /* stockage indisponible : le choix vaut pour cette visite */ } }
 }
-document.querySelectorAll('#langue button').forEach(b => b.addEventListener('click', () => appliquerLangue(b.dataset.lang, true)));
+document.querySelectorAll('#langue button').forEach(b => b.addEventListener('click', () => appliquerLangue(b.dataset.lang === langue ? (langue === 'fr' ? 'en' : 'fr') : b.dataset.lang, true)));   // m2.55 : interrupteur (un clic sur la langue active passe à l'autre)
 (function () {
   const demandee = (/[?&]lang=(en|fr)(?:&|#|$)/.exec(location.search) || [])[1];
   let gardee = ''; try { gardee = localStorage.getItem('mj_langue' + CLE_DOSSIER) || ''; } catch (e) { /* stockage indisponible */ }
