@@ -1940,7 +1940,7 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
 .passerelle-ligne span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .passerelle-ligne.deja { opacity: .55; }
 </style>
-<script src="habillage.js?v=m2.62"></script>
+<script src="habillage.js?v=m2.63"></script>
 <script>try { Habillage.depuisMemoire('portail'); } catch (e) { /* habillage facultatif */ }</script>
 <script src="questions-modele.js"></script>
 </head>
@@ -2191,8 +2191,8 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
 
 <script>
 const CLE_DOSSIER = ':' + ((typeof location !== 'undefined' && location.pathname) || '/').replace(/[^\/]*$/, '');   // m2.31 : chaque clé du navigateur porte le dossier du Portail (plusieurs Portails sur le même site)
-const VERSION_PAGE = 'm2.62';   // version de CETTE page : comparée à celle du serveur pour repérer une page restée en mémoire
-const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxrA8B-fuNFLxkKU83vylKfuApGe05800XXqlum_I7mIRzL9VUfgC4WC9v55FTlSj12qA/exec';
+const VERSION_PAGE = 'm2.63';   // version de CETTE page : comparée à celle du serveur pour repérer une page restée en mémoire
+const SCRIPT_URL = 'https://script.google.com/macros/s/A-REMPLIR-ADRESSE-DU-SCRIPT/exec';
 const STATUTS = ['À étudier', 'Accepté', "Liste d'attente", 'Refusé'];
 const STATUTS_BENEVOLES = STATUTS.concat(['Confirmé', 'Désistement']);   // un bénévole peut aussi être confirmé, ou se désister
 // Une icône aquarelle par pôle (dossier assets/ du dépôt GitHub, noms exacts des fichiers du Drive).
@@ -8055,6 +8055,27 @@ function dessinerDetail(d, listes, mode) {
   zone.appendChild(hero);
 
   // Trois gros boutons avec icône
+  // m2.63 : langue des emails de cette personne (au départ : la langue choisie dans le formulaire). La référente peut la changer.
+  if ((genre === 'participant' || genre === 'candidature') && d.suivi_id) {
+    const bl = el('div', 'langue-emails'); bl.style.cssText = 'display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:8px 0 12px';
+    bl.appendChild(el('strong', '', 'Ses emails partent en :'));
+    const grp = el('div', 'mer-sous-onglets'); grp.style.cssText = 'display:flex;gap:8px;margin:0'; grp.setAttribute('role', 'group');
+    const st = el('span', 'aide-statut'); st.setAttribute('role', 'status');
+    [['fr', 'Français'], ['en', 'English']].forEach((x) => {
+      const bt = el('button', '', x[1]); bt.type = 'button'; bt.dataset.langueEmails = x[0]; bt.style.minHeight = '44px'; bt.style.fontSize = '15px';
+      bt.insertAdjacentHTML('afterbegin', DRAPEAUX_SVG[x[0]]);
+      bt.setAttribute('aria-selected', (d.langue_emails || 'fr') === x[0] ? 'true' : 'false');
+      bt.addEventListener('click', async () => {
+        if (bt.getAttribute('aria-selected') === 'true') return;
+        st.textContent = 'Un instant…';
+        let r = null; try { r = await appel({ op: 'langue_emails', token: jeton, id: d.suivi_id, langue: x[0] }, 30000); } catch (e) { r = null; }
+        if (r && r.ok) { d.langue_emails = r.langue_emails; grp.querySelectorAll('button').forEach((y) => y.setAttribute('aria-selected', y.dataset.langueEmails === r.langue_emails ? 'true' : 'false')); st.textContent = '✓ Les prochains emails partiront en ' + (r.langue_emails === 'en' ? 'anglais' : 'français') + '.'; }
+        else st.textContent = (r && r.error) || 'Pas enregistré. Réessaie.';
+      });
+      grp.appendChild(bt);
+    });
+    bl.appendChild(grp); bl.appendChild(st); zone.appendChild(bl);
+  }
   const grands = el('div', 'actions-grandes');
   grands.appendChild(grosBouton('teal', 'doc', 'Fiche Google Docs', d.fiche || '', null));
   if (d.fiche_pdf) grands.appendChild(grosBouton('teal', 'doc', 'Fiche PDF', d.fiche_pdf, null));   // copie PDF de la fiche : s'ouvre bien sur téléphone
