@@ -117,7 +117,7 @@ function clesDeEdition_(props, prefixes) {
   });
 }
 
-const VERSION = 'm2.53';
+const VERSION = 'm2.54';
 
 const CATEGORIES = ['Artiste', 'Atelier', 'Bien-être', 'Artisan', "Services", 'Restauration', 'Autre'];
 const FT_POLES = ['Artiste'];   // m2.22 : pôles dont la fiche technique est un PDF (le sien, ou créé dans le formulaire)
@@ -488,7 +488,7 @@ function doPost(e) {
     if (data.kind !== 'team' && edition_().statut === 'archivee') throw new Error('Cette édition est terminée.');
     if (data.kind !== 'team' && edition_().statut === 'brouillon') throw new Error('Cette édition n’est pas encore ouverte.');
     if (!data.kind && (clean_(data.dossier_token) || data.category)) data.kind = 'participant';   // anciennes pages gardées en mémoire : le dossier final n'envoyait pas son type
-    if (data.kind === 'application') { stage = 'application'; limiterDemandes_('application', data); return json_(recevoirCandidature_(data)); }
+    if (data.kind === 'application') { stage = 'application'; limiterDemandes_('application', data); const rc = recevoirCandidature_(data); if (rc && rc.ok !== false) langueRetenir_(clean_(data.submission_id), clean_(data.langue)); return json_(rc); }   // m2.54 : langue gardée pour les emails
     if (data.kind === 'team') { stage = 'team'; return json_(equipe_(data)); }
     if (data.kind === 'invitation_lookup') { stage = 'invitation'; return json_(invitationLookup_(data)); }
     if (data.kind === 'verifier_code') {   // v3.77 : le code partagé n'est plus dans la page publique, il est vérifié ici (avec une limite d'essais)
@@ -525,6 +525,7 @@ function doPost(e) {
       if (!dossierLie) throw new Error("Ce lien n'est plus valide. Demande un nouveau lien à ta référente.");
       data.submission_id = dossierLie.id;
       data.category = dossierLie.pole;
+      langueRetenir_(dossierLie.id, clean_(data.langue));   // m2.54
     } else {
       if (data.kind === 'participant' && !codePartageActif_()) throw new Error("Le code partagé n'est plus accepté. Utilise le lien personnel reçu par email.");
       if (data.kind !== 'volunteer' && clean_(data.access_code).toUpperCase() !== ACCESS_CODE) throw new Error("Code d'accès incorrect.");   // v3.77 : la candidature bénévole est publique (limitée par limiterDemandes_), sans code
@@ -1615,13 +1616,35 @@ function ficheTechniqueHtml_(o) {
   if (ft.remarques) h += '<h2>Remarques</h2><p>' + e(ft.remarques).replace(/\n/g, '<br>') + '</p>';
   return h + '</body></html>';
 }
-function creerFicheTechniquePdf_(folder, nomFichier, o) {
+function creerFicheTechniquePdf_(folder, nomFichier, o, idExistant) {
   const blobHtml = Utilities.newBlob(ficheTechniqueHtml_(o), 'text/html', nomFichier.replace(/\.pdf$/, '.html'));
   const pdf = blobHtml.getAs ? blobHtml.getAs('application/pdf') : blobHtml;
-  if (pdf.setName) pdf.setName(nomFichier);
-  const file = folder.createFile(pdf);
-  try { file.setName(nomFichier); } catch (err) { /* nom déjà donné */ }
-  return file.getUrl ? file.getUrl() : '';
+  try { ftReponsesEcrire_(folder, o.ft); } catch (e) { console.log('Réponses de la fiche technique non gardées : ' + e.message); }   // m2.54 : pour la refaire plus tard
+  return remplacerOuCreerFichier_(folder, nomFichier, pdf, idExistant || '');
+}
+// m2.54 : les réponses de la fiche technique « créée ici » sont gardées (fichier privé dans le dossier Administratif) pour refaire le PDF
+// après une modification (musiciens volants, personnes du groupe, téléphone…). Une fiche envoyée en PDF par l'artiste n'est jamais remplacée.
+const FT_REPONSES_NOM = 'Fiche technique - réponses (ne pas supprimer).json';
+function ftReponsesEcrire_(folder, ft) {
+  if (!ft || typeof ft !== 'object') return;
+  const texte = JSON.stringify(ft).slice(0, 40000), it = folder.getFilesByName(FT_REPONSES_NOM);
+  if (it.hasNext()) it.next().setContent(texte); else folder.createFile(FT_REPONSES_NOM, texte, 'application/json');
+}
+function ftReponsesLire_(folder) {
+  const it = folder.getFilesByName(FT_REPONSES_NOM);
+  if (!it.hasNext()) return null;
+  try { const b = it.next().getBlob(), t = b.getDataAsString ? b.getDataAsString() : String(b.content || ''); const o = JSON.parse(t); return o && typeof o === 'object' ? o : null; } catch (e) { return null; }
+}
+// Refait la fiche technique PDF d'un dossier reçu avec ses réponses à jour. Même lien Drive.
+// { fait: true, url } ou { fait: false, raison: 'pdf_artiste' | 'aucune' }
+function refaireFicheTechnique_(row) {
+  if (!row || !row.drive_folder) return { fait: false, raison: 'aucune' };
+  const folder = folderFromUrl_(row.drive_folder), ft = ftReponsesLire_(folder);
+  if (!ft) return { fait: false, raison: String(row.technical_sheet || '').trim() ? 'pdf_artiste' : 'aucune' };
+  const membres = [1, 2, 3, 4, 5, 6, 7, 8].map(function (i) { return String(row['member_' + i + '_name'] || '').trim(); }).filter(Boolean).map(function (n) { return { first_name: n, last_name: '' }; });
+  const nom = nomFicheTechnique_(row.name);
+  const url = creerFicheTechniquePdf_(folder, nom, { projet: String(row.name || ''), prenom: String(row.first_name || ''), nom: String(row.last_name || ''), email: String(row.email || ''), telephone: String(row.phone || ''), membres: membres, volants: String(row.musiciens_volants || ''), ft: ft }, idDocDepuisUrl_(row.technical_sheet));
+  return { fait: true, url: url };
 }
 function saveData_(folder, input, filename, mime, publicImage) {
 
@@ -1951,14 +1974,36 @@ function exporterFichePdf_(docId, folder) {
   try {
     const source = DriveApp.getFileById(docId);
     const nom = source.getName() + '.pdf';
-    const anciens = folder.getFilesByName(nom);
-    while (anciens.hasNext()) anciens.next().setTrashed(true);   // une fiche reconstruite remplace son ancien PDF
+    const anciens = [], it = folder.getFilesByName(nom);
+    while (it.hasNext()) anciens.push(it.next());
     const blob = source.getAs('application/pdf').setName(nom);
-    return folder.createFile(blob).getUrl();
+    // m2.54 : le PDF garde le même lien (on remplace son contenu) ; les doublons éventuels vont à la corbeille
+    const url = remplacerOuCreerFichier_(folder, nom, blob, anciens.length ? anciens[0].getId() : '');
+    anciens.slice(1).forEach(function (f) { try { f.setTrashed(true); } catch (e) { /* déjà retiré */ } });
+    return url;
   } catch (err) {
     console.log('PDF de la fiche non créé : ' + (err && err.message ? err.message : err));
     return '';
   }
+}
+
+// m2.54 (MJ, 17 déc) : un fichier refait (PDF de la fiche, fiche technique) GARDE SON LIEN DRIVE.
+// Le contenu est remplacé par une nouvelle version du même fichier (service avancé Drive). Si le service n'est pas disponible,
+// l'ancien fichier va à la corbeille et un nouveau est créé (comme avant), pour que rien ne bloque.
+function remplacerOuCreerFichier_(folder, nom, blob, idExistant) {
+  if (blob.setName) blob.setName(nom);
+  if (idExistant) {
+    try {
+      if (typeof Drive !== 'undefined' && Drive.Files && Drive.Files.update) {
+        Drive.Files.update({ name: nom }, idExistant, blob);
+        return DriveApp.getFileById(idExistant).getUrl();
+      }
+    } catch (e) { console.log('Remplacement du fichier impossible, nouveau fichier : ' + (e && e.message ? e.message : e)); }
+    try { DriveApp.getFileById(idExistant).setTrashed(true); } catch (e) { /* introuvable */ }
+  }
+  const f = folder.createFile(blob);
+  try { f.setName(nom); } catch (e) { /* nom déjà donné */ }
+  return f.getUrl ? f.getUrl() : '';
 }
 
 // Retrouve le PDF d'une fiche (même nom que le Doc, dans le même dossier). Vide si aucun.
@@ -2398,6 +2443,8 @@ function createSummary_(folder, row, assets, book, tab) {
 
 
 
+    if (row.hebergement_artiste) { docSection_(body, 'HÉBERGEMENT', '#5B4BA3'); docTiles_(body, [['Hébergement', row.hebergement_artiste]]); }   // m2.54 (comme MJ) : en haut, juste après le contact
+
     docSection_(body, 'INFORMATIONS SEO / RÉFÉRENCEMENT', DOC_COLORS.teal);
 
     docInfo_(body, [
@@ -2468,7 +2515,6 @@ function createSummary_(folder, row, assets, book, tab) {
 
 
 
-    if (row.hebergement_artiste) { docSection_(body, 'HÉBERGEMENT', '#5B4BA3'); docTiles_(body, [['Hébergement', row.hebergement_artiste]]); }   // m2.18 : sa propre section, avant les besoins techniques
     const techKeys = ['duration', 'people_on_stage', 'sound_connections', 'musiciens_volants', 'workshop_duration', 'workshop_capacity',
 
       'workshop_audio', 'workshop_electricity', 'workshop_kw', 'stand_width_m', 'stand_depth_m', 'stand_electricity', 'stand_kw', 'other_needs'];
@@ -2704,6 +2750,9 @@ function reconstruireUneFiche_(book, tab, row) {
     ? createVolunteerSummary_(folder, row, findVolunteerPortraitId_(folder))
     : createSummary_(folder, row, findPhotos_(folder), book, tab);
   if (tab !== 'Bénévoles') { const medias = dossierMediasDe_(folder); if (medias.getId() !== folder.getId()) createFicheMedia_(medias, row, findPhotos_(folder)); }   // m2.5
+  if (tab === 'Artistes' || tab === 'Ateliers') {   // m2.54 : la fiche technique créée dans le formulaire suit aussi (même lien)
+    try { const ftr = refaireFicheTechnique_(row); if (ftr.fait && ftr.url && ftr.url !== String(row.technical_sheet || '')) updateExisting_(book, tab, { submission_id: row.submission_id, technical_sheet: ftr.url }); } catch (e) { console.log('Fiche technique non refaite : ' + e.message); }
+  }
   if (!url) return '';
   updateExisting_(book, tab, { submission_id: row.submission_id, document_url: url });
   updateExisting_(book, 'Toutes les inscriptions', { submission_id: row.submission_id, document_url: url });

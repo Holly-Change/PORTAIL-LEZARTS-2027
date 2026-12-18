@@ -27,7 +27,7 @@ const COL_ENVOYER = "Envoyer l'email";
 const SUIVI_HEADERS = ['id', 'Pôle', 'Projet', 'Formule', 'Prénom', 'Nom', 'Email', 'Sélection', 'Dossier final', 'Paiement', 'Confirmation', 'Dernier email', COL_ENVOYER, 'Alerte', 'Date du dernier email', 'Notes', 'Origine'];
 // Pôles qui paient (décision de l'équipe). « Autre » est laissé vide : à confirmer.
 const PAYANT_DEFAUT = { 'Artiste': 'NON', 'Atelier': 'NON', 'Bien-être': 'OUI', 'Artisan': 'OUI', "Services": 'OUI', 'Restauration': 'OUI' };
-const POLES_HEADERS = ['Pôle', 'Ouvert', 'Payant', 'Montant', 'Montant duo', 'Lien HelloAsso', 'Référent', 'Email référent', 'Conditions (texte complet)', 'Description courte', 'Message si fermé', 'À préparer', 'Montant (option 2)', 'Lien HelloAsso (option 2)', 'Ouverture', 'Fermeture', 'Afficher le contact', 'Lien WhatsApp', 'Affiché', 'Nom affiché', 'Invité', 'Jours pour changer l’invité', 'Mode de paiement', 'Infos virement'];
+const POLES_HEADERS = ['Pôle', 'Ouvert', 'Payant', 'Montant', 'Montant duo', 'Lien HelloAsso', 'Référent', 'Email référent', 'Conditions (texte complet)', 'Description courte', 'Message si fermé', 'À préparer', 'Montant (option 2)', 'Lien HelloAsso (option 2)', 'Ouverture', 'Fermeture', 'Afficher le contact', 'Lien WhatsApp', 'Affiché', 'Nom affiché', 'Invité', 'Jours pour changer l’invité', 'Mode de paiement', 'Infos virement', 'Téléphone référent', 'Liste dorée', 'Liste noire', 'Conditions (anglais)', 'À préparer (anglais)'];   // m2.54
 // Modèle : pôles cachés au départ (on les montre dans Réglages, pôle, « Affiché »).
 let POLES_CACHES_AU_DEPART = ['Services'];
 // Une ligne par pôle, avec exactement autant de cases que de colonnes (Google Sheets refuse des lignes plus courtes que la plage).
@@ -96,6 +96,7 @@ const REGLAGES_DEFAUT = [
   ['iban_obligatoire', 'OUI', 'OUI : l\'IBAN est obligatoire pour les artistes et les Workshops (le versement se fait par virement). NON : il redevient facultatif.'],
   ['lien_whatsapp_benevoles', '', 'Facultatif : le groupe WhatsApp des bénévoles. La ligne apparaît dans l\'email de bienvenue des bénévoles, et disparaît si elle est vide.'],
   ['lien_whatsapp', '', 'Facultatif : la ligne est retirée de l\'email si vide (chaque pôle peut avoir son propre lien).'],
+  ['contacts_utiles', '', 'Facultatif (m2.54) : qui contacter pour quoi, une ligne par contact (ex. « Technique : Fab, fab@exemple.fr, 06 00 00 00 00 »). Affiché tout en haut des formulaires et du lien personnel.'],
   ['invite_jours_avant', '10', "Nombre de jours avant le premier jour du festival jusqu'auquel les personnes peuvent, avec leur lien, changer leur invité, leur accueil, leurs textes et leurs photos (10 par défaut). Chaque pôle peut avoir le sien (Réglages, pôle)."],
   ['contact_fab', '', 'Contact technique (artistes et ateliers), montré seulement dans le dossier final.'],
   ['contact_eric', '', 'Contact sur place pour les artistes, montré seulement dans le dossier final.'],
@@ -401,7 +402,7 @@ function lirePolesTousBrut_() {
       const l = donnees[i];
       sortie[normaliserNom_(l[0])] = { trouve: true, ouvert: lire(l, 'Ouvert'), payant: lire(l, 'Payant'), montant: lire(l, 'Montant'), montant_duo: lire(l, 'Montant duo'),
         lien: lire(l, 'Lien HelloAsso'), referent: lire(l, 'Référent'), email_referent: lire(l, 'Email référent'), conditions: lire(l, 'Conditions (texte complet)'), paiement_mode: lire(l, 'Mode de paiement'), virement: lire(l, 'Infos virement'),
-        description: lire(l, 'Description courte'), message_ferme: lire(l, 'Message si fermé'), a_preparer: lire(l, 'À préparer'), montant2: lire(l, 'Montant (option 2)'), lien2: lire(l, 'Lien HelloAsso (option 2)'), ouverture: lire(l, 'Ouverture'), fermeture: lire(l, 'Fermeture'), afficher_contact: lire(l, 'Afficher le contact'), whatsapp: lire(l, 'Lien WhatsApp'), affiche: lire(l, 'Affiché'), nom_affiche: lire(l, 'Nom affiché'), invite: lire(l, 'Invité'), invite_jours: lire(l, 'Jours pour changer l’invité') };
+        description: lire(l, 'Description courte'), message_ferme: lire(l, 'Message si fermé'), a_preparer: lire(l, 'À préparer'), tel_referent: lire(l, 'Téléphone référent'), liste_doree: lire(l, 'Liste dorée'), liste_noire: lire(l, 'Liste noire'), conditions_en: lire(l, 'Conditions (anglais)'), a_preparer_en: lire(l, 'À préparer (anglais)'), montant2: lire(l, 'Montant (option 2)'), lien2: lire(l, 'Lien HelloAsso (option 2)'), ouverture: lire(l, 'Ouverture'), fermeture: lire(l, 'Fermeture'), afficher_contact: lire(l, 'Afficher le contact'), whatsapp: lire(l, 'Lien WhatsApp'), affiche: lire(l, 'Affiché'), nom_affiche: lire(l, 'Nom affiché'), invite: lire(l, 'Invité'), invite_jours: lire(l, 'Jours pour changer l’invité') };
     }
   } catch (err) { /* onglet absent */ }
   return sortie;
@@ -450,7 +451,7 @@ function lirePole_(nom) {
         return { trouve: true, ouvert: lire(l, 'Ouvert'), payant: lire(l, 'Payant'), montant: lire(l, 'Montant'), montant_duo: lire(l, 'Montant duo'),
           lien: lire(l, 'Lien HelloAsso'), referent: lire(l, 'Référent'),
           email_referent: lire(l, 'Email référent'), conditions: lire(l, 'Conditions (texte complet)'), paiement_mode: lire(l, 'Mode de paiement'), virement: lire(l, 'Infos virement'),
-          description: lire(l, 'Description courte'), message_ferme: lire(l, 'Message si fermé'), a_preparer: lire(l, 'À préparer'), montant2: lire(l, 'Montant (option 2)'), lien2: lire(l, 'Lien HelloAsso (option 2)'), ouverture: lire(l, 'Ouverture'), fermeture: lire(l, 'Fermeture'), afficher_contact: lire(l, 'Afficher le contact'), whatsapp: lire(l, 'Lien WhatsApp'), affiche: lire(l, 'Affiché'), nom_affiche: lire(l, 'Nom affiché'), invite: lire(l, 'Invité'), invite_jours: lire(l, 'Jours pour changer l’invité') };
+          description: lire(l, 'Description courte'), message_ferme: lire(l, 'Message si fermé'), a_preparer: lire(l, 'À préparer'), tel_referent: lire(l, 'Téléphone référent'), liste_doree: lire(l, 'Liste dorée'), liste_noire: lire(l, 'Liste noire'), conditions_en: lire(l, 'Conditions (anglais)'), a_preparer_en: lire(l, 'À préparer (anglais)'), montant2: lire(l, 'Montant (option 2)'), lien2: lire(l, 'Lien HelloAsso (option 2)'), ouverture: lire(l, 'Ouverture'), fermeture: lire(l, 'Fermeture'), afficher_contact: lire(l, 'Afficher le contact'), whatsapp: lire(l, 'Lien WhatsApp'), affiche: lire(l, 'Affiché'), nom_affiche: lire(l, 'Nom affiché'), invite: lire(l, 'Invité'), invite_jours: lire(l, 'Jours pour changer l’invité') };
       }
     }
   } catch (err) { /* pôle absent */ }
@@ -1469,6 +1470,7 @@ function construireEmail_(cle, ligne) {
     return { manquants: manquants.slice(), erreur: 'À compléter : ' + manquants.map(function (m) { return EMPLACEMENT_CHAMP[m] || m; }).join(' ; ') + ' (pôle : ' + ligne['Pôle'] + '). Remplis-le dans la Mise en route du Portail.' + (offre && offre.nom === 'Food truck desserts et glaces' ? ' Pour les desserts et glaces, ce sont le deuxième montant et le deuxième lien du pôle.' : '') };
   }
   if (!ligne['Email']) return { erreur: 'Adresse email du participant absente.' };
+  corps.texte = ajoutsEmail_(cle, corps.texte, ligne, estBenevole, lienPerso, reglages);   // m2.54
   const reel = String(reglages.mode_envoi || 'TEST').trim().toUpperCase() === 'REEL';
   const destinataire = reel ? ligne['Email'] : (reglages.email_test || Session.getEffectiveUser().getEmail());
   const options = { to: destinataire, subject: (reel ? '' : '[TEST pour ' + ligne['Email'] + '] ') + enleverGras_(vars.__invitee ? objet.texte.replace('Ta candidature est retenue', 'Ta place est confirmée') : objet.texte), body: enleverGras_(corps.texte), htmlBody: versHtml_(corps.texte), name: reglages.nom_expediteur || FESTIVAL };
@@ -2079,7 +2081,8 @@ function configPublique_() {
       engagements: engagementsPublics_(nom),
       invite: (function () { const x = inviteRegles_(nom); return { possible: x.possible, limite: x.texte, limite_iso: x.iso, jours: x.jours }; })(),
       offres: nom === 'Restauration' ? [{ nom: 'Food truck repas', montant: String(p.montant) }, { nom: 'Food truck desserts et glaces', montant: String(p.montant2) }] : [],
-      contact: String(p.afficher_contact || '').trim().toUpperCase() === 'OUI' && p.referent ? { nom: String(p.referent), email: String(p.email_referent || '') } : null });
+      conditions_en: String(p.conditions_en || '').trim(),   // m2.54 : conditions en anglais (traduction), le français reste la référence
+      contact: String(p.afficher_contact || '').trim().toUpperCase() === 'OUI' && p.referent ? { nom: String(p.referent), email: String(p.email_referent || ''), tel: String(p.tel_referent || '').trim() } : null });
   });
   const config = { ok: true, version: VERSION, festival: FESTIVAL, habillage: habillage_(r),
     sans_formulaires: sansFormulaires_(r),   // m2.33
@@ -2090,6 +2093,7 @@ function configPublique_() {
     code_partage_actif: String(r.code_partage_actif || 'OUI').trim().toUpperCase() !== 'NON',
     engagements_version: ENGAGEMENTS_VERSION, engagements_benevoles: engagementsPublics_('Bénévoles'),
     date_reponses: String(r.date_reponses || ''), premier_jour: festivalDebut_(), dernier_jour: (function () { let v = String(r.dernier_jour || '').trim(); if (r.dernier_jour instanceof Date) v = Utilities.formatDate(r.dernier_jour, 'Europe/Paris', 'yyyy-MM-dd'); return /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : ''; })(), noms_affiches: nomsAffiches_(), questions: questionsToutes_(), listes: listesFormulaire_(r), infos_benevoles: String(r.infos_benevoles || '').trim().slice(0, 3000), texte_donnees: String(r.texte_donnees || '').trim() || DONNEES_DEFAUT, poles: poles,
+    contacts_utiles: lignesListe_(r.contacts_utiles, 12),   // m2.54 : « qui contacter pour quoi », en haut des formulaires
     options: { bilingue: optionActive_('bilingue') }, edition: { id: edition_().id, nom: String(r.edition || edition_().nom) } };
   const json = JSON.stringify(config);
   if (json.length < 90000) cache.put(cleProp_('cfg_public'), json, 60);
@@ -3343,33 +3347,58 @@ function contenuClesPour_(pole, ligne) {
   const fin = [{ key: 'phone', max: 30, label: 'Téléphone (jamais publié)', section: 'Contact' }].concat(CONTENU_TECH.filter(function (c) {
     return tech.indexOf(c[0]) >= 0 || String((ligne || {})[c[0]] || '').trim();
   }).map(function (c) { return { key: c[0], max: c[1], label: c[2] || '', choix: c[3] || null, section: 'Besoins techniques' }; }));
-  return cles.concat(CONTENU_CLES.filter(function (c) { return !(c[0] === 'title_pro' && pole === 'Artiste'); }).map(function (c) { return { key: c[0], max: c[1], label: c[0] === 'post_excerpt' ? 'Phrase courte (sous ta page dans Google)' : '' }; }), fin);
+  // m2.54 (comme MJ v3.118) : les musiciens volants (cases, « Aucun ») et l'hébergement des artistes aussi
+  const listes = (function () { try { return listesFormulaire_(); } catch (e) { return {}; } })();
+  const extra = [];
+  if (pole === 'Artiste') {
+    const vol = Array.isArray(listes.musiciens_volants) ? listes.musiciens_volants : [];
+    if (vol.length && String((ligne || {}).artist_type || '') !== 'Musicien volant') extra.push({ key: 'musiciens_volants', max: 1500, label: 'Musiciens volants qui t’accompagnent', multi: vol.concat(['Aucun']), section: 'Besoins techniques', note: 'Cocher un musicien volant n’est pas une confirmation : chacun·e choisira ensuite d’accepter ou non de t’accompagner.' });
+    const heb = Array.isArray(listes.hebergement_artistes) ? listes.hebergement_artistes : [];
+    if (heb.length || String((ligne || {}).hebergement_artiste || '').trim()) extra.push({ key: 'hebergement_artiste', max: 300, label: 'Hébergement', choix: heb, section: 'Hébergement', facultatif: true });
+  }
+  return cles.concat(CONTENU_CLES.filter(function (c) { return !(c[0] === 'title_pro' && pole === 'Artiste'); }).map(function (c) { return { key: c[0], max: c[1], label: c[0] === 'post_excerpt' ? 'Phrase courte (sous ta page dans Google)' : '' }; }), extra.filter(function (x) { return x.section === 'Hébergement'; }), fin, extra.filter(function (x) { return x.section !== 'Hébergement'; }));
+}
+// m2.54 : valeur des cases (musiciens volants) : « a, b » dans la ligne ; « Aucun » seul.
+function contenuMultiNettoyer_(c, v) {
+  const choisis = String(v || '').split(/\s*(?:\||,)\s*/).map(function (x) { return x.trim(); }).filter(Boolean);
+  const connus = choisis.filter(function (x) { return c.multi.indexOf(x) >= 0; });
+  if (connus.length !== choisis.length) throw new Error('Réponse inconnue pour « ' + c.label + ' ».');
+  if (connus.indexOf('Aucun') >= 0 && connus.length > 1) throw new Error('« Aucun » ne se coche pas avec un musicien.');
+  if (!connus.length) throw new Error('Coche au moins un musicien, ou « Aucun ».');
+  return connus.join(', ');
 }
 function contenuModifiable_(pole, tab, ligne) {
   const colonnes = columnsFor_(tab);
   return contenuClesPour_(pole, ligne).filter(function (c) { return colonnes.some(function (x) { return x.key === c.key; }); }).map(function (c) {
     const col = colonnes.filter(function (x) { return x.key === c.key; })[0];
-    const o = { key: c.key, label: c.label || (col ? col.label : c.key), valeur: String(ligne[c.key] || ''), max: c.max, long: c.max > 300 };
+    const o = { key: c.key, label: c.label || (col ? col.label : c.key), valeur: String(ligne[c.key] || ''), max: c.max, long: c.max > 300 && !c.multi };
     if (c.section) o.section = c.section;
+    if (c.multi) o.multi = c.multi;
+    if (c.note) o.note = c.note;
+    if (c.facultatif) o.facultatif = true;
     if (c.choix) o.choix = c.choix.indexOf(o.valeur) >= 0 || !o.valeur ? c.choix : c.choix.concat([o.valeur]);
     return o;
   });
 }
 function contenuImage_(v) { return typeof v === 'string' && /^data:image\/jpeg;base64,/.test(v) && v.length < 1500000; }
-function modifierContenuDossier_(data) {
-  const d = dossierPourJeton_(clean_(data.token));
+// m2.54 : equipe = { d, qui } quand une référente modifie depuis le Portail (sans date limite, noté avec son nom, pas d'email à la référente)
+function modifierContenuDossier_(data, equipe) {
+  const d = equipe ? equipe.d : dossierPourJeton_(clean_(data.token));
+  const PAR = equipe ? String(equipe.qui || 'Équipe') : 'Participant';
   if (!d) throw new Error("Ce lien n'est plus valide. Demande un nouveau lien à ta référente.");
   const tab = TABS[d.pole], classeur = classeur_();
   if (!tab) throw new Error('Pôle inconnu.');
   const ligne = existingRow_(classeur, tab, d.id);
-  if (!ligne) throw new Error("Ton dossier final n'est pas encore reçu : remplis-le d'abord.");
+  if (!ligne) throw new Error(equipe ? "Le dossier final n'est pas encore reçu." : "Ton dossier final n'est pas encore reçu : remplis-le d'abord.");
   const lim = limiteModifAccueil_(d.pole);
-  if (lim.passee) throw new Error('Les modifications sont closes depuis le ' + lim.texte + '. Écris à ta référente.');
+  if (lim.passee && !equipe) throw new Error('Les modifications sont closes depuis le ' + lim.texte + '. Écris à ta référente.');
   const valeurs = (data.valeurs && typeof data.valeurs === 'object') ? data.valeurs : {};
   const changes = [], maj = { submission_id: d.id };
   contenuModifiable_(d.pole, tab, ligne).forEach(function (c) {
     if (!Object.prototype.hasOwnProperty.call(valeurs, c.key)) return;
-    const neuf = clean_(valeurs[c.key]).slice(0, c.max), avant = String(ligne[c.key] || '');
+    let neuf = clean_(valeurs[c.key]).slice(0, c.max);
+    const avant = String(ligne[c.key] || '');
+    if (c.multi) { if (neuf.trim() === avant.trim()) return; neuf = contenuMultiNettoyer_(c, neuf); }
     if (neuf === avant.trim()) return;
     if (c.choix && neuf && c.choix.indexOf(neuf) < 0) throw new Error('Réponse inconnue pour « ' + c.label + ' ».');
     if (c.key === 'phone' && !neuf) throw new Error('Le téléphone ne peut pas être vide.');
@@ -3506,11 +3535,12 @@ function modifierContenuDossier_(data) {
     try { updateExisting_(classeur, 'Toutes les inscriptions', maj); } catch (e) { Logger.log('Modification dossier : Toutes les inscriptions : ' + e.message); }
     const f = creerOnglet_(classeur, ONGLET_MODIFS, ['Date', 'Id', 'Pôle', 'Projet', 'Champ', 'Avant', 'Après', 'Par'], []);
     const quand = Utilities.formatDate(new Date(), 'Europe/Paris', 'dd/MM/yyyy HH:mm');
-    changes.forEach(function (c) { f.appendRow([quand, String(d.id), String(d.pole), String(d.projet || ''), c[0], c[1].slice(0, 1500), c[2].slice(0, 1500), 'Participant']); });
-    if (notesPhotos.length) f.appendRow([quand, String(d.id), String(d.pole), String(d.projet || ''), 'Photos', '', notesPhotos.join(' ; '), 'Participant']);
+    changes.forEach(function (c) { f.appendRow([quand, String(d.id), String(d.pole), String(d.projet || ''), c[0], c[1].slice(0, 1500), c[2].slice(0, 1500), PAR]); });
+    if (notesPhotos.length) f.appendRow([quand, String(d.id), String(d.pole), String(d.projet || ''), 'Photos', '', notesPhotos.join(' ; '), PAR]);
   } finally { verrou.releaseLock(); }
   try { reconstruireUneFiche_(classeur, tab, existingRow_(classeur, tab, d.id)); } catch (e) { Logger.log('Modification dossier : fiche : ' + e.message); }
-  try { prevenirReferenteContenu_(d, changes, notesPhotos); } catch (e) { Logger.log('Modification dossier : email référente : ' + e.message); }
+  if (!equipe) { try { prevenirReferenteContenu_(d, changes, notesPhotos); } catch (e) { Logger.log('Modification dossier : email référente : ' + e.message); } }
+  try { memoVider_(); } catch (e) { /* pas de mémo */ }
   const recu = dossierRecuResume_(d);
   return { ok: true, recu: recu, date: Utilities.formatDate(new Date(), 'Europe/Paris', 'dd/MM/yyyy HH:mm') };
 }
@@ -3827,4 +3857,43 @@ function eqPasserelleListes_() {
   if (res.doree || res.noire) eqJournalReglage_(EQ_AUTEUR || 'Orga', 'Listes des bénévoles', '', 'Reprise de ' + p.nom + ' : ' + res.doree + ' en liste dorée, ' + res.noire + ' en liste noire');
   cacheInvalider_();
   return { ok: true, nom: p.nom, doree: res.doree, noire: res.noire, deja: res.deja, conflits: res.conflits };
+}
+
+// =====================================================================
+// m2.54 : ajouts automatiques aux emails, sans toucher aux textes réglés par le festival.
+//  1. (Holly, 15 déc) « dossier reçu » et « candidature retenue » disent qu'on MODIFIE son dossier avec le MÊME lien personnel
+//     (beaucoup de demandes de modification arrivaient à l'équipe). Rien n'est ajouté si le texte en parle déjà.
+//  2. (référente Artistes, 17 déc) une personne qui a rempli le formulaire en anglais reçoit une ligne en anglais en haut de l'email.
+// =====================================================================
+const EMAIL_NOTE_EN = '🇬🇧 **This email is in French.** Your mail app can translate it (Translate button). You can reply in English: our team will answer you.';
+function langueRetenir_(id, langue) {
+  if (!id || langue !== 'en') return;
+  try { PropertiesService.getScriptProperties().setProperty(cleProp_('lang_' + id), 'en'); } catch (e) { /* pas grave : email en français seulement */ }
+}
+function langueDe_(id) {
+  try { return id && PropertiesService.getScriptProperties().getProperty(cleProp_('lang_' + id)) === 'en' ? 'en' : 'fr'; } catch (e) { return 'fr'; }
+}
+// Place une phrase juste avant la formule de fin (« À très vite », « L'équipe »…), sinon à la fin.
+function emailInsererAvantFin_(texte, phrase) {
+  const lignes = String(texte).split('\n');
+  let premiere = -1;   // la PREMIÈRE ligne de la formule de fin, parmi les 6 dernières lignes
+  for (let i = lignes.length - 1; i > 0 && i >= lignes.length - 6; i--) if (/^\s*(\*\*)?(à|a) (très|tres) (vite|bientôt)|^\s*(\*\*)?(belle|bonne) (journée|journee|soirée|fin)|^\s*(\*\*)?(l[’']équipe|l[’']equipe|team |avec (joie|amour|douceur)|bises|chaleureusement|au plaisir)/i.test(lignes[i])) premiere = i;
+  if (premiere > 0) { lignes.splice(premiere, 0, phrase, ''); return lignes.join('\n'); }
+  // Pas de formule reconnue : avant le dernier paragraphe (en général la signature)
+  const t = String(texte).replace(/\s*$/, ''), k = t.lastIndexOf('\n\n');
+  return k > 0 ? t.slice(0, k) + '\n\n' + phrase + t.slice(k) : t + '\n\n' + phrase;
+}
+function ajoutsEmail_(cle, texte, ligne, estBenevole, lienPerso, reglages) {
+  let t = String(texte || '');
+  if (!estBenevole && ligne && ligne['id']) {
+    const parleDeModif = /modifier (ton|tes|le) dossier|m[êe]me lien/i.test(t);
+    if (cle === 'final_recu' && !parleDeModif) {
+      const lim = limiteModifAccueil_(String(ligne['Pôle']));
+      const lien = lienFinalPour_(ligne['id'], reglages.lien_formulaire_final);
+      if (!lim.passee && /^https:\/\//.test(String(lien || ''))) t = emailInsererAvantFin_(t, '✏️ **Besoin de changer quelque chose ?** Tu peux modifier tes textes, tes photos, les personnes de ton groupe, ton téléphone et tes besoins techniques' + (lim.texte ? ' jusqu’au ' + lim.texte : '') + ', avec ton lien personnel (le même que pour le dossier) : [Modifier mon dossier](' + lien + ')');
+    }
+    if ((cle === 'acceptee' || cle === 'relance_dossier') && lienPerso && !parleDeModif) t = emailInsererAvantFin_(t, '✏️ Garde cet email : ce même lien servira aussi à modifier ton dossier après l’envoi.');
+  }
+  if (ligne && ligne['id'] && langueDe_(ligne['id']) === 'en') t = EMAIL_NOTE_EN + '\n\n' + t;
+  return t;
 }

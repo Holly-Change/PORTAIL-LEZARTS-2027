@@ -375,7 +375,7 @@ function eqPoleDe_(op, data) {
   if ((op === 'photos_list' || op === 'photo' || op === 'photo_hd') && type === 'benevole') return 'Bénévoles';
   if (op === 'creer_suivi' && genre === 'participant') return eqPoleDeOnglet_(tab);
   if (op === 'creer_suivi' && genre === 'benevole') return 'Bénévoles';
-  if (op === 'accueil_modifier' || op === 'profil_corbeille') return eqPoleDePersonne_(id);
+  if (op === 'accueil_modifier' || op === 'profil_corbeille' || op === 'dossier_contenu' || op === 'dossier_modifier' || op === 'pdf_refaire') return eqPoleDePersonne_(id);   // m2.54 : dossier modifié par l'équipe
   if (!eqIdValide_(id)) return '';
   const s = trouverSuivi_(id);
   if (s) return eqPoleNom_(s['Pôle']);
@@ -433,7 +433,7 @@ function eqPermission_(sess, op, data) {
   if (op === 'passerelle_listes') return null;   // m2.50 : toutes les référentes ont les listes dorée et noire (m2.25)
   if (op === 'passerelle_liste') return null;   // m2.46 : la liste est filtrée par pôle dans eqPasserelleListe_
   if (op === 'iban_lire') return null;   // la porte de l'IBAN est plus bas : administrateur uniquement pour une référente
-  const concernes = ['pole_changer', 'accueil_modifier', 'profil_corbeille', 'detail', 'status', 'detail_participant', 'detail_benevole', 'benevole_contrat_relancer', 'benevole_pole_definitif', 'benevole_marquer', 'intervention_decider', 'creer_suivi', 'photos_list', 'photo', 'photo_hd', 'send_email', 'email_reessayer', 'send_libre', 'fichier_ouvrir', 'contrat_envoyer', 'personne_ajouter', 'contrat_personne_televerser', 'contrat_personne_retirer', 'remplir_lien', 'email_ignorer'];
+  const concernes = ['dossier_contenu', 'dossier_modifier', 'pdf_refaire', 'pole_changer', 'accueil_modifier', 'profil_corbeille', 'detail', 'status', 'detail_participant', 'detail_benevole', 'benevole_contrat_relancer', 'benevole_pole_definitif', 'benevole_marquer', 'intervention_decider', 'creer_suivi', 'photos_list', 'photo', 'photo_hd', 'send_email', 'email_reessayer', 'send_libre', 'fichier_ouvrir', 'contrat_envoyer', 'personne_ajouter', 'contrat_personne_televerser', 'contrat_personne_retirer', 'remplir_lien', 'email_ignorer'];
   if (concernes.indexOf(op) >= 0) return eqPeutPole_(sess, eqPoleDe_(op, data)) ? null : interdit("Cette personne n'est pas dans ton pôle.");
   if (EQ_OPS_ADMIN.indexOf(op) >= 0) return null;   // l'administration a son propre mot de passe
   return interdit();   // tout ce qui n'est pas prévu pour une référente lui est refusé
@@ -563,6 +563,9 @@ function equipe_(data) {
   if (op === 'fichier_ouvrir') return eqFichierOuvrir_(data);
   if (op === 'fiche_pdf') return eqFichePdf_(data.fiche, data.dossier);
   if (op === 'accueil_modifier') return eqVerrouille_(function () { return eqAccueilModifier_(clean_(data.id), data.accueil); });
+  if (op === 'dossier_contenu') return eqDossierContenu_(clean_(data.id));   // m2.54
+  if (op === 'dossier_modifier') return eqDossierModifier_(clean_(data.id), data);
+  if (op === 'pdf_refaire') return eqVerrouille_(function () { return eqPdfRefaire_(clean_(data.id)); });
   if (op === 'profil_corbeille') return eqVerrouille_(function () { return eqProfilSupprimer_(clean_(data.id), data.confirmation, { corbeille: true }); });
   if (op === 'invitation_lire') return eqInvitationLire_();   // m2.14
   if (op === 'invitation_regler') return eqVerrouille_(function () { return eqInvitationRegler_(data); });
@@ -699,7 +702,7 @@ function eqListe_() {
         dossier: String(v[H.indexOf('Dossier Drive')] || ''), fiche: String(v[H.indexOf('Fiche')] || ''),
         selection: s['Sélection'] || '', dossier_final: s['Dossier final'] || '', paiement: s['Paiement'] || '', confirmation: s['Confirmation'] || '',
         alerte: String(s['Alerte'] || ''), email_a_envoyer: !!enAttente[id], origine: String(s['Origine'] || ''),
-        marque: eqMarquePers_(marquesL, v[H.indexOf('Email')], v[H.indexOf('Prénom')] + ' ' + v[H.indexOf('Nom')], v[H.indexOf('Téléphone')])   // m2.26 (comme MJ v3.105)
+        marque: eqMarquePers_(marquesL, v[H.indexOf('Email')], v[H.indexOf('Prénom')] + ' ' + v[H.indexOf('Nom')], v[H.indexOf('Téléphone')], v[H.indexOf('Pôle')])   // m2.26 (comme MJ v3.105)
       });
     });
   }
@@ -1129,7 +1132,7 @@ function eqDetail_(id) {
   c.origine = String((trouverSuivi_(id) || {})['Origine'] || '');
   c.contrat_signe = eqContratSigneDe_(id);
   c.contrat_requis = contratObligatoire_();
-  c.marque = eqMarquePers_(eqListesBenevoles_(), c.email, (c.prenom || '') + ' ' + (c.nom || ''), c.telephone);   // m2.26
+  c.marque = eqMarquePers_(eqListesBenevoles_(), c.email, (c.prenom || '') + ' ' + (c.nom || ''), c.telephone, c.pole);   // m2.26
   c.envoi_en_cours = envoiEnCoursPour_(id);   // un envoi commencé et pas fini : { statut: 'En cours' | 'Interrompu', depuis, detail }
   c.interventions = interventionsDe_(id, c);   // Workshops : une ou deux interventions et leur décision (null pour les autres pôles)
   return { ok: true, detail: c, listes: SUIVI_LISTES, mode: eqConfig_().mode };
@@ -1264,7 +1267,7 @@ function eqListeParticipants_() {
       items.push({
         id: String(o.submission_id), tab: TABS[categorie], pole: pole, nom: String(o.name || ''),
         sous_titre: String(o.subtitle || o.title_pro || o.artist_type || ''), email: String(o.email || ''),
-        marque: eqMarquePers_(marquesP, o.email, o.name || (String(o.first_name || '') + ' ' + String(o.last_name || '')), o.phone),   // m2.26
+        marque: eqMarquePers_(marquesP, o.email, o.name || (String(o.first_name || '') + ' ' + String(o.last_name || '')), o.phone, pole),   // m2.26
         date: eqDate_(o.timestamp), _t: eqDateTri_(o.timestamp), dossier: String(o.drive_folder || ''), fiche: String(o.document_url || ''),
         suivi_id: s ? String(s.id) : '', sans_suivi: !s, selection: s ? (s['Sélection'] || '') : '', dossier_final: s ? (s['Dossier final'] || '') : '',
         paiement: s ? (s['Paiement'] || '') : '', confirmation: s ? (s['Confirmation'] || '') : '', alerte: s ? String(s['Alerte'] || '') : '',
@@ -1359,7 +1362,13 @@ function eqDansListe_(liste, email, nom, tel) {
   });
 }
 // m2.26 (comme MJ v3.105) : la même liste dorée / noire marque toutes les personnes (candidatures, participants, bénévoles)
-function eqMarquePers_(m, email, nom, tel) { return eqMarqueBenevole_(email, m.doree, m.noire, nom, tel); }
+// m2.54 : chaque pôle peut avoir ses propres listes (colonnes « Liste dorée » et « Liste noire » de l'onglet Pôles), réglées par sa référente.
+// Une personne d'un pôle est marquée par la liste de son pôle, puis par la liste commune du festival.
+function eqMarquePers_(m, email, nom, tel, pole) {
+  const p = pole && m.parPole ? m.parPole[normaliserNom_(pole)] : null;
+  if (p) { const x = eqMarqueBenevole_(email, p.doree, p.noire, nom, tel); if (x) return x; }
+  return eqMarqueBenevole_(email, m.doree, m.noire, nom, tel);
+}
 // Marque d'un bénévole : liste noire (carré noir) avant liste dorée (étoile), sinon rien.
 function eqMarqueBenevole_(email, doree, noire, nom, tel) {
   if (eqDansListe_(noire, email, nom, tel)) return 'noire';
@@ -1367,8 +1376,9 @@ function eqMarqueBenevole_(email, doree, noire, nom, tel) {
   return '';
 }
 function eqListesBenevoles_() {
-  const r = lireReglages_();
-  return { doree: eqListeLire_(r.liste_doree), noire: eqListeLire_(r.liste_noire) };
+  const r = lireReglages_(), parPole = {};
+  try { const tous = lirePolesTous_(); Object.keys(tous).forEach(function (k) { const p = tous[k]; if (String(p.liste_doree || '').trim() || String(p.liste_noire || '').trim()) parPole[k] = { doree: eqListeLire_(p.liste_doree), noire: eqListeLire_(p.liste_noire) }; }); } catch (e) { /* pas d'onglet Pôles */ }
+  return { doree: eqListeLire_(r.liste_doree), noire: eqListeLire_(r.liste_noire), parPole: parPole };
 }
 // « Toute la période » ou « 22/05, 23/05 » : la liste des jours (jj/mm) où la personne est disponible. Vide si rien n'a été indiqué (ancienne candidature).
 function eqJoursDispo_(texte) {
@@ -1696,7 +1706,7 @@ const EQ_REGLAGES_EQUIPE = {
   relance_dossier_active: 'oui_non', relance_dossier_jours: 'court', rappel_benevoles_actif: 'oui_non', ligne_festival: 'ligne',   // m2.15
   lien_faq: 'lien', passerelle_sheet: 'lien', passerelle_nom: 'court', lien_infos_pratiques: 'lien', lien_whatsapp: 'lien', lien_whatsapp_benevoles: 'lien', lien_formulaire_final: 'lien', jours_chantier: 'dates_liste',
   contrat_obligatoire: 'oui_non', code_partage_actif: 'oui_non', email_benevoles: 'email', recap_actif: 'oui_non', infos_benevoles: 'long', premier_jour: 'date_vide', dernier_jour: 'date_vide', presence_debut: 'date_vide', presence_fin: 'date_vide', demarrage_fait: 'ids', postes_benevoles: 'long', types_artistes: 'long', musiciens_volants: 'long', hebergement_artistes: 'long',
-  liste_doree: 'listenoms', liste_noire: 'listenoms', emails_de_test: 'listemails', iban_obligatoire: 'oui_non', lien_dossier_images: 'lien',
+  liste_doree: 'listenoms', liste_noire: 'listenoms', emails_de_test: 'listemails', contacts_utiles: 'long', iban_obligatoire: 'oui_non', lien_dossier_images: 'lien',
   candidatures_debut: 'date_vide', candidatures_fin: 'date_vide', formulaire_final_debut: 'date_vide', formulaire_final_fin: 'date_vide', benevoles_debut: 'date_vide', benevoles_fin: 'date_vide'
 };
 const EQ_REGLAGES_ADMIN = { mode_envoi: 'mode', email_test: 'email', nom_expediteur: 'nom', mot_de_passe_equipe: 'motdepasse', edition: 'nom', logo_portail: 'image', image_accueil: 'image',
@@ -1707,7 +1717,8 @@ const EQ_CHAMPS_POLE = {
   referent: ['Référent', 'noms'], email_referent: ['Email référent', 'emails'], conditions: ['Conditions (texte complet)', 'long'],
   montant2: ['Montant (option 2)', 'court'], lien2: ['Lien HelloAsso (option 2)', 'lien'], ouverture: ['Ouverture', 'date_vide'], fermeture: ['Fermeture', 'date_vide'], afficher_contact: ['Afficher le contact', 'oui_non_vide'], whatsapp: ['Lien WhatsApp', 'lien'],
   affiche: ['Affiché', 'oui_non_vide'], nom_affiche: ['Nom affiché', 'court'], invite: ['Invité', 'oui_non_vide'], invite_jours: ['Jours pour changer l’invité', 'court'],
-  paiement_mode: ['Mode de paiement', 'paiement_mode'], virement: ['Infos virement', 'long']   // m2.10
+  paiement_mode: ['Mode de paiement', 'paiement_mode'], virement: ['Infos virement', 'long'],   // m2.10
+  tel_referent: ['Téléphone référent', 'court'], liste_doree: ['Liste dorée', 'listenoms'], liste_noire: ['Liste noire', 'listenoms'], conditions_en: ['Conditions (anglais)', 'long'], a_preparer_en: ['À préparer (anglais)', 'long']   // m2.54
 };
 
 // Vérifie une valeur selon son type. Retourne { ok: true, valeur } ou { ok: false, error }.
@@ -1851,6 +1862,7 @@ function eqReglagesLire_() {
       montant2: String(p.montant2 || ''), lien2: String(p.lien2 || ''), ouverture: dateIso_(p.ouverture), fermeture: dateIso_(p.fermeture), afficher_contact: String(p.afficher_contact || ''), whatsapp: String(p.whatsapp || ''),
       affiche: String(p.affiche || '').trim().toUpperCase() === 'NON' ? 'NON' : 'OUI', nom_affiche: String(p.nom_affiche || ''), nom_affiche_defaut: POLE_AFFICHAGE[nom] || nom,
       invite: String(p.invite || '').trim().toUpperCase(), invite_defaut: INVITE_POLES_DEFAUT.indexOf(nom) >= 0 ? 'OUI' : 'NON', invite_jours: String(p.invite_jours == null ? '' : p.invite_jours), invite_limite: (function () { try { return inviteRegles_(nom).texte; } catch (err) { return ''; } })(),
+      tel_referent: String(p.tel_referent || ''), liste_doree: String(p.liste_doree || ''), liste_noire: String(p.liste_noire || ''), conditions_en: String(p.conditions_en || ''), a_preparer_en: String(p.a_preparer_en || ''),   // m2.54
       a_preparer: String(p.a_preparer || ''), a_preparer_defaut: listeAPreparerDefaut_(nom, String(p.payant || '').trim().toUpperCase() === 'OUI'),
       textes: eqTextesDuPole_(nom) };
   });
@@ -1874,7 +1886,7 @@ function eqReglagesLire_() {
     relances: { dossier: String(r.relance_dossier_active || 'NON').trim().toUpperCase() === 'OUI', jours: String(r.relance_dossier_jours || '7'), benevoles: String(r.rappel_benevoles_actif || 'NON').trim().toUpperCase() === 'OUI' },   // m2.15
     festival: { ligne_festival: String(r.ligne_festival || ''), edition: String(r.edition || FESTIVAL), premier_jour: dateIso_(r.premier_jour), dernier_jour: dateIso_(r.dernier_jour), presence_debut: dateIso_(r.presence_debut), presence_fin: dateIso_(r.presence_fin), jours_chantier: String(r.jours_chantier || ''), demarrage_fait: String(r.demarrage_fait || ''),
       mode: String(r.mode_envoi || 'TEST').trim().toUpperCase() === 'REEL' ? 'REEL' : 'TEST', logo: String(r.logo_portail || ''), couleur: String(r.couleur_principale || '') },
-    infos_benevoles: String(r.infos_benevoles || ''), postes_benevoles: String(r.postes_benevoles || ''), types_artistes: String(r.types_artistes || ''), musiciens_volants: String(r.musiciens_volants || ''), hebergement_artistes: String(r.hebergement_artistes || ''), atelier_type2_actif: String(r.atelier_type2_actif || 'NON'), atelier_type1_nom: String(r.atelier_type1_nom || 'Découverte'), atelier_type2_nom: String(r.atelier_type2_nom || 'Immersion'), atelier_type2_questions: String(r.atelier_type2_questions || ''),
+    infos_benevoles: String(r.infos_benevoles || ''), contacts_utiles: String(r.contacts_utiles || ''), postes_benevoles: String(r.postes_benevoles || ''), types_artistes: String(r.types_artistes || ''), musiciens_volants: String(r.musiciens_volants || ''), hebergement_artistes: String(r.hebergement_artistes || ''), atelier_type2_actif: String(r.atelier_type2_actif || 'NON'), atelier_type1_nom: String(r.atelier_type1_nom || 'Découverte'), atelier_type2_nom: String(r.atelier_type2_nom || 'Immersion'), atelier_type2_questions: String(r.atelier_type2_questions || ''),
     poles: poles,
     textes: EQ_TEXTES_ORDRE.map(function (cle) {
       const t = textes[cle] || defauts[cle] || { objet: '', corps: '' };
@@ -2928,7 +2940,7 @@ function eqLicenceEcrire_(d) {
 // ---------- Éditions : une édition = son Sheet, son dossier Drive, ses réglages et ses inscriptions. Une édition archivée se lit, elle ne s'écrit plus. ----------
 const EQ_STATUTS_EDITION = ['brouillon', 'ouverte', 'fermee', 'archivee'];
 const EQ_OPS_PROGRAMME = ['planning_lire', 'lieux_lire', 'creneau_ecrire', 'creneau_supprimer', 'lieu_ecrire', 'lieu_supprimer', 'info_ecrire', 'info_supprimer', 'contact_ecrire', 'contact_supprimer', 'programme_publier'];
-const EQ_OPS_ECRITURE = ['sousref_creer', 'sousref_modifier', 'sousref_inviter', 'sousref_reinitialiser', 'sousref_supprimer', 'invitation_regler', 'benevole_marquer', 'document_ajouter', 'remplir_lien', 'email_ignorer', 'bplan_creneau_ecrire', 'bplan_creneau_supprimer', 'bplan_affecter', 'bplan_envoyer', 'contrat_signe_ajouter', 'questions_ecrire', 'creneau_ecrire', 'creneau_supprimer', 'lieu_ecrire', 'lieu_supprimer', 'info_ecrire', 'info_supprimer', 'contact_ecrire', 'contact_supprimer', 'programme_publier', 'invitations_envoyer', 'status', 'send_email', 'send_libre', 'email_reessayer', 'personne_ajouter', 'creer_suivi', 'pole_ecrire', 'reglages_ecrire', 'texte_ecrire', 'donnees_ecrire', 'contrat_envoyer', 'contrat_personne_retirer', 'contrat_personne_televerser', 'profil_supprimer', 'benevole_pole_definitif', 'intervention_decider', 'benevole_contrat_relancer', 'valeurs_validees_appliquer', 'nouvelle_edition', 'sauvegarde_restaurer'];
+const EQ_OPS_ECRITURE = ['dossier_modifier', 'pdf_refaire', 'sousref_creer', 'sousref_modifier', 'sousref_inviter', 'sousref_reinitialiser', 'sousref_supprimer', 'invitation_regler', 'benevole_marquer', 'document_ajouter', 'remplir_lien', 'email_ignorer', 'bplan_creneau_ecrire', 'bplan_creneau_supprimer', 'bplan_affecter', 'bplan_envoyer', 'contrat_signe_ajouter', 'questions_ecrire', 'creneau_ecrire', 'creneau_supprimer', 'lieu_ecrire', 'lieu_supprimer', 'info_ecrire', 'info_supprimer', 'contact_ecrire', 'contact_supprimer', 'programme_publier', 'invitations_envoyer', 'status', 'send_email', 'send_libre', 'email_reessayer', 'personne_ajouter', 'creer_suivi', 'pole_ecrire', 'reglages_ecrire', 'texte_ecrire', 'donnees_ecrire', 'contrat_envoyer', 'contrat_personne_retirer', 'contrat_personne_televerser', 'profil_supprimer', 'benevole_pole_definitif', 'intervention_decider', 'benevole_contrat_relancer', 'valeurs_validees_appliquer', 'nouvelle_edition', 'sauvegarde_restaurer'];
 function eqEditionsLire_() {
   return { ok: true, courante: edition_().id, defaut: editionParDefaut_().id, editions: editionsLire_().map(function (x) { return { id: x.id, nom: x.nom, statut: x.statut, creee: x.creee || '' }; }) };
 }
@@ -3746,4 +3758,55 @@ function eqDonneesEffacer_(confirmation) {
   memoVider_();
   eqJournalReglage_('Administrateur', 'Données personnelles effacées', '', n + ' lignes, ' + s + ' sauvegardes à la corbeille');
   return { ok: true, lignes: n, sauvegardes: s };
+}
+
+// =====================================================================
+// m2.54 (MJ, 17 déc) : la RÉFÉRENTE MODIFIE UN DOSSIER REÇU depuis le Portail (bouton « Modifier le dossier » de la fiche).
+// Mêmes champs que le lien personnel (textes, personnes du groupe, téléphone, besoins techniques, musiciens volants, hébergement), sans date limite.
+// La fiche (Doc + PDF) et la fiche technique créée dans le formulaire sont refaites ; les liens Drive restent les mêmes.
+// Chaque changement est noté dans « Modifications dossier » avec le nom de la référente.
+// =====================================================================
+function eqDossierRecu_(id) {
+  if (!eqIdValide_(id)) return null;
+  const classeur = classeur_();
+  for (let i = 0; i < CATEGORIES.length; i++) {
+    const pole = CATEGORIES[i], tab = TABS[pole];
+    if (!tab || tab === 'Bénévoles') continue;
+    const ligne = existingRow_(classeur, tab, id);
+    if (ligne) return { pole: pole, tab: tab, ligne: ligne, d: { id: id, pole: pole, projet: String(ligne.name || ''), prenom: String(ligne.first_name || ''), nom: String(ligne.last_name || '') } };
+  }
+  return null;
+}
+function eqDossierContenu_(id) {
+  const x = eqDossierRecu_(id);
+  if (!x) return { ok: false, error: 'Le dossier final de cette personne n’est pas encore reçu.' };
+  return { ok: true, pole: x.pole, projet: x.d.projet, contenu: contenuModifiable_(x.pole, x.tab, x.ligne), groupe: contenuGroupe_(x.tab, x.ligne), membres_max: CONTENU_MEMBRES_MAX,
+    fiche_technique: String(x.ligne.technical_sheet || ''), ft_refaisable: (function () { try { return !!ftReponsesLire_(folderFromUrl_(x.ligne.drive_folder)); } catch (e) { return false; } })() };
+}
+function eqDossierModifier_(id, data) {
+  const x = eqDossierRecu_(id);
+  if (!x) return { ok: false, error: 'Le dossier final de cette personne n’est pas encore reçu.' };
+  try {
+    const r = modifierContenuDossier_({ valeurs: data.valeurs, groupe: data.groupe, photos: {} }, { d: x.d, qui: EQ_AUTEUR || 'Équipe' });
+    cacheInvalider_();
+    if (r.rien) return { ok: true, rien: true };
+    return Object.assign(eqDossierContenu_(id), { ok: true, enregistre: true });
+  } catch (err) { return { ok: false, error: err.message }; }
+}
+// « Refaire le PDF » : la fiche (Doc et PDF) et la fiche technique créée dans le formulaire, avec les réponses du Sheet. Mêmes liens.
+function eqPdfRefaire_(id) {
+  const x = eqDossierRecu_(id);
+  if (!x) return { ok: false, error: 'Le dossier final de cette personne n’est pas encore reçu.' };
+  const classeur = classeur_();
+  let url = '';
+  try { url = reconstruireUneFiche_(classeur, x.tab, x.ligne); } catch (err) { return { ok: false, error: 'La fiche n’a pas pu être refaite : ' + err.message }; }
+  const apres = existingRow_(classeur, x.tab, id) || x.ligne;
+  let ft = { fait: false };
+  try { ft = { fait: !!ftReponsesLire_(folderFromUrl_(apres.drive_folder)), raison: String(apres.technical_sheet || '').trim() ? 'pdf_artiste' : 'aucune' }; } catch (e) { /* pas de dossier */ }
+  try {
+    const f = creerOnglet_(classeur, ONGLET_MODIFS, ['Date', 'Id', 'Pôle', 'Projet', 'Champ', 'Avant', 'Après', 'Par'], []);
+    f.appendRow([Utilities.formatDate(new Date(), 'Europe/Paris', 'dd/MM/yyyy HH:mm'), id, x.pole, x.d.projet, 'PDF refaits', '', 'Fiche' + (ft.fait ? ' et fiche technique' : ''), EQ_AUTEUR || 'Équipe']);
+  } catch (e) { /* journal facultatif */ }
+  cacheInvalider_();
+  return { ok: true, fiche: url, lien_pdf: lienPdfFiche_(url, apres.drive_folder), fiche_technique: String(apres.technical_sheet || ''), ft_refaite: ft.fait, ft_raison: ft.fait ? '' : ft.raison };
 }
