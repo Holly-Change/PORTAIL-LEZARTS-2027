@@ -1953,7 +1953,7 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
 .repas-detail { font-size: 13px; color: var(--texte-doux, #6b6b80); }
 @media print { .menu, #barre-retour, .btn, header, nav { display: none !important; } #vue-repas { display: block !important; } }
 </style>
-<script src="habillage.js?v=m2.65"></script>
+<script src="habillage.js?v=m2.66"></script>
 <script>try { Habillage.depuisMemoire('portail'); } catch (e) { /* habillage facultatif */ }</script>
 <script src="questions-modele.js"></script>
 </head>
@@ -2215,8 +2215,8 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
 
 <script>
 const CLE_DOSSIER = ':' + ((typeof location !== 'undefined' && location.pathname) || '/').replace(/[^\/]*$/, '');   // m2.31 : chaque clé du navigateur porte le dossier du Portail (plusieurs Portails sur le même site)
-const VERSION_PAGE = 'm2.65';   // version de CETTE page : comparée à celle du serveur pour repérer une page restée en mémoire
-const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxrA8B-fuNFLxkKU83vylKfuApGe05800XXqlum_I7mIRzL9VUfgC4WC9v55FTlSj12qA/exec';
+const VERSION_PAGE = 'm2.66';   // version de CETTE page : comparée à celle du serveur pour repérer une page restée en mémoire
+const SCRIPT_URL = 'https://script.google.com/macros/s/A-REMPLIR-ADRESSE-DU-SCRIPT/exec';
 const STATUTS = ['À étudier', 'Accepté', "Liste d'attente", 'Refusé'];
 const STATUTS_BENEVOLES = STATUTS.concat(['Confirmé', 'Désistement']);   // un bénévole peut aussi être confirmé, ou se désister
 // Une icône aquarelle par pôle (dossier assets/ du dépôt GitHub, noms exacts des fichiers du Drive).
@@ -8171,9 +8171,8 @@ function dessinerDetail(d, listes, mode) {
   if (d.telephone) infos.appendChild(ligneInfo('tel', d.telephone, true));
   infos.appendChild(ligneInfo('cal', ({ candidature: 'Reçue le ', participant: 'Dossier reçu le ', benevole: 'Candidature reçue le ' })[genre] + d.date + (d.passe ? ' - Déjà participé : ' + d.passe : '')));
   entete.appendChild(infos);
-  const m = el('span', 'mode ' + (mode === 'REEL' ? 'reel' : 'test'),
-    mode === 'REEL' ? 'Mode REEL : les emails partent vers les candidats' : "Mode TEST : les emails partent vers l'adresse de test, pas vers les candidats");
-  entete.appendChild(m);
+  // m2.66 (Holly) : en mode REEL, plus de bandeau sur la fiche (c'était une note pour l'admin) ; en mode TEST, l'avertissement reste.
+  if (mode !== 'REEL') entete.appendChild(el('span', 'mode test', "Mode TEST : les emails partent vers l'adresse de test, pas vers les candidats"));
   hero.appendChild(image); hero.appendChild(entete);
   zone.appendChild(hero);
 
