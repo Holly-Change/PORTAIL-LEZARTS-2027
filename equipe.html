@@ -1897,6 +1897,7 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
 .mer-sous-onglets button { min-height: 68px; padding: 10px 16px; border-radius: 16px; border: 2px solid var(--bouton, #6E5BD0); background: #FFFFFF; color: var(--hc-3e4470, #3E4470); font: inherit; font-size: 17px; font-weight: 800; cursor: pointer; box-shadow: 0 2px 8px rgba(43, 26, 94, .08); transition: transform .15s ease, box-shadow .15s ease; }
 .mer-sous-onglets button:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(43, 26, 94, .16); }
 .mer-sous-onglets button[aria-selected="true"] { background: var(--bouton, #6E5BD0); color: #FFFFFF; border-color: var(--bouton, #6E5BD0); box-shadow: 0 6px 18px rgba(110, 91, 208, .35); }
+.mer-sous-onglets .drapeau { width: 22px; height: 15px; border-radius: 3px; box-shadow: 0 0 0 1px rgba(0, 0, 0, .15); vertical-align: -2px; margin-right: 8px; }
 .mer-sous-onglets button small { display: block; font-size: 13px; font-weight: 600; opacity: .85; margin-top: 2px; }
 @media (max-width: 520px) { .mer-sous-onglets { grid-template-columns: 1fr; } }
 /* Formulaires : les questions à gauche, l'aperçu à droite sur un grand écran (dessous, en bouton, sur un petit) */
@@ -1939,7 +1940,7 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
 .passerelle-ligne span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .passerelle-ligne.deja { opacity: .55; }
 </style>
-<script src="habillage.js?v=m2.59"></script>
+<script src="habillage.js?v=m2.60"></script>
 <script>try { Habillage.depuisMemoire('portail'); } catch (e) { /* habillage facultatif */ }</script>
 <script src="questions-modele.js"></script>
 </head>
@@ -2190,8 +2191,8 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
 
 <script>
 const CLE_DOSSIER = ':' + ((typeof location !== 'undefined' && location.pathname) || '/').replace(/[^\/]*$/, '');   // m2.31 : chaque clé du navigateur porte le dossier du Portail (plusieurs Portails sur le même site)
-const VERSION_PAGE = 'm2.59';   // version de CETTE page : comparée à celle du serveur pour repérer une page restée en mémoire
-const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxrA8B-fuNFLxkKU83vylKfuApGe05800XXqlum_I7mIRzL9VUfgC4WC9v55FTlSj12qA/exec';
+const VERSION_PAGE = 'm2.60';   // version de CETTE page : comparée à celle du serveur pour repérer une page restée en mémoire
+const SCRIPT_URL = 'https://script.google.com/macros/s/A-REMPLIR-ADRESSE-DU-SCRIPT/exec';
 const STATUTS = ['À étudier', 'Accepté', "Liste d'attente", 'Refusé'];
 const STATUTS_BENEVOLES = STATUTS.concat(['Confirmé', 'Désistement']);   // un bénévole peut aussi être confirmé, ou se désister
 // Une icône aquarelle par pôle (dossier assets/ du dépôt GitHub, noms exacts des fichiers du Drive).
@@ -4613,6 +4614,7 @@ function merRelances(z) {
   z.appendChild(bloc);
 }
 // Un email : son nom, « Commun » et un badge par pôle qui a son propre texte ; dedans le texte commun, puis « Pour un pôle seulement ».
+const DRAPEAUX_SVG = { fr: '<svg class="drapeau" viewBox="0 0 3 2" aria-hidden="true"><rect width="1" height="2" fill="#002395"/><rect x="1" width="1" height="2" fill="#fff"/><rect x="2" width="1" height="2" fill="#ED2939"/></svg>', en: '<svg class="drapeau" viewBox="0 0 60 30" aria-hidden="true"><path d="M0,0 v30 h60 v-30 z" fill="#012169"/><path d="M0,0 L60,30 M60,0 L0,30" stroke="#fff" stroke-width="6"/><path d="M0,0 L60,30 M60,0 L0,30" stroke="#C8102E" stroke-width="2"/><path d="M30,0 v30 M0,15 h60" stroke="#fff" stroke-width="10"/><path d="M30,0 v30 M0,15 h60" stroke="#C8102E" stroke-width="6"/></svg>' };   // m2.60
 function merEmailLigne(t, vis) {
   const b = document.createElement('details'); b.className = 'mer-email'; b.dataset.email = t.cle;
   const s = document.createElement('summary');
@@ -4630,7 +4632,8 @@ function merEmailLigne(t, vis) {
     if (enPossible) {
       const lb = el('div', 'mer-sous-onglets mer-langues'); lb.setAttribute('role', 'tablist');
       [['fr', '🇫🇷 Français', 'Le texte de tout le monde'], ['en', '🇬🇧 English', 'Pour qui a rempli en anglais']].forEach((x) => {
-        const bt = el('button', '', x[1]); bt.type = 'button'; bt.setAttribute('role', 'tab'); bt.dataset.langueEmail = x[0]; bt.appendChild(el('small', '', x[2]));
+        const bt = el('button', '', x[1].replace(/^\S+\s/, '')); bt.type = 'button'; bt.setAttribute('role', 'tab'); bt.dataset.langueEmail = x[0]; bt.appendChild(el('small', '', x[2]));
+        bt.insertAdjacentHTML('afterbegin', DRAPEAUX_SVG[x[0]]);   // m2.60 : vrais drapeaux (Windows n'affiche pas les drapeaux emoji)
         bt.setAttribute('aria-selected', x[0] === 'fr' ? 'true' : 'false');
         bt.addEventListener('click', () => { lb.querySelectorAll('button').forEach((y) => y.setAttribute('aria-selected', y === bt ? 'true' : 'false')); zFr.hidden = x[0] !== 'fr'; zEn.hidden = x[0] !== 'en'; if (x[0] === 'en' && !zEn.firstChild) remplirEn(); });
         lb.appendChild(bt);
@@ -5233,7 +5236,7 @@ function construirePole(z, p, r) {
   }
   // m2.54 : en anglais (beaucoup de participants non francophones) : conditions et « À préparer » traduits. Le français reste la référence.
   if (p.nom !== 'Bénévoles') {
-    det.appendChild(el('h4', '', '🇬🇧 En anglais (facultatif)'));
+    det.appendChild(el('h4', '', 'En anglais (facultatif)'));
     const xCe = champReglage('Conditions en anglais (traduction, montrée quand la personne choisit « English » ; le texte français reste la référence)', p.conditions_en, { nom: 'pole-' + slug(p.nom) + '-conditions_en', long: true, lignes: 6 });
     xCe.saisie.dataset.champ = 'conditions_en'; cs.conditions_en = xCe.saisie; det.appendChild(xCe.boite);
     const xAe = champReglage('« À préparer » en anglais (facultatif)', p.a_preparer_en, { nom: 'pole-' + slug(p.nom) + '-a_preparer_en', long: true, lignes: 4 });
