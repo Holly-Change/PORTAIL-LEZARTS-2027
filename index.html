@@ -480,6 +480,8 @@ body::after { content: ""; position: fixed; right: -6px; bottom: -8px; width: mi
 .langue:has(button[data-lang="en"][aria-pressed="true"])::before { transform: translateX(100%); }
 .langue button { position: relative; z-index: 1; border: 0; background: transparent; color: var(--hc-2b1a5e, #2b1a5e); border-radius: 999px; min-width: 104px; height: 40px; padding: 0 14px; font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; transition: color .25s ease; }
 .langue button[aria-pressed="true"] { color: #fff; }
+.langue button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.langue .drapeau { width: 24px; height: 16px; border-radius: 3px; box-shadow: 0 0 0 1px rgba(0, 0, 0, .15); flex: none; }   /* m2.57 : vrais drapeaux (Windows n'affiche pas les drapeaux emoji) */
 .langue button:focus-visible { outline: 3px solid var(--hc-7fe3e8, #7fe3e8); outline-offset: 2px; }
 .note-en { display: none; font-size: .92rem; line-height: 1.45; background: var(--hc-fbefcf, #fbefcf); color: var(--hc-6b4a08, #6b4a08); border-radius: 12px; padding: 10px 14px; margin: 0 0 12px; }
 html[lang=en] .note-en { display: block; }
@@ -753,7 +755,7 @@ html[data-etape] .zone-depot, html[data-etape] .ajout-photo { border-color: var(
 #ecran-0 .propulse { margin-top: 14px; }
 @media (prefers-reduced-motion: reduce) { .choix-carte { transition: none; } .choix-carte:hover { transform: none; } }
 </style>
-<script src="habillage.js?v=m2.56"></script>
+<script src="habillage.js?v=m2.57"></script>
 <script>try { Habillage.depuisMemoire('formulaire'); } catch (e) { /* habillage facultatif */ }</script>
 </head>
 <body data-titre-page="Inscriptions">
@@ -783,7 +785,7 @@ html[data-etape] .zone-depot, html[data-etape] .ajout-photo { border-color: var(
   </div>
 
   <main class="carte">
-    <div class="langue" id="langue" role="group" aria-label="Langue / Language"><button type="button" data-lang="fr" aria-pressed="true" lang="fr">🇫🇷 Français</button><button type="button" data-lang="en" aria-pressed="false" lang="en">🇬🇧 English</button></div>
+    <div class="langue" id="langue" role="group" aria-label="Langue / Language"><button type="button" data-lang="fr" aria-pressed="true" lang="fr"><svg class="drapeau" viewBox="0 0 3 2" aria-hidden="true"><rect width="1" height="2" fill="#002395"/><rect x="1" width="1" height="2" fill="#fff"/><rect x="2" width="1" height="2" fill="#ED2939"/></svg>Français</button><button type="button" data-lang="en" aria-pressed="false" lang="en"><svg class="drapeau" viewBox="0 0 60 30" aria-hidden="true"><clipPath id="drapeau-gb-t"><path d="M30,15 h30 v15 z v15 h-30 z h-30 v-15 z v-15 h30 z"/></clipPath><path d="M0,0 v30 h60 v-30 z" fill="#012169"/><path d="M0,0 L60,30 M60,0 L0,30" stroke="#fff" stroke-width="6"/><path d="M0,0 L60,30 M60,0 L0,30" clip-path="url(#drapeau-gb-t)" stroke="#C8102E" stroke-width="4"/><path d="M30,0 v30 M0,15 h60" stroke="#fff" stroke-width="10"/><path d="M30,0 v30 M0,15 h60" stroke="#C8102E" stroke-width="6"/></svg>English</button></div>
     <p class="note-en" lang="en">Some legal texts (commitments, contract) and the emails we send are in French. When a translation of the conditions exists, it is shown in English; the French text stays the reference. Our team is happy to answer any question in English.</p>
     <div class="fil-inscription" id="fil-inscription" hidden>
       <h1 class="titre-inscription">Je complète mon inscription</h1>
@@ -1469,9 +1471,9 @@ html[data-etape] .zone-depot, html[data-etape] .ajout-photo { border-color: var(
    ne jamais les renommer sans changer le script Apps Script aussi.
    ================================================================ */
 const CONFIG = {
-  version:   'm2.56',   // affiche en bas de page, doit correspondre au script
+  version:   'm2.57',   // affiche en bas de page, doit correspondre au script
   festival:  '',             // nom affiché : vient de l'habillage (réglages du client)
-  scriptUrl: 'https://script.google.com/macros/s/AKfycbxrA8B-fuNFLxkKU83vylKfuApGe05800XXqlum_I7mIRzL9VUfgC4WC9v55FTlSj12qA/exec',
+  scriptUrl: 'https://script.google.com/macros/s/A-REMPLIR-ADRESSE-DU-SCRIPT/exec',
   categories: ['Artiste', 'Atelier', 'Bien-être', 'Artisan', "Services", 'Restauration', 'Autre'],
   typesArtiste: ['Concert', 'Danse', 'Spectacle', 'Cercle de chants', 'DJ'],   // remplacés par le réglage « types_artistes »
   couleursConfettis: ['#A44FC4', '#6E5BD0', '#2BB8C4', '#F0663C', '#E0A93B'],
@@ -4425,6 +4427,7 @@ function tr(fr) {
 function traduireTexte(n) {
   const p = n.parentElement;
   if (!p || /^(SCRIPT|STYLE|TEXTAREA)$/.test(p.tagName)) return;
+  if (p.closest && p.closest('#langue, [data-sans-traduction]')) return;   // m2.57 : « Français » reste « Français »
   const dejaVu = I18N_NOEUDS.get(n);
   if (dejaVu && n.nodeValue === dejaVu.en) return;   // c'est déjà notre version anglaise
   const fr = n.nodeValue, cle = normTexte(fr);
