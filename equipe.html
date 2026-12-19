@@ -1319,7 +1319,7 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
 .choix-dans-carte { margin: 0 0 8px; padding: 10px 14px; background: #FAF8FE; border-radius: 14px; }
 @media (max-width: 640px) { .choix-ligne { grid-template-columns: 1fr; } }
 </style>
-<script src="habillage.js?v=m2.77"></script>
+<script src="habillage.js?v=m2.78"></script>
 <script>try { Habillage.depuisMemoire('portail'); } catch (e) { /* habillage facultatif */ }</script>
 <script src="questions-modele.js"></script>
 </head>
@@ -1589,8 +1589,8 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
 
 <script>
 const CLE_DOSSIER = ':' + ((typeof location !== 'undefined' && location.pathname) || '/').replace(/[^\/]*$/, '');   // m2.31 : chaque clé du navigateur porte le dossier du Portail (plusieurs Portails sur le même site)
-const VERSION_PAGE = 'm2.77';   // version de CETTE page : comparée à celle du serveur pour repérer une page restée en mémoire
-const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxrA8B-fuNFLxkKU83vylKfuApGe05800XXqlum_I7mIRzL9VUfgC4WC9v55FTlSj12qA/exec';
+const VERSION_PAGE = 'm2.78';   // version de CETTE page : comparée à celle du serveur pour repérer une page restée en mémoire
+const SCRIPT_URL = 'https://script.google.com/macros/s/A-REMPLIR-ADRESSE-DU-SCRIPT/exec';
 const STATUTS = ['À étudier', 'Accepté', "Liste d'attente", 'Refusé'];
 const STATUTS_BENEVOLES = STATUTS.concat(['Confirmé', 'Désistement']);   // un bénévole peut aussi être confirmé, ou se désister
 // Une icône aquarelle par pôle (dossier assets/ du dépôt GitHub, noms exacts des fichiers du Drive).
@@ -7755,6 +7755,8 @@ function dessinerDetail(d, listes, mode) {
   }
   // m2.15 (v3.90) : la fiche technique envoyée par l'artiste, bien visible en haut de la fiche
   if (d.fiche_technique && /^https:\/\//.test(d.fiche_technique)) grands.appendChild(grosBouton('teal', 'doc', 'Fiche technique (PDF envoyé)', d.fiche_technique, null));
+  // m2.78 : le planning du bénévole, tel qu'il le voit (son lien personnel)
+  if (genre === 'benevole' && d.lien_planning && /^https:\/\//.test(d.lien_planning)) grands.appendChild(grosBouton('teal', 'cal', 'Voir son planning', null, () => window.open(d.lien_planning, '_blank', 'noopener')));
   let activerOnglet = null;
   grands.appendChild(grosBouton('rose', 'image', genre === 'benevole' ? 'Portrait' : 'Photos', null, () => { if (activerOnglet) activerOnglet('presentation'); const c = $('carte-photos'); if (c && typeof c.scrollIntoView === 'function') c.scrollIntoView({ behavior: 'smooth', block: 'start' }); }));
   // m2.5 : deux dossiers. Administratif (privé) et Médias (photos et Fiche média, partagé en lecture seule avec la personne des réseaux sociaux)
