@@ -1505,6 +1505,8 @@ function eqDetailBenevole_(id) {
     equipes: [o.volunteer_team_1, o.volunteer_team_2].map(function (t) { return String(t || ''); }).filter(Boolean),
     motivation: String(o.volunteer_motivation || ''), dossier: String(o.drive_folder || ''), fiche: String(o.document_url || ''), fiche_pdf: lienPdfFiche_(o.document_url, o.drive_folder),
     pole_definitif: String(o.volunteer_final_team || ''),
+    // m2.78 : « Voir son planning » ouvre la page personnelle du bénévole (la même que son lien reçu par email)
+    lien_planning: (s && ['Accepté', 'Confirmé'].indexOf(String(s['Sélection'])) >= 0) ? (function () { try { return lienPlanningBenevole_(id); } catch (e) { return ''; } })() : '',
     infos: [['Si pôles complets', o.volunteer_fallback], ['Disponibilités', o.volunteer_dates], ['Hébergement', o.volunteer_lodging], ['Genre', o.volunteer_gender], ['Langues', o.volunteer_languages],
       ['Premiers secours', o.volunteer_first_aid], ['A déjà participé au festival', [o.volunteer_deja_venu, o.volunteer_deja_venu_detail].filter(Boolean).join(' : ')],
       ['Autres festivals', o.volunteer_other_festivals], ['Permis B', o.volunteer_license], ['Véhicule personnel', o.volunteer_vehicle]
