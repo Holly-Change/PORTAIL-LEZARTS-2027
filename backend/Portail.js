@@ -215,6 +215,9 @@ const TEXTES_DEFAUT = [
   // m2.15 : les relances automatiques (éteintes au départ, réglées dans la Mise en route, tâche « Les emails »)
   ['relance_dossier', '{edition} • Ton dossier final nous manque encore 📎',
     "Bonjour {prenom},\n\nPetit rappel : **ton dossier final pour « {projet} » n'est pas encore arrivé.** 📎\nLa date limite est le **{date_limite}**.\n\nTu peux le remplir avec ton lien personnel :\n[Remplir mon dossier final]({lien_final})\n\nTu l'as envoyé il y a peu ? Alors c'est tout bon, ce message s'est croisé avec le tien.\n\nÀ très vite,\nL'équipe de {edition}"],
+  // m2.73 : changement de pôle d'un participant : les réponses du nouveau pôle à compléter (email préparé, jamais envoyé seul)
+  ['complement_pole', '{edition} • Ton dossier passe dans le pôle {pole} 📎',
+    "Bonjour {prenom},\n\nTon dossier « {projet} » est maintenant dans le pôle **{pole}**.\n\nPour que tout soit prêt, il nous manque quelques réponses propres à ce pôle :\n{manquants}\n\n**Tu peux les ajouter avec ton lien personnel :**\n{lien_final}\n\nMerci et à bientôt,\nL'équipe du festival"],
   ['benevole_rappel', '{edition} • Rappel : ton créneau de demain 📅',
     "Bonjour {prenom},\n\n**Petit rappel pour demain** 📅\n\n{planning}\n\nRendez-vous 15 minutes avant le début.\nUn empêchement ? Écris vite à {contact_benevoles}.\n\nMerci, à demain !\nL'équipe de {edition}"],
   // m2.25 (comme MJ v3.102) : l'email du contrat bénévole est un texte modifiable ; le PDF du contrat est joint
@@ -1457,7 +1460,7 @@ function construireEmail_(cle, ligne) {
   const duo = String(ligne['Formule'] || '').trim() === 'Duo';
   // Email d'acceptation : lien personnel du dossier final (le code partagé n'est ajouté que s'il est encore accepté).
   // m2.21 : aperçu avant que la personne existe (« Ajouter une personne ») : le lien personnel est remplacé par {lien_personnel}, rempli à l'envoi.
-  const lienPerso = ligne.__lien_apercu ? String(ligne.__lien_apercu) : (((cle === 'acceptee' || cle === 'relance_dossier') && !estBenevole && ligne['id']) ? lienFinalPour_(ligne['id'], reglages.lien_formulaire_final) : '');
+  const lienPerso = ligne.__lien_apercu ? String(ligne.__lien_apercu) : (((cle === 'acceptee' || cle === 'relance_dossier' || cle === 'complement_pole') && !estBenevole && ligne['id']) ? lienFinalPour_(ligne['id'], reglages.lien_formulaire_final) : '');
   const codeAcces = (lienPerso && String(reglages.code_partage_actif || 'OUI').trim().toUpperCase() === 'NON') ? '' : ACCESS_CODE;
   const vars = {
     prenom: ligne['Prénom'], projet: ligne['Projet'], pole: nomAffiche_(ligne['Pôle']), email: ligne['Email'],
@@ -1468,6 +1471,7 @@ function construireEmail_(cle, ligne) {
     edition: reglages.edition || FESTIVAL, lien_final: lienPerso || reglages.lien_formulaire_final, code_acces: codeAcces,
     date_limite: reglages.date_limite_dossier, date_reponses: reglages.date_reponses,
     interventions_retenues: interventionsRetenues_(ligne),
+    manquants: cle === 'complement_pole' && ligne['id'] ? (function () { try { return (PropertiesService.getScriptProperties().getProperty(cleProp_('manq_' + ligne['id'])) || '').split('\n').filter(Boolean).map(function (x) { return '• ' + x; }).join('\n'); } catch (e) { return ''; } })() : '',   // m2.73
     limite_invite: (cle === 'final_recu' && !estBenevole) ? (function () { const x = inviteRegles_(String(ligne['Pôle'])); return x.possible && x.texte ? x.texte : ''; })() : '',
     lien_modif_invite: (cle === 'final_recu' && !estBenevole && ligne['id'] && inviteRegles_(String(ligne['Pôle'])).possible && !inviteRegles_(String(ligne['Pôle'])).passee) ? lienFinalPour_(ligne['id'], reglages.lien_formulaire_final) : '',
     lien_contrat_benevole: estBenevole ? lienContratBenevole_(ligne['id'], reglages.lien_formulaire_final) : '',

@@ -591,7 +591,7 @@ function equipe_(data) {
   if (op === 'entraide_masquer') return eqEntraideMasquer_(data);   // m2.53
   if (op === 'passerelle_listes') return eqPasserelleListes_();   // m2.50 : listes dorée et noire de l'autre festival   // m2.46 : reprendre des personnes d'un autre festival   // m2.21 : l'email « Ta place est confirmée » montré avant l'ajout
   if (op === 'contrat_envoyer') return eqVerrouille_(function () { return eqContratEnvoyer_(clean_(data.id)); });
-  if (op === 'pole_changer') return eqVerrouille_(function () { return eqChangerPole_(sess, clean_(data.id), clean_(data.pole)); });   // m2.37
+  if (op === 'pole_changer') return eqVerrouille_(function () { return eqDossierRecu_(clean_(data.id)) ? eqChangerPoleParticipant_(sess, clean_(data.id), clean_(data.pole), data.confirmer === true, data.preparer_email !== false) : eqChangerPole_(sess, clean_(data.id), clean_(data.pole)); });   // m2.37 ; m2.73 : participants aussi
   if (op === 'status') return eqVerrouille_(function () { return eqStatut_(clean_(data.id), clean_(data.piste), clean_(data.valeur)); });
   if (op === 'list_participants') return eqFiltrerListe_(sess, eqListeParticipants_());
   if (op === 'list_inscriptions') return eqFiltrerListe_(sess, eqInscriptions_());   // m2.6 : candidatures et participants dans une seule liste
@@ -824,7 +824,7 @@ const EQ_DOUBLON = /^(Nom du projet|Ton prénom|Ton nom de famille|Ton email|Ton
 const EQ_PISTES = ['Sélection', 'Dossier final', 'Paiement', 'Confirmation'];
 const EQ_LIBELLES_EMAIL = {
   recue: 'Accusé de réception', acceptee: 'Candidature acceptée', attente: "Liste d'attente",
-  refusee: 'Candidature refusée', final_recu: 'Dossier final reçu', confirmee: 'Participation confirmée', libre: 'Email libre'
+  refusee: 'Candidature refusée', final_recu: 'Dossier final reçu', confirmee: 'Participation confirmée', libre: 'Email libre', complement_pole: 'Changement de pôle : à compléter'   // m2.73
 };
 
 function eqVerrouille_(travail) {
@@ -1707,12 +1707,13 @@ function eqStatsDetail_(frais) {
 // Chaque changement est écrit dans l'onglet « Journal réglages » (jamais la valeur d'un mot de passe).
 // =====================================================================
 const EQ_ADMIN_SESSION_SECONDES = 1800;   // 30 minutes
-const EQ_TEXTES_ORDRE = ['recue', 'acceptee', 'attente', 'refusee', 'final_recu', 'confirmee', 'benevole_recue', 'benevole_acceptee', 'benevole_attente', 'benevole_refusee', 'benevole_contrat', 'benevole_planning', 'relance_dossier', 'benevole_rappel'];
+const EQ_TEXTES_ORDRE = ['recue', 'acceptee', 'attente', 'refusee', 'final_recu', 'confirmee', 'benevole_recue', 'benevole_acceptee', 'benevole_attente', 'benevole_refusee', 'benevole_contrat', 'benevole_planning', 'relance_dossier', 'benevole_rappel', 'complement_pole'];
 const EQ_LIBELLES_TEXTES = {
   recue: 'Candidature reçue (automatique)', acceptee: 'Candidature acceptée', attente: "Liste d'attente", refusee: 'Candidature refusée',
   final_recu: 'Dossier final bien reçu', confirmee: 'Participation confirmée',
   benevole_recue: 'Bénévole : bien reçu (automatique)', benevole_acceptee: 'Bénévole : accepté', benevole_attente: "Bénévole : liste d'attente", benevole_refusee: 'Bénévole : refusé', benevole_contrat: 'Bénévole : son contrat à signer (avec le PDF)', benevole_planning: 'Bénévole : son planning (avec le fichier agenda)',
-  relance_dossier: 'Rappel automatique : dossier final pas encore reçu', benevole_rappel: 'Bénévole : rappel la veille du créneau (automatique)'
+  relance_dossier: 'Rappel automatique : dossier final pas encore reçu', benevole_rappel: 'Bénévole : rappel la veille du créneau (automatique)',
+  complement_pole: 'Changement de pôle : réponses à compléter (préparé, jamais envoyé seul)'   // m2.73
 };
 const EQ_REGLAGES_EQUIPE = {
   formulaires_publics: 'oui_non',   // m2.33
@@ -3912,4 +3913,106 @@ function eqTypeAtelierChanger_(id, type) {
   f.getRange(rang, col).setValue(type === '2' ? t.nom2 : t.nom1);
   cacheInvalider_();
   return { ok: true, type_atelier: eqTypeAtelierInfo_(id) };
+}
+
+// =====================================================================
+// m2.73 (décidé le 10 déc, fait le 19 déc) : CHANGER DE PÔLE un PARTICIPANT (dossier final reçu).
+// 1) Aperçu (confirmer: false) : ce qui manquera dans le nouveau pôle, et ce qui n'y a pas de colonne (gardé en note).
+// 2) Confirmé : la ligne passe dans l'onglet du nouveau pôle (colonnes communes reprises). Avant, une copie complète de l'ancienne ligne
+//    est gardée dans l'onglet « Changements de pôle » : rien n'est perdu. Suivi, Candidatures, « Toutes les inscriptions » et dossier Drive suivent. Noté.
+// 3) S'il manque des réponses : un email « complète ton dossier » est PRÉPARÉ (jamais envoyé seul), avec le lien personnel ; le lien personnel
+//    montre les questions du nouveau pôle (besoins techniques), à remplir.
+// =====================================================================
+const ONGLET_CHANGEMENTS_POLE = 'Changements de pôle';
+const POLE_CHANGE_SYSTEME = ['category', 'name', 'drive_folder', 'media_folder', 'document_url', 'submission_id', 'timestamp', 'consent'];
+function eqPoleChangeManques_(cible, ligne) {
+  const tabC = TABS[cible];
+  const colsC = columnsFor_(tabC).map(function (c) { return c.key; });
+  const imp = (CONTENU_TECH_POLE[tabC] || []).slice();
+  if (cible === 'Artiste') imp.unshift('artist_type'); else imp.unshift('title_pro');
+  if (tabC === 'Ateliers') imp.unshift('atelier_type');
+  const lib = {}; CONTENU_TECH.forEach(function (c) { lib[c[0]] = c[2]; });
+  return imp.filter(function (k) { return colsC.indexOf(k) >= 0 && !String(ligne[k] == null ? '' : ligne[k]).trim(); })
+    .map(function (k) { const col = columnsFor_(tabC).filter(function (c) { return c.key === k; })[0]; return { key: k, label: lib[k] || (col ? col.label : k) }; });
+}
+function eqChangerPoleParticipant_(sess, id, nouveau, confirmer, preparerEmail) {
+  const x = eqDossierRecu_(id);
+  if (!x) return { ok: false, error: 'Dossier final introuvable.' };
+  const cible = eqPoleNom_(nouveau);
+  if (!cible || CATEGORIES.indexOf(cible) < 0) return { ok: false, error: 'Pôle inconnu.' };
+  if (cible === x.pole) return { ok: false, error: 'La fiche est déjà dans ce pôle.' };
+  if (cible === POLE_BENEVOLE || x.pole === POLE_BENEVOLE || !TABS[cible] || TABS[cible] === 'Bénévoles') return { ok: false, error: 'Les bénévoles ne changent pas de pôle ici.' };
+  const classeur = classeur_(), tabA = x.tab, tabC = TABS[cible];
+  const colsA = columnsFor_(tabA), colsC = columnsFor_(tabC);
+  const clesC = colsC.map(function (c) { return c.key; });
+  // ce qui n'a pas de colonne dans le nouveau pôle (et n'est pas vide) : gardé en note sur la nouvelle ligne
+  const perdus = colsA.filter(function (c) { return clesC.indexOf(c.key) < 0 && String(x.ligne[c.key] == null ? '' : x.ligne[c.key]).trim(); })
+    .map(function (c) { return { key: c.key, label: c.label, valeur: String(x.ligne[c.key]) }; });
+  const manques = eqPoleChangeManques_(cible, x.ligne);
+  if (!confirmer) return { ok: true, apercu: true, avant: x.pole, pole: cible, projet: x.d.projet, manques: manques, perdus: perdus.map(function (p) { return { label: p.label, valeur: p.valeur.slice(0, 200) }; }) };
+  // 1) copie complète de l'ancienne ligne (rien n'est perdu)
+  const fA = classeur.getSheetByName(tabA);
+  const valsA = fA.getDataRange().getValues(), HA = valsA[0];
+  const iRef = HA.indexOf('Référence d’inscription');
+  let rangA = -1; for (let i = 1; i < valsA.length; i++) if (valsA[i][iRef] === id) { rangA = i + 1; break; }
+  if (rangA < 0) return { ok: false, error: 'Ligne du dossier introuvable.' };
+  const quand = Utilities.formatDate(new Date(), 'Europe/Paris', 'dd/MM/yyyy HH:mm'), PAR = sess.nom || (sess.id === 'commun' ? 'Orga' : 'Équipe');
+  const arch = creerOnglet_(classeur, ONGLET_CHANGEMENTS_POLE, ['Date', 'Id', 'Ancien pôle', 'Nouveau pôle', 'Projet', 'Par', 'Ancienne ligne complète (JSON)'], []);
+  const ancienne = {}; HA.forEach(function (h, j) { if (h) ancienne[h] = valsA[rangA - 1][j] instanceof Date ? Utilities.formatDate(valsA[rangA - 1][j], 'Europe/Paris', 'dd/MM/yyyy HH:mm') : valsA[rangA - 1][j]; });
+  arch.appendRow([quand, id, x.pole, cible, x.d.projet, PAR, JSON.stringify(ancienne).slice(0, 49000)]);
+  // 2) la nouvelle ligne dans l'onglet du nouveau pôle
+  const fC = ensureSheet_(classeur, tabC);
+  const HC = fC.getRange(1, 1, 1, fC.getLastColumn()).getValues()[0];
+  const ligneC = HC.map(function (h) {
+    const col = colsC.filter(function (c) { return c.label === h; })[0];
+    if (!col) return '';
+    if (col.key === 'category') return cible;
+    const j = HA.indexOf(h);
+    if (j >= 0) return valsA[rangA - 1][j];
+    const ca = colsA.filter(function (c) { return c.key === col.key; })[0];
+    if (ca) { const k = HA.indexOf(ca.label); if (k >= 0) return valsA[rangA - 1][k]; }
+    return '';
+  });
+  fC.appendRow(ligneC);
+  const rangC = fC.getLastRow();
+  if (perdus.length) { try { fC.getRange(rangC, Math.max(1, HC.indexOf(colsC.filter(function (c) { return c.key === 'name'; })[0].label) + 1)).setNote('Venu de « ' + nomAffiche_(x.pole) + ' » le ' + quand + '. Réponses sans colonne ici :\n' + perdus.map(function (p) { return p.label + ' : ' + p.valeur; }).join('\n').slice(0, 20000)); } catch (e) { /* note facultative */ } }
+  // 3) l'ancienne ligne quitte l'onglet de l'ancien pôle (sa copie complète est dans « Changements de pôle »)
+  fA.deleteRow(rangA);
+  // 4) Suivi, Candidatures, Toutes les inscriptions : le pôle suit
+  const majPole = function (nomOnglet, cleId, clePole) {
+    const f = classeur.getSheetByName(nomOnglet); if (!f || f.getLastRow() < 2) return;
+    const H = f.getRange(1, 1, 1, f.getLastColumn()).getValues()[0], iI = H.indexOf(cleId), iP = H.indexOf(clePole);
+    if (iI < 0 || iP < 0) return;
+    const ids = f.getRange(2, iI + 1, f.getLastRow() - 1, 1).getValues();
+    for (let i = 0; i < ids.length; i++) if (String(ids[i][0]) === id) f.getRange(i + 2, iP + 1).setValue(cible);
+  };
+  majPole(P_TABS.SUIVI, 'id', 'Pôle');
+  majPole(P_TABS.CANDIDATURES, 'id', 'Pôle');
+  try { const colCat = columnsFor_('Toutes les inscriptions').filter(function (c) { return c.key === 'category'; })[0]; majPole('Toutes les inscriptions', 'Référence d’inscription', colCat ? colCat.label : 'Catégorie'); } catch (e) { /* onglet absent */ }
+  // 5) dossier Drive : déplacé dans « Candidatures/<nouveau pôle> » (jamais copié ni supprimé)
+  let noteDrive = '';
+  try {
+    const cand = classeur.getSheetByName(P_TABS.CANDIDATURES), H = CANDIDATURES_HEADERS;
+    let url = '';
+    if (cand && cand.getLastRow() >= 2) cand.getRange(2, 1, cand.getLastRow() - 1, H.length).getValues().some(function (v) { if (String(v[H.indexOf('id')]) === id) { url = String(v[H.indexOf('Dossier Drive')] || ''); return true; } return false; });
+    if (url) folderFromUrl_(url).moveTo(subfolder_(subfolder_(racineEdition_(), 'Candidatures'), cible.replace(/[\\\/:*?"<>|]/g, '-')));
+  } catch (err) { noteDrive = ' (dossier Drive non déplacé : ' + err.message + ')'; }
+  // 6) la fiche (Doc et PDF) refaite avec le nouveau pôle, mêmes liens
+  try { const nl = existingRow_(classeur, tabC, id); if (nl) reconstruireUneFiche_(classeur, tabC, nl); } catch (err) { Logger.log('Changer de pôle : fiche : ' + err.message); }
+  // 7) journal
+  try {
+    const f = creerOnglet_(classeur, ONGLET_MODIFS, ['Date', 'Id', 'Pôle', 'Projet', 'Champ', 'Avant', 'Après', 'Par'], []);
+    f.appendRow([quand, id, cible, x.d.projet, 'Pôle (dossier final reçu)', x.pole, cible + noteDrive + (manques.length ? ' · à compléter : ' + manques.map(function (m) { return m.label; }).join(', ') : ''), PAR]);
+  } catch (err) { Logger.log('Changer de pôle : journal : ' + err.message); }
+  // 8) email préparé s'il manque des réponses (jamais envoyé seul)
+  let email = false;
+  if (manques.length && preparerEmail) {
+    try {
+      PropertiesService.getScriptProperties().setProperty(cleProp_('manq_' + id), manques.map(function (m) { return m.label; }).join('\n'));
+      const s = trouverSuivi_(id);
+      if (s) { const r = preparerEmail_('complement_pole', s); email = !!(r !== false); }
+    } catch (err) { Logger.log('Changer de pôle : email : ' + err.message); }
+  }
+  cacheInvalider_();
+  return { ok: true, pole: cible, avant: x.pole, note: noteDrive, manques: manques, email_prepare: email };
 }
