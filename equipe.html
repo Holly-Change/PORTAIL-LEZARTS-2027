@@ -985,6 +985,8 @@ li .ico-btn img { width: 24px; height: 24px; }
 .bplan-colonne.couleur-6 .bplan-colonne-tete { background: linear-gradient(180deg, #5BC3DE, #8ED7EA); color: #10313B; box-shadow: 0 10px 22px rgba(91, 195, 222, .3); }
 .bplan-colonne-tete h2 { margin: 0; font-size: 1.25rem; color: inherit; }
 .bplan-colonne-tete { min-height: 104px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between; }   /* m2.79 : en-têtes de même hauteur, créneaux alignés */
+.plan-colonnes .plan-lieu { display: none; }   /* m2.81 : le lieu est déjà dans l'en-tête de la colonne */
+.plan-colonnes .plan-carte { width: 100%; }
 .bplan-chip-nom { border: 0; background: none; padding: 0; font: inherit; font-weight: 700; color: inherit; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
 .bplan-wa { border-radius: 14px; background: #fff; box-shadow: 0 6px 16px rgba(95, 107, 216, .08); padding: 8px 12px; }
 .bplan-wa summary { cursor: pointer; display: flex; align-items: center; gap: 8px; font-weight: 700; color: #1F7A4A; min-height: 40px; }
@@ -1329,6 +1331,10 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
 .repas-chiffre.c3 { background: linear-gradient(135deg, #4FBFAE, #3BA597); }
 .repas-legende { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 12px; }
 .repas-legende-titre { font-weight: 700; margin-right: 4px; }
+.groupe-pastille { display: inline-flex; align-items: center; gap: 4px; padding: 4px 12px; border-radius: 999px; background: #EEF0FB; color: #3E4470; font-weight: 600; }   /* m2.81 */
+.groupe-pastille.benevole { background: #FAD3E1; color: #9C2D57; }
+.repas-groupes { font-size: .88rem; font-weight: 600; color: #3E4470; margin-bottom: 4px; }
+.repas-note { margin: -4px 0 12px; font-size: .88rem; }
 .reg-pastille { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px 4px 8px; border-radius: 999px; font-weight: 700; font-size: .92rem; border: 1.5px solid transparent; }
 .reg-ico { font-size: 1.05rem; }
 .reg-classique { background: #EEF0F7; color: #3E4470; }
@@ -1381,7 +1387,7 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
 .choix-dans-carte { margin: 0 0 8px; padding: 10px 14px; background: #FAF8FE; border-radius: 14px; }
 @media (max-width: 640px) { .choix-ligne { grid-template-columns: 1fr; } }
 </style>
-<script src="habillage.js?v=m2.80"></script>
+<script src="habillage.js?v=m2.81"></script>
 <script>try { Habillage.depuisMemoire('portail'); } catch (e) { /* habillage facultatif */ }</script>
 <script src="questions-modele.js"></script>
 </head>
@@ -1653,8 +1659,8 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
 
 <script>
 const CLE_DOSSIER = ':' + ((typeof location !== 'undefined' && location.pathname) || '/').replace(/[^\/]*$/, '');   // m2.31 : chaque clé du navigateur porte le dossier du Portail (plusieurs Portails sur le même site)
-const VERSION_PAGE = 'm2.80';   // version de CETTE page : comparée à celle du serveur pour repérer une page restée en mémoire
-const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxrA8B-fuNFLxkKU83vylKfuApGe05800XXqlum_I7mIRzL9VUfgC4WC9v55FTlSj12qA/exec';
+const VERSION_PAGE = 'm2.81';   // version de CETTE page : comparée à celle du serveur pour repérer une page restée en mémoire
+const SCRIPT_URL = 'https://script.google.com/macros/s/A-REMPLIR-ADRESSE-DU-SCRIPT/exec';
 const STATUTS = ['À étudier', 'Accepté', "Liste d'attente", 'Refusé'];
 const STATUTS_BENEVOLES = STATUTS.concat(['Confirmé', 'Désistement']);   // un bénévole peut aussi être confirmé, ou se désister
 // Une icône aquarelle par pôle (dossier assets/ du dépôt GitHub, noms exacts des fichiers du Drive).
@@ -2570,8 +2576,9 @@ function planEditeurDOM() {
 }
 function dessinerPlanning() {
   const zone = $('vue-planning'); zone.textContent = '';
-  const c = el('div', 'bloc plan-bloc'); c.id = 'plan-bloc'; zone.appendChild(c);
-  c.appendChild(el('h2', '', 'Planning festival'));
+  const pg = el('div', 'page'); zone.appendChild(pg);   // m2.81 : page centrée avec titre, comme les autres
+  pg.appendChild(titrePageSvg('<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"/>', 'Planning festival', 'Le programme jour par jour, lieu par lieu'));
+  const c = el('div', 'bloc plan-bloc'); c.id = 'plan-bloc'; pg.appendChild(c);
   if (!planDonnees) { c.appendChild(el('p', 'compte', 'Chargement…')); chargerPlanning().then(() => { if (vue === 'planning') dessinerPlanning(); }); return; }
   const al = planCompterAlertes();
   c.appendChild(barrePublication(planDonnees.publication, al.rouge, (r) => { planDonnees.publication = r.publication; dessinerPlanning(); }));
@@ -2591,7 +2598,8 @@ function dessinerPlanning() {
   if (planEditeur) c.appendChild(planEditeurDOM());
   const jours = el('div', 'plan-jours', ''); jours.id = 'plan-jours';
   planDonnees.jours.forEach((j) => {
-    const b = document.createElement('button'); b.type = 'button'; b.dataset.jour = j; b.textContent = planNomJour(j); b.setAttribute('aria-pressed', j === planJour ? 'true' : 'false');
+    const nbJ = planDonnees.creneaux.filter((x) => x.jour === j && x.statut !== 'annulé').length;
+    const b = document.createElement('button'); b.type = 'button'; b.dataset.jour = j; b.textContent = planNomJour(j) + (nbJ ? ' · ' + nbJ : ''); b.setAttribute('aria-pressed', j === planJour ? 'true' : 'false');   // m2.81 : le nombre de créneaux du jour
     b.addEventListener('click', () => { planJour = j; dessinerPlanning(); });
     jours.appendChild(b);
   });
@@ -2599,7 +2607,17 @@ function dessinerPlanning() {
   const liste = el('div', '', ''); liste.id = 'plan-liste';
   const duJour = planDonnees.creneaux.filter((x) => x.jour === planJour).sort((a, b) => (a.debut + a.fin).localeCompare(b.debut + b.fin));
   if (!duJour.length) liste.appendChild(el('p', 'compte', 'Aucun créneau ce jour-là.'));
-  duJour.forEach((x) => liste.appendChild(planCarte(x)));
+  // m2.81 : une colonne par lieu (en-têtes de même hauteur), les créneaux dans l'ordre des heures
+  const lieuxJ = duJour.map((x) => x.lieu_nom || 'Lieu à choisir').filter((x, i, t) => t.indexOf(x) === i);
+  const grille = el('div', 'bplan-colonnes plan-colonnes');
+  lieuxJ.forEach((ln, k) => {
+    const col = el('section', 'bplan-colonne couleur-' + (k % 7)); col.setAttribute('aria-label', ln);
+    const cr = duJour.filter((x) => (x.lieu_nom || 'Lieu à choisir') === ln);
+    const tete = el('div', 'bplan-colonne-tete'); tete.appendChild(el('h2', '', ln)); tete.appendChild(el('p', 'bplan-compte', cr.filter((x) => x.statut !== 'annulé').length + ' créneau' + (cr.length > 1 ? 'x' : ''))); col.appendChild(tete);
+    cr.forEach((x) => col.appendChild(planCarte(x)));
+    grille.appendChild(col);
+  });
+  liste.appendChild(grille);
   c.appendChild(liste);
 }
 // ---- Lieux et infos
@@ -3152,6 +3170,8 @@ function regimeClasse(nom) {
   if (/classique|normal|omnivore|^$/.test(n)) return { c: 'reg-classique', i: '🍽️' };
   return { c: 'reg-autre', i: '✳️' };
 }
+// m2.81 : qui mange (artistes, ateliers, bénévoles…) : un libellé court par groupe
+function groupeRepas(pole) { return pole === 'Bénévole' ? '🙋 Bénévoles' : nomPole(pole); }
 function pastilleRegime(nom, nb) {
   const r = regimeClasse(nom); const p = el('span', 'reg-pastille ' + r.c);
   p.appendChild(el('span', 'reg-ico', r.i)); p.appendChild(el('span', '', (nb !== undefined ? nb + ' ' : '') + String(nom || 'Classique').toLowerCase()));
@@ -3177,6 +3197,12 @@ async function dessinerRepas() {
   resume.appendChild(carteChiffre(r.personnes.length, r.personnes.length > 1 ? 'personnes' : 'personne', 'c2'));
   resume.appendChild(carteChiffre(r.jours.length, r.jours.length > 1 ? 'jours' : 'jour', 'c3'));
   z.appendChild(resume);
+  // m2.81 : les repas par groupe (artistes, ateliers, bénévoles…), sur tout le festival
+  const parGroupe = {}; r.jours.forEach((j) => r.repas.forEach((x) => { const g = r.par_jour[j][x].groupes || {}; Object.keys(g).forEach((k) => { parGroupe[k] = (parGroupe[k] || 0) + g[k]; }); }));
+  const lg = el('div', 'repas-legende'); lg.appendChild(el('span', 'repas-legende-titre', 'Qui mange, sur tous les repas :'));
+  Object.keys(parGroupe).sort((a, b) => parGroupe[b] - parGroupe[a]).forEach((k) => { const p0 = el('span', 'groupe-pastille' + (k === 'Bénévole' ? ' benevole' : '')); p0.appendChild(el('strong', '', String(parGroupe[k]))); p0.appendChild(document.createTextNode(' ' + groupeRepas(k))); lg.appendChild(p0); });
+  z.appendChild(lg);
+  z.appendChild(el('p', 'meta repas-note', 'Bénévoles : comptés d’après leur planning (un repas quand un créneau couvre l’heure du repas : petit-déjeuner 7 h à 10 h, déjeuner 11 h 30 à 14 h 30, dîner 18 h 30 à 21 h 30), régime non précisé. Invités : leur pass ne comprend pas les repas, ils ne sont pas comptés.'));
   const leg = el('div', 'repas-legende'); leg.appendChild(el('span', 'repas-legende-titre', 'Régimes, sur tous les repas :'));
   Object.keys(parRegime).sort((a, b) => parRegime[b] - parRegime[a]).forEach((k) => leg.appendChild(pastilleRegime(k, parRegime[k])));
   z.appendChild(leg);
@@ -3192,6 +3218,7 @@ async function dessinerRepas() {
       const c = r.par_jour[j][x]; const ligne = el('div', 'repas-ligne' + (c.total ? '' : ' vide'));
       ligne.appendChild(el('span', 'repas-ico', repasIcone(x)));
       const mid = el('div', 'repas-mid'); mid.appendChild(el('span', 'repas-nom', x));
+      const gr = c.groupes || {}; if (Object.keys(gr).length) mid.appendChild(el('div', 'repas-groupes', Object.keys(gr).sort((a, b) => gr[b] - gr[a]).map((k) => gr[k] + ' ' + groupeRepas(k).toLowerCase()).join(' · ')));   // m2.81
       const pas = el('div', 'repas-pastilles'); Object.keys(c.regimes).sort((a, b) => c.regimes[b] - c.regimes[a]).forEach((g) => pas.appendChild(pastilleRegime(g, c.regimes[g]))); mid.appendChild(pas);
       ligne.appendChild(mid); ligne.appendChild(el('strong', 'repas-nb', String(c.total)));
       carteJ.appendChild(ligne);
