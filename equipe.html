@@ -158,7 +158,7 @@ main { padding: 0 0 40px; min-width: 0; }
 .rapide-groupe .etiquette { font-weight: 800; margin-right: 2px; }
 .puce.planning-oui { background: #DDF2F6; color: #1A6378; }
 .puce.planning-non { background: #FFF1E0; color: #8A4F00; border: 1px dashed #F0AE55; }
-.btn-planning { background: #DDF2F6; color: #1A6378; border-color: transparent; text-decoration: none; padding: 7px 14px; font-size: .9rem; }
+.liens a.btn-planning { background: #DDF2F6; color: #1A6378; border-color: #A9D9E6; }   /* m2.80 : clair sur clair, lisible */
 .barre-liste .recherche { flex: 1 1 auto; min-width: 0; }
 .btn-filtres { flex: 0 0 auto; border: 2px solid var(--ligne); background: var(--carte); border-radius: 12px; padding: 10px 16px; font: inherit; font-weight: 700; color: var(--navy); cursor: pointer; }
 .btn-filtres:hover, .btn-filtres[aria-expanded="true"] { border-color: var(--hc-b9a5e3, #b9a5e3); }
@@ -1381,7 +1381,7 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
 .choix-dans-carte { margin: 0 0 8px; padding: 10px 14px; background: #FAF8FE; border-radius: 14px; }
 @media (max-width: 640px) { .choix-ligne { grid-template-columns: 1fr; } }
 </style>
-<script src="habillage.js?v=m2.79"></script>
+<script src="habillage.js?v=m2.80"></script>
 <script>try { Habillage.depuisMemoire('portail'); } catch (e) { /* habillage facultatif */ }</script>
 <script src="questions-modele.js"></script>
 </head>
@@ -1637,7 +1637,7 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
     <section id="vue-stats" hidden>
       <div class="page">
         <div class="titre-page">
-          <div class="rond" data-ico="STATS.png"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/></svg></div>
+          <div class="rond" data-ico="STATS.png"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12c.552 0 1.005-.449.95-.998a10 10 0 0 0-8.953-8.951c-.55-.055-.998.398-.998.95v8a1 1 0 0 0 1 1z"/><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/></svg></div>
           <div><h1>Statistiques</h1><p>Candidatures, dossiers, emails et utilisation du Portail</p></div>
         </div>
         <div class="outils"><button class="btn btn-doux-clair" type="button" id="stats-actualiser">Actualiser les chiffres</button><span class="compte" id="stats-calcule"></span></div>
@@ -1653,8 +1653,8 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
 
 <script>
 const CLE_DOSSIER = ':' + ((typeof location !== 'undefined' && location.pathname) || '/').replace(/[^\/]*$/, '');   // m2.31 : chaque clé du navigateur porte le dossier du Portail (plusieurs Portails sur le même site)
-const VERSION_PAGE = 'm2.79';   // version de CETTE page : comparée à celle du serveur pour repérer une page restée en mémoire
-const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxrA8B-fuNFLxkKU83vylKfuApGe05800XXqlum_I7mIRzL9VUfgC4WC9v55FTlSj12qA/exec';
+const VERSION_PAGE = 'm2.80';   // version de CETTE page : comparée à celle du serveur pour repérer une page restée en mémoire
+const SCRIPT_URL = 'https://script.google.com/macros/s/A-REMPLIR-ADRESSE-DU-SCRIPT/exec';
 const STATUTS = ['À étudier', 'Accepté', "Liste d'attente", 'Refusé'];
 const STATUTS_BENEVOLES = STATUTS.concat(['Confirmé', 'Désistement']);   // un bénévole peut aussi être confirmé, ou se désister
 // Une icône aquarelle par pôle (dossier assets/ du dépôt GitHub, noms exacts des fichiers du Drive).
@@ -2321,7 +2321,7 @@ function dessinerBPlanning() {
   const zone = $('vue-bplanning'); zone.textContent = '';
   const page = el('div', 'page'); zone.appendChild(page);
   const tp = el('div', 'titre-page');
-  const rd = el('div', 'rond'); rd.setAttribute('aria-hidden', 'true'); rd.dataset.ico = 'CALENDAR.png'; tp.appendChild(rd);
+  const rd = el('div', 'rond'); rd.setAttribute('aria-hidden', 'true'); rd.dataset.ico = 'CALENDAR.png'; rd.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"/></svg>'; tp.appendChild(rd);   // m2.80 : l'icône du titre (le rond était vide)
   const tt = el('div', ''); tt.appendChild(el('h1', '', 'Planning des bénévoles')); tt.appendChild(el('p', '', 'Les créneaux de chaque équipe, jour par jour'));
   tp.appendChild(tt); page.appendChild(tp);
   if (!bplanDonnees) { page.appendChild(el('p', 'compte', 'Chargement…')); chargerBPlanning().then((r) => { if (vue === 'bplanning') { if (r && !r.ok) { page.appendChild(el('p', 'message ko', r.error || 'Impossible de charger le planning.')); } else dessinerBPlanning(); } }); return; }
@@ -6950,7 +6950,7 @@ function dessinerBenevoles() {
     else if (['Accepté', 'Confirmé'].indexOf(statutDe(i)) >= 0) c3.appendChild(puce('Sans créneau', 'planning-non'));
     const c4 = document.createElement('div'); c4.className = 'liens';
     c4.appendChild(ouvrirLigne('benevole', i));
-    if (i.lien_planning && /^https:\/\//.test(i.lien_planning)) { const ap = el('a', 'btn btn-planning', '📅 Planning'); ap.href = i.lien_planning; ap.target = '_blank'; ap.rel = 'noopener'; c4.appendChild(ap); }
+    if (i.lien_planning && /^https:\/\//.test(i.lien_planning)) { const ap = el('a', 'btn-planning', '📅 Planning'); ap.href = i.lien_planning; ap.target = '_blank'; ap.rel = 'noopener'; c4.appendChild(ap); }
     const fiche = lienSur(i.fiche, 'Fiche'); if (fiche) c4.appendChild(fiche);
     const dossier = lienSur(i.dossier, 'Dossier'); if (dossier) c4.appendChild(dossier);
     ligne.appendChild(c1); ligne.appendChild(c2); ligne.appendChild(c3); ligne.appendChild(c4);
