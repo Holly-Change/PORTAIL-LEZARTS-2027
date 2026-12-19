@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" class="theme-festival">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -196,7 +196,7 @@ html.theme-festival { --creme: #FAF9F7; --encre: #2F2E38; --doux: #6E6C78; --tra
   </div>
   <div class="entete-liste" id="entete-liste" aria-hidden="true"></div>
   <div class="liste" id="grille" aria-live="polite"></div>
-  <p class="vide-liste" id="chargement">Chargement des annonces…</p>
+  <p class="vide-liste" id="chargement"><span class="tourne" aria-hidden="true"></span> Chargement des annonces…</p>
 </main>
 <footer>Le téléphone et l’email ne s’affichent qu’au clic, pour éviter les robots. Chaque auteur peut modifier ou retirer son annonce avec le lien reçu par email.</footer>
 
@@ -493,19 +493,30 @@ function confettis() { return;   // pas de confettis (Holly : pas une fête d'en
   let t = 0; (function pas() { x.clearRect(0, 0, cv.width, cv.height); ps.forEach((p) => { p.x += p.vx; p.y += p.vy; p.vy += .45; p.a += .2; x.save(); x.translate(p.x, p.y); x.rotate(p.a); x.fillStyle = p.c; x.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2); x.restore(); }); if (++t < 110) requestAnimationFrame(pas); else x.clearRect(0, 0, cv.width, cv.height); })();
 }
 // --- couleurs et logo du festival (config publique), puis les annonces
-async function charger() {
-  if (DEMO) { ANNONCES = EXEMPLES; dessiner(); return; }
-  let r = null; try { r = await appel({ kind: 'entraide_liste' }); } catch (e) { r = null; }
-  if (!r || !r.ok) { $('chargement').textContent = 'La page ne répond pas pour le moment. Réessaie dans un instant.'; return; }
+// m2.75 : la page s'affiche tout de suite avec la dernière liste gardée dans ce navigateur, puis se met à jour.
+const CLE_CACHE = 'entraide_cache_v1:' + location.pathname.replace(/[^\/]*$/, '');
+const CLE_SCRIPT = 'entraide_script_v1:' + location.pathname.replace(/[^\/]*$/, '');
+function lireCache(cle) { try { return JSON.parse(localStorage.getItem(cle) || 'null'); } catch (e) { return null; } }
+function garderCache(cle, v) { try { localStorage.setItem(cle, JSON.stringify(v)); } catch (e) { /* stockage plein ou bloqué : rien */ } }
+function appliquer(r) {
   PREUVE = r.preuve; texte($('nom-festival'), r.festival);
   if (r.habillage) HAB = r.habillage;   // m2.72 : les couleurs et le logo arrivent avec la liste (un seul appel)
+  if (r.couleurs !== 'festival') document.documentElement.classList.remove('theme-festival');
   couleurs(HAB, r.couleurs === 'festival');
   if (r.texte) texte($('accroche'), r.texte);   // m2.69 : le texte d'accueil s'affiche (il était resté dans un commentaire)
   LIEU = r.lieu || ''; PJ = r.premier_jour || ''; DJ = r.dernier_jour || ''; datesParDefaut(); majTrajets();   // m2.69
   { const df = datesFestival(); texte($('dates-festival'), df ? df.charAt(0).toUpperCase() + df.slice(1) : ''); $('dates-festival').hidden = !df; }   // m2.72 : dates sous le nom
   if (HAB && HAB.logo) $('soleil').hidden = true;   // m2.72 : le logo remplace le petit soleil
-  if (!r.ouvert) { $('chargement').textContent = 'La page Entraide n’est pas encore ouverte. Reviens bientôt !'; $('btn-publier').hidden = true; return; }
+  if (!r.ouvert) { $('chargement').hidden = false; $('chargement').textContent = 'La page Entraide n’est pas encore ouverte. Reviens bientôt !'; $('btn-publier').hidden = true; return; }
+  $('btn-publier').hidden = false;
   ANNONCES = r.annonces; dessiner();
+}
+async function charger() {
+  if (DEMO) { ANNONCES = EXEMPLES; dessiner(); return; }
+  let r = null; try { r = await appel({ kind: 'entraide_liste' }); } catch (e) { r = null; }
+  if (!r || !r.ok) { if (!ANNONCES.length) $('chargement').textContent = 'La page ne répond pas pour le moment. Réessaie dans un instant.'; return; }
+  appliquer(r);
+  garderCache(CLE_CACHE, r);   // la prochaine visite s'affiche sans attendre
 }
 // Les couleurs du festival : d'abord celles gardées par le Portail dans ce navigateur, puis celles du script.
 function couleurs(h, festival) { if (festival) document.documentElement.classList.add('theme-festival'); if (!h) return; if (h.logo) { $('logo').src = h.logo; $('logo').hidden = false; } if (!festival) return; const r = document.documentElement.style, k = h.couleurs || h;   /* m2.70 : les couleurs sont dans habillage.couleurs */ if (k.principale) r.setProperty('--p', k.principale); if (k.secondaire) r.setProperty('--s', k.secondaire); if (k.accent) r.setProperty('--a', k.accent); if (h.logo) { $('logo').src = h.logo; $('logo').hidden = false; } }
@@ -516,7 +527,11 @@ document.querySelectorAll('[data-icone]').forEach((e) => { e.outerHTML = ICONES[
 libelles();   // m2.69 : le bon formulaire (covoiturage) dès le départ
 (async function () {
   if (DEMO) { $('bandeau-demo').hidden = false; charger(); return; }
-  SCRIPT = await adresseScript();
+  // m2.75 : la dernière liste s'affiche d'abord ; l'adresse du script gardée évite d'attendre la page du formulaire
+  { const c = lireCache(CLE_CACHE); if (c && c.ok) { try { appliquer(c); } catch (e) { /* liste gardée illisible : on attend la vraie */ } } }
+  SCRIPT = lireCache(CLE_SCRIPT) || '';
+  const adresse = adresseScript().then((a) => { if (a) garderCache(CLE_SCRIPT, a); return a; });
+  if (!SCRIPT) SCRIPT = await adresse;
   if (!SCRIPT) { DEMO = true; $('bandeau-demo').hidden = false; charger(); return; }
   // m2.72 : plus rapide : la liste porte les couleurs (plus d'appel « config ») ; « mon annonce » est demandée en même temps
   const mienne = JETON ? appel({ kind: 'entraide_mienne', jeton: JETON }).catch(() => null) : null;
