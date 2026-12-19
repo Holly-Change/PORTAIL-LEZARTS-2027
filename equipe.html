@@ -1292,6 +1292,11 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
 .demo-accueil-carte p { margin: 0 0 18px; color: #6B6E8C; }
 .demo-accueil-carte .btn-demo { width: 100%; }
 .lien-demo { margin-top: 12px; border: 0; background: none; font: inherit; color: #5A4BB8; text-decoration: underline; cursor: pointer; min-height: 40px; }
+/* m2.73 : changer de pôle un participant, aperçu */
+.pole-apercu { background: #FAF8FE; border-radius: 14px; padding: 12px 16px; margin: 10px 0; }
+.pole-apercu ul { margin: 4px 0 10px 18px; padding: 0; }
+.pole-apercu-titre { font-weight: 700; margin: 8px 0 2px; }
+.pole-apercu-case { display: flex; gap: 8px; align-items: flex-start; margin: 10px 0; }
 /* m2.64 : repas */
 .repas-totaux, .repas-personnes { border-collapse: collapse; width: 100%; margin: 12px 0 20px; background: #fff; border-radius: 12px; overflow: hidden; }
 .repas-totaux th, .repas-totaux td, .repas-personnes th, .repas-personnes td { padding: 8px 10px; border-bottom: 1px solid var(--ligne, #e6e3ef); text-align: left; font-size: 15px; vertical-align: top; }
@@ -1313,7 +1318,7 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
 .choix-dans-carte { margin: 0 0 8px; padding: 10px 14px; background: #FAF8FE; border-radius: 14px; }
 @media (max-width: 640px) { .choix-ligne { grid-template-columns: 1fr; } }
 </style>
-<script src="habillage.js?v=m2.72"></script>
+<script src="habillage.js?v=m2.73"></script>
 <script>try { Habillage.depuisMemoire('portail'); } catch (e) { /* habillage facultatif */ }</script>
 <script src="questions-modele.js"></script>
 </head>
@@ -1583,8 +1588,8 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
 
 <script>
 const CLE_DOSSIER = ':' + ((typeof location !== 'undefined' && location.pathname) || '/').replace(/[^\/]*$/, '');   // m2.31 : chaque clé du navigateur porte le dossier du Portail (plusieurs Portails sur le même site)
-const VERSION_PAGE = 'm2.72';   // version de CETTE page : comparée à celle du serveur pour repérer une page restée en mémoire
-const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxrA8B-fuNFLxkKU83vylKfuApGe05800XXqlum_I7mIRzL9VUfgC4WC9v55FTlSj12qA/exec';
+const VERSION_PAGE = 'm2.73';   // version de CETTE page : comparée à celle du serveur pour repérer une page restée en mémoire
+const SCRIPT_URL = 'https://script.google.com/macros/s/A-REMPLIR-ADRESSE-DU-SCRIPT/exec';
 const STATUTS = ['À étudier', 'Accepté', "Liste d'attente", 'Refusé'];
 const STATUTS_BENEVOLES = STATUTS.concat(['Confirmé', 'Désistement']);   // un bénévole peut aussi être confirmé, ou se désister
 // Une icône aquarelle par pôle (dossier assets/ du dépôt GitHub, noms exacts des fichiers du Drive).
@@ -7491,25 +7496,65 @@ function carteAccueil(d) {
   return boite;
 }
 // m2.37 : déplacer une candidature déposée dans le mauvais pôle. Pas d'email : logistique interne.
-function blocChangerPole(d) {
+// m2.73 : un PARTICIPANT aussi (dossier final reçu) : d'abord l'aperçu (ce qui manquera, ce qui part en note), puis la confirmation.
+function blocChangerPole(d, genre) {
+  const participant = genre === 'participant';
   const boite = carte('Changer de pôle'); boite.id = 'zone-changer-pole';
-  boite.appendChild(el('p', 'meta', "Candidature déposée dans le mauvais pôle ? Elle passe dans le bon avec ses réponses, son suivi et son dossier Drive. Aucun email n'est envoyé. Possible tant que le dossier final n'est pas reçu."));
+  boite.appendChild(el('p', 'meta', participant
+    ? "Le dossier final passe dans le nouveau pôle avec ses réponses, son suivi et son dossier Drive. Avant de valider, tu vois ce qui manquera. Rien n'est perdu : l'ancienne ligne est gardée dans l'onglet « Changements de pôle »."
+    : "Candidature déposée dans le mauvais pôle ? Elle passe dans le bon avec ses réponses, son suivi et son dossier Drive. Aucun email n'est envoyé."));
   const choix = el('select'); choix.id = 'changer-pole-choix'; choix.setAttribute('aria-label', 'Nouveau pôle');
   choix.appendChild(new Option('Choisir le nouveau pôle', ''));
-  ORDRE_POLES.filter((p) => p !== d.pole).forEach((p) => choix.appendChild(new Option(nomPole(p), p)));
-  const b = el('button', 'btn btn-doux-clair', 'Changer de pôle'); b.type = 'button';
+  ORDRE_POLES.filter((p) => p !== d.pole && !(participant && p === 'Bénévole')).forEach((p) => choix.appendChild(new Option(nomPole(p), p)));
+  const b = el('button', 'btn btn-doux-clair', participant ? 'Voir ce qui change' : 'Changer de pôle'); b.type = 'button';
   const etat = el('p', 'compte'); etat.setAttribute('role', 'status');
+  const apercu = el('div', 'pole-apercu'); apercu.hidden = true;
+  const id = d.suivi_id || d.id;
+  const fini = async (rep) => {
+    if (rep && rep.ok) {
+      let t = 'Fait : la fiche est maintenant dans ' + nomPole(rep.pole) + '.' + (rep.note || '');
+      if (rep.email_prepare) t += ' Un email « réponses à compléter » est prêt : vérifie-le, puis envoie-le (il ne part jamais seul).';
+      etat.textContent = t; apercu.hidden = true; participants = null; await charger();
+    } else etat.textContent = (rep && rep.error) || "Cela n'a pas pu se faire. Rien n'a changé, tu peux réessayer.";
+  };
   b.addEventListener('click', async () => {
     if (!choix.value) { etat.textContent = 'Choisis d’abord le nouveau pôle.'; return; }
-    b.disabled = true; etat.textContent = 'En cours...';
-    let rep = null; try { rep = await appel({ op: 'pole_changer', token: jeton, id: d.id, pole: choix.value }, 60000); } catch (e) { rep = null; }
+    b.disabled = true; etat.textContent = participant ? 'Je regarde ce qui change…' : 'En cours...';
+    let rep = null; try { rep = await appel({ op: 'pole_changer', token: jeton, id: id, pole: choix.value, confirmer: false }, 60000); } catch (e) { rep = null; }
     if (sessionExpiree(rep)) return;
     b.disabled = false;
-    if (rep && rep.ok) { etat.textContent = 'Fait : la fiche est maintenant dans ' + nomPole(rep.pole) + '.' + (rep.note || ''); participants = null; await charger(); }
-    else etat.textContent = (rep && rep.error) || "Cela n'a pas pu se faire. Rien n'a changé, tu peux réessayer.";
+    if (!rep || !rep.apercu) { await fini(rep); return; }
+    // l'aperçu (participant)
+    etat.textContent = ''; apercu.textContent = ''; apercu.hidden = false;
+    apercu.appendChild(el('p', '', 'De ' + nomPole(rep.avant) + ' vers ' + nomPole(rep.pole) + ' :'));
+    if (rep.manques.length) {
+      apercu.appendChild(el('p', 'pole-apercu-titre', 'Réponses qui manqueront (questions du nouveau pôle)'));
+      const ul = el('ul', ''); rep.manques.forEach((m) => ul.appendChild(el('li', '', m.label))); apercu.appendChild(ul);
+    } else apercu.appendChild(el('p', 'pole-apercu-titre', '✓ Rien ne manque pour le nouveau pôle.'));
+    if (rep.perdus.length) {
+      apercu.appendChild(el('p', 'pole-apercu-titre', 'Réponses sans place dans le nouveau pôle (gardées en note sur la fiche, et dans « Changements de pôle »)'));
+      const ul = el('ul', ''); rep.perdus.forEach((m) => ul.appendChild(el('li', '', m.label + ' : ' + m.valeur))); apercu.appendChild(ul);
+    }
+    let cocher = null;
+    if (rep.manques.length) {
+      const lab = el('label', 'pole-apercu-case'); cocher = el('input'); cocher.type = 'checkbox'; cocher.checked = true;
+      lab.appendChild(cocher); lab.appendChild(document.createTextNode(' Préparer un email pour lui demander de compléter (avec son lien personnel). Il ne part pas seul : tu le vérifies et tu l’envoies.'));
+      apercu.appendChild(lab);
+    }
+    const ok = el('button', 'btn', 'Confirmer le changement de pôle'); ok.type = 'button';
+    const non = el('button', 'btn btn-doux-clair', 'Annuler'); non.type = 'button';
+    non.addEventListener('click', () => { apercu.hidden = true; });
+    ok.addEventListener('click', async () => {
+      ok.disabled = true; non.disabled = true; etat.textContent = 'En cours...';
+      let r2 = null; try { r2 = await appel({ op: 'pole_changer', token: jeton, id: id, pole: rep.pole, confirmer: true, preparer_email: cocher ? cocher.checked : false }, 90000); } catch (e) { r2 = null; }
+      if (sessionExpiree(r2)) return;
+      ok.disabled = false; non.disabled = false;
+      await fini(r2);
+    });
+    const act = el('div', 'actions'); act.appendChild(ok); act.appendChild(non); apercu.appendChild(act);
   });
   const ligne = el('div', 'actions'); ligne.appendChild(choix); ligne.appendChild(b);
-  boite.appendChild(ligne); boite.appendChild(etat);
+  boite.appendChild(ligne); boite.appendChild(apercu); boite.appendChild(etat);
   return boite;
 }
 function blocCorbeilleProfil(genre, d) {
@@ -8259,7 +8304,7 @@ function dessinerDetail(d, listes, mode) {
     ordre.forEach((bloc) => { if (bloc) zone.appendChild(bloc); });
   }
   if (champApresOuverture) { const s = champApresOuverture; champApresOuverture = ''; setTimeout(() => allerAuChamp(s), 60); }
-  if (genre === 'candidature') zone.appendChild(blocChangerPole(d));   // m2.37
+  if (genre === 'candidature' || genre === 'participant') zone.appendChild(blocChangerPole(d, genre));   // m2.37 ; m2.73 : participants aussi
   zone.appendChild(blocCorbeilleProfil(genre, d));      // tout en bas : chaque référente peut mettre à la corbeille (récupérable)
   zone.appendChild(blocSuppressionProfil(genre, d));    // suppression définitive : réservée à l'administrateur
 }
