@@ -93,7 +93,8 @@ const OPTIONS_PREMIUM = [
 ];
 function optionsLire_() { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('options') || '{}'); } catch (err) { return {}; } }
 // Une option jamais réglée est ACTIVE : le Portail déjà en service ne perd rien. Chez un nouveau client, on coupe ce qui n'est pas vendu.
-function optionActive_(cle) { const o = optionsLire_(); return o[cle] === undefined ? true : !!o[cle]; }
+function optionActive_(cle) { if (typeof demoPubliqueActive_ === 'function' && demoPubliqueActive_()) return true;   /* m2.77 : la démo publique a tous les modules (le serveur aussi, pas seulement le menu) */
+  const o = optionsLire_(); return o[cle] === undefined ? true : !!o[cle]; }
 function optionsEtat_() { return OPTIONS_PREMIUM.map(function (x) { return { cle: x.cle, nom: x.nom, construit: x.construit, actif: optionActive_(x.cle) }; }); }
 function optionsActives_() { const sortie = {}; OPTIONS_PREMIUM.forEach(function (x) { sortie[x.cle] = optionActive_(x.cle); }); return sortie; }
 // ---- Licence : date de fin par client, rappel dans l'administration, et une mise en pause (à la main) si c'est impayé.
@@ -117,7 +118,7 @@ function clesDeEdition_(props, prefixes) {
   });
 }
 
-const VERSION = 'm2.76';
+const VERSION = 'm2.77';
 
 const CATEGORIES = ['Artiste', 'Atelier', 'Bien-être', 'Artisan', "Services", 'Restauration', 'Autre'];
 const FT_POLES = ['Artiste'];   // m2.22 : pôles dont la fiche technique est un PDF (le sien, ou créé dans le formulaire)
