@@ -1423,6 +1423,8 @@ function eqListeBenevoles_() {
   const enAttente = {};
   emailsEnAttente_().forEach(function (m) { enAttente[m.id] = true; });
   const contrats = contratsBenevolesIndex_();
+  // m2.79 : combien de créneaux chacun a dans le planning des bénévoles, et le lien de son planning
+  const nbCr = {}; try { bplanCreneaux_().forEach(function (c) { (c.benevoles || []).forEach(function (b) { nbCr[b] = (nbCr[b] || 0) + 1; }); }); } catch (e) { /* pas de planning */ }
   const items = eqLireOnglet_('Bénévoles').map(function (o) {
     const id = String(o.submission_id);
     const s = parId[id] || null;
@@ -1437,7 +1439,9 @@ function eqListeBenevoles_() {
       choix1: String(o.volunteer_team_1 || ''), choix2: String(o.volunteer_team_2 || ''), pole_definitif: String(o.volunteer_final_team || ''),
       jours: eqJoursDispo_(o.volunteer_dates), dispo: String(o.volunteer_dates || ''),
       deja_ici: /^Oui, (en tant que bénévole|les deux)/.test(String(o.volunteer_deja_venu || '')), autres_festivals: /^Oui/.test(String(o.volunteer_other_festivals || '')),
-      langues: String(o.volunteer_languages || ''), hebergement: String(o.volunteer_lodging || ''), genre_declare: String(o.volunteer_gender || '')
+      langues: String(o.volunteer_languages || ''), hebergement: String(o.volunteer_lodging || ''), genre_declare: String(o.volunteer_gender || ''),
+      nb_creneaux: nbCr[id] || 0,
+      lien_planning: (nbCr[id] && s && ['Accepté', 'Confirmé'].indexOf(String(s['Sélection'])) >= 0) ? (function () { try { return lienPlanningBenevole_(id); } catch (e) { return ''; } })() : ''
     };
   });
   items.sort(function (a, b) { return b._t - a._t; });
