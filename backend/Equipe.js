@@ -793,7 +793,9 @@ function eqConfig_() {
     habillage: habillage_(r), noms_affiches: nomsAffiches_(),
     logo: optionActive_('personnalisation') ? eqImageSure_(r.logo_portail) : '',
     image: optionActive_('personnalisation') ? eqImageSure_(r.image_accueil) : '',
-    options: optionsActives_(),
+    options: (function () { const o = optionsActives_(); if (demoPubliqueActive_()) Object.keys(o).forEach(function (k) { o[k] = true; }); return o; })(),   // m2.76 : la démo montre tous les modules
+    repas: (function () { try { return !!repasConfig_(); } catch (e) { return false; } })(),   // m2.76 : le menu « Repas » vient avec la liste (plus seulement depuis l'écran de connexion)
+    entraide: (function () { try { return entraideOuverte_(); } catch (e) { return false; } })(),
     sans_formulaires: sansFormulaires_(r),   // m2.33
     licence: (function () { const l = licenceEtat_(); return { pause: l.pause }; })(),
     premier_jour: dateIso_(r.premier_jour),   // m2.6 : le compte à rebours du menu
