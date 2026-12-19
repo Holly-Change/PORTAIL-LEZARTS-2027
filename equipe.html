@@ -1297,6 +1297,7 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
 .pole-apercu ul { margin: 4px 0 10px 18px; padding: 0; }
 .pole-apercu-titre { font-weight: 700; margin: 8px 0 2px; }
 .pole-apercu-case { display: flex; gap: 8px; align-items: flex-start; margin: 10px 0; }
+.tourne-btn { display: inline-block; width: 14px; height: 14px; margin-right: 8px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: tourne .7s linear infinite; vertical-align: -2px; }   /* m2.74 */
 /* m2.64 : repas */
 .repas-totaux, .repas-personnes { border-collapse: collapse; width: 100%; margin: 12px 0 20px; background: #fff; border-radius: 12px; overflow: hidden; }
 .repas-totaux th, .repas-totaux td, .repas-personnes th, .repas-personnes td { padding: 8px 10px; border-bottom: 1px solid var(--ligne, #e6e3ef); text-align: left; font-size: 15px; vertical-align: top; }
@@ -1318,7 +1319,7 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
 .choix-dans-carte { margin: 0 0 8px; padding: 10px 14px; background: #FAF8FE; border-radius: 14px; }
 @media (max-width: 640px) { .choix-ligne { grid-template-columns: 1fr; } }
 </style>
-<script src="habillage.js?v=m2.73"></script>
+<script src="habillage.js?v=m2.74"></script>
 <script>try { Habillage.depuisMemoire('portail'); } catch (e) { /* habillage facultatif */ }</script>
 <script src="questions-modele.js"></script>
 </head>
@@ -1588,8 +1589,8 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
 
 <script>
 const CLE_DOSSIER = ':' + ((typeof location !== 'undefined' && location.pathname) || '/').replace(/[^\/]*$/, '');   // m2.31 : chaque clé du navigateur porte le dossier du Portail (plusieurs Portails sur le même site)
-const VERSION_PAGE = 'm2.73';   // version de CETTE page : comparée à celle du serveur pour repérer une page restée en mémoire
-const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxrA8B-fuNFLxkKU83vylKfuApGe05800XXqlum_I7mIRzL9VUfgC4WC9v55FTlSj12qA/exec';
+const VERSION_PAGE = 'm2.74';   // version de CETTE page : comparée à celle du serveur pour repérer une page restée en mémoire
+const SCRIPT_URL = 'https://script.google.com/macros/s/A-REMPLIR-ADRESSE-DU-SCRIPT/exec';
 const STATUTS = ['À étudier', 'Accepté', "Liste d'attente", 'Refusé'];
 const STATUTS_BENEVOLES = STATUTS.concat(['Confirmé', 'Désistement']);   // un bénévole peut aussi être confirmé, ou se désister
 // Une icône aquarelle par pôle (dossier assets/ du dépôt GitHub, noms exacts des fichiers du Drive).
@@ -7757,12 +7758,16 @@ function dessinerDetail(d, listes, mode) {
   // m2.54 (MJ, 17 déc) : la référente modifie un dossier reçu, et refait les PDF (mêmes liens Drive)
   if (genre === 'participant') {
     const bm = el('div', 'actions-modif-dossier'); bm.style.cssText = 'display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 4px';
-    const b1 = el('button', 'btn btn-modif-dossier', '✏️ Modifier le dossier'); b1.type = 'button'; b1.style.cssText = 'background:#6E5BD0;color:#fff;border-color:#6E5BD0';
-    b1.addEventListener('click', () => ouvrirModifDossier(d));
-    const b2 = el('button', 'btn', '🔄 Refaire le PDF'); b2.type = 'button';
+    // m2.74 (comme MJ v3.121) : un seul bouton « Modifier le dossier », qui ouvre le lien de la personne (textes, photos, portraits, technique).
+    // Après « Enregistrer », la fiche et le PDF sont refaits (même fichier, même lien Drive). Sans lien : l'ancienne fenêtre de correction.
+    let b1;
+    if (d.lien_participant) { b1 = el('a', 'btn btn-modif-dossier', '✏️ Modifier le dossier'); b1.href = d.lien_participant; b1.target = '_blank'; b1.rel = 'noopener'; }
+    else { b1 = el('button', 'btn btn-modif-dossier', '✏️ Modifier le dossier'); b1.type = 'button'; b1.addEventListener('click', () => ouvrirModifDossier(d)); }
+    b1.style.cssText = 'background:#6E5BD0;color:#fff;border-color:#6E5BD0';
+    const b2 = el('button', 'btn', '🔄 Refaire la fiche et le PDF'); b2.type = 'button'; b2.title = 'Après une correction faite à la main dans le Sheet';
     const st = el('p', 'message'); st.setAttribute('role', 'status'); st.hidden = true;
     b2.addEventListener('click', async () => {
-      if (b2.disabled) return; b2.disabled = true; const avant = b2.textContent; b2.textContent = 'PDF en cours… (jusqu’à une minute)';
+      if (b2.disabled) return; b2.disabled = true; const avant = b2.textContent; b2.innerHTML = '<span class="tourne-btn" aria-hidden="true"></span>Fiche et PDF en cours… (jusqu’à une minute)';
       let rep = null; try { rep = await appel({ op: 'pdf_refaire', token: jeton, id: d.id }, 120000); } catch (e) { rep = null; }
       b2.disabled = false; b2.textContent = avant; st.hidden = false;
       if (rep && rep.ok) {
@@ -7771,7 +7776,9 @@ function dessinerDetail(d, listes, mode) {
         st.textContent = '✓ Fiche refaite' + (rep.ft_refaite ? ' et fiche technique refaite' : (rep.ft_raison === 'pdf_artiste' ? ' (la fiche technique est le PDF envoyé par l’artiste : elle ne change pas)' : '')) + '. Les liens restent les mêmes.';
       } else { st.className = 'message ko'; st.textContent = (rep && rep.error) || 'PDF non refait. Réessaie.'; }
     });
-    bm.appendChild(b1); bm.appendChild(b2); zone.appendChild(bm); zone.appendChild(st);
+    bm.appendChild(b1); bm.appendChild(b2); zone.appendChild(bm);
+    zone.appendChild(el('p', 'meta', '« Modifier le dossier » s’ouvre comme le lien de la personne : après « Enregistrer », la fiche et le PDF sont refaits (même lien). « Refaire la fiche et le PDF » sert après une correction faite à la main dans le Sheet. Ne modifie jamais la fiche Doc ou le PDF à la main : ils sont refaits depuis le Sheet.'));
+    zone.appendChild(st);
   }
 
   // Photos : la carte existe tout de suite, chaque photo s'affiche dès qu'elle arrive
