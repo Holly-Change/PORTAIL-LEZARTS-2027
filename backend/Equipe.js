@@ -3892,12 +3892,31 @@ function eqRepasListe_(sess) {
       const regime = String(d.regime || '').trim() || 'Non précisé';
       const nom = [iP >= 0 ? v[r][iP] : '', iN >= 0 ? v[r][iN] : ''].join(' ').trim() || (iNom >= 0 ? String(v[r][iNom]) : '');
       const projet = iNom >= 0 ? String(v[r][iNom] || '') : '';
-      Object.keys(o).forEach(function (j) { if (!parJour[j]) return; o[j].forEach(function (rp) { const c = parJour[j][rp]; if (!c) return; c.total++; c.regimes[regime] = (c.regimes[regime] || 0) + 1; }); });
+      Object.keys(o).forEach(function (j) { if (!parJour[j]) return; o[j].forEach(function (rp) { const c = parJour[j][rp]; if (!c) return; c.total++; c.regimes[regime] = (c.regimes[regime] || 0) + 1; c.groupes = c.groupes || {}; c.groupes[pole] = (c.groupes[pole] || 0) + 1; }); });
       personnes.push({ nom: nom, projet: projet, pole: pole, regime: regime, allergies: String(d.allergies || ''), repas: o });
     }
   });
+  // m2.81 : les repas des bénévoles, d'après leur planning : un repas compte quand un de leurs créneaux couvre l'heure de ce repas
+  // (petit-déjeuner 7 h-10 h, déjeuner 11 h 30-14 h 30, dîner 18 h 30-21 h 30). Une seule fois par personne et par repas.
+  const fenetre = function (nomRepas) { const n = String(nomRepas || '').toLowerCase(); if (n.indexOf('petit') === 0 || n.indexOf('bru') === 0) return [420, 600]; if (n.indexOf('déj') === 0 || n.indexOf('dej') === 0) return [690, 870]; if (n.indexOf('dîn') === 0 || n.indexOf('din') === 0 || n.indexOf('sou') === 0) return [1110, 1290]; return null; };
+  const minutes = function (h) { const m = /^(\d{1,2}):(\d{2})$/.exec(String(h || '')); return m ? (+m[1]) * 60 + (+m[2]) : -1; };
+  let benevolesRepas = 0;
+  if (sess.role === 'maitre' || !(sess.poles && sess.poles.length) || sess.poles.indexOf(POLE_BENEVOLE) >= 0) {
+    try {
+      const vus = {};
+      bplanCreneaux_().forEach(function (c) {
+        if (!parJour[c.jour]) return;
+        const d0 = minutes(c.debut); let d1 = minutes(c.fin); if (d0 < 0 || d1 < 0) return; if (d1 <= d0) d1 += 1440;
+        cfg.repas.forEach(function (rp) {
+          const w = fenetre(rp); if (!w || d1 <= w[0] || d0 >= w[1]) return;
+          c.benevoles.forEach(function (b) { const k = c.jour + '|' + rp + '|' + b; if (vus[k]) return; vus[k] = true;
+            const cc = parJour[c.jour][rp]; cc.total++; cc.regimes['Non précisé'] = (cc.regimes['Non précisé'] || 0) + 1; cc.groupes = cc.groupes || {}; cc.groupes[POLE_BENEVOLE] = (cc.groupes[POLE_BENEVOLE] || 0) + 1; benevolesRepas++; });
+        });
+      });
+    } catch (e) { /* pas de planning des bénévoles */ }
+  }
   personnes.sort(function (a, b) { return a.nom.localeCompare(b.nom, 'fr'); });
-  return { ok: true, actif: true, jours: cfg.jours, repas: cfg.repas, regimes: cfg.regimes, par_jour: parJour, personnes: personnes };
+  return { ok: true, actif: true, jours: cfg.jours, repas: cfg.repas, regimes: cfg.regimes, par_jour: parJour, personnes: personnes, repas_benevoles: benevolesRepas };
 }
 
 // m2.65 (Holly, 18 déc) : la référente Workshops change le type d'atelier d'une personne (Immersion -> Découverte, ou l'inverse), au cas par cas.
