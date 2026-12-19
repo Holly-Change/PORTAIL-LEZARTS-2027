@@ -1322,6 +1322,23 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
 .pole-apercu-case { display: flex; gap: 8px; align-items: flex-start; margin: 10px 0; }
 .tourne-btn { display: inline-block; width: 14px; height: 14px; margin-right: 8px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: tourne .7s linear infinite; vertical-align: -2px; }   /* m2.74 */
 /* m2.64 : repas */
+.repas-tableau { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 15px; }   /* m2.82 : le tableau des repas */
+.repas-tableau th, .repas-tableau td { padding: 9px 12px; text-align: center; border-bottom: 1px solid #ECEAF3; white-space: nowrap; }
+.repas-tableau tr > :first-child { text-align: left; }
+.repas-t-groupes th { border-bottom: 0; padding-bottom: 2px; font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; color: #6B6B80; }
+.repas-t-groupes .grp-qui { background: #EEF0FB; border-radius: 10px 10px 0 0; }
+.repas-t-groupes .grp-reg { background: #F1FAF4; border-radius: 10px 10px 0 0; }
+.repas-tableau tr:nth-child(2) th { font-size: .88rem; font-weight: 800; color: #2B2D42; vertical-align: bottom; }
+.repas-tableau th.col-qui, .repas-tableau td.col-qui { background: #F7F8FE; }
+.repas-tableau td.col-reg { background: #FAFDFB; }
+.repas-tableau th.col-reg { background: #F1FAF4; }
+.repas-tableau .col-total { font-weight: 800; font-size: 1.1rem; background: #FFF4E8; color: #8A4F00; }
+.repas-t-jour td { background: linear-gradient(90deg, #636EDC, #8191EC); color: #fff; font-weight: 800; font-size: 1rem; padding: 8px 12px; }
+.repas-t-nom { font-weight: 700; }
+.repas-tableau tr.vide td, .repas-tableau tr.vide th { color: #A9A9B8; }
+.repas-tableau td:not(.col-total) { color: #2B2D42; }
+.repas-t-total th, .repas-t-total td { font-weight: 800; border-top: 2px solid #636EDC; background: #F3F4FC; }
+.repas-tableau tbody tr:hover td { filter: brightness(.97); }
 .repas-resume { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; margin: 6px 0 14px; }   /* m2.79 */
 .repas-chiffre { border-radius: 18px; padding: 16px 18px; color: #fff; box-shadow: 0 10px 22px rgba(99, 110, 220, .18); }
 .repas-chiffre strong { display: block; font-size: 2rem; line-height: 1; }
@@ -1387,7 +1404,7 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
 .choix-dans-carte { margin: 0 0 8px; padding: 10px 14px; background: #FAF8FE; border-radius: 14px; }
 @media (max-width: 640px) { .choix-ligne { grid-template-columns: 1fr; } }
 </style>
-<script src="habillage.js?v=m2.81"></script>
+<script src="habillage.js?v=m2.82"></script>
 <script>try { Habillage.depuisMemoire('portail'); } catch (e) { /* habillage facultatif */ }</script>
 <script src="questions-modele.js"></script>
 </head>
@@ -1659,8 +1676,8 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
 
 <script>
 const CLE_DOSSIER = ':' + ((typeof location !== 'undefined' && location.pathname) || '/').replace(/[^\/]*$/, '');   // m2.31 : chaque clé du navigateur porte le dossier du Portail (plusieurs Portails sur le même site)
-const VERSION_PAGE = 'm2.81';   // version de CETTE page : comparée à celle du serveur pour repérer une page restée en mémoire
-const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxrA8B-fuNFLxkKU83vylKfuApGe05800XXqlum_I7mIRzL9VUfgC4WC9v55FTlSj12qA/exec';
+const VERSION_PAGE = 'm2.82';   // version de CETTE page : comparée à celle du serveur pour repérer une page restée en mémoire
+const SCRIPT_URL = 'https://script.google.com/macros/s/A-REMPLIR-ADRESSE-DU-SCRIPT/exec';
 const STATUTS = ['À étudier', 'Accepté', "Liste d'attente", 'Refusé'];
 const STATUTS_BENEVOLES = STATUTS.concat(['Confirmé', 'Désistement']);   // un bénévole peut aussi être confirmé, ou se désister
 // Une icône aquarelle par pôle (dossier assets/ du dépôt GitHub, noms exacts des fichiers du Drive).
@@ -3197,35 +3214,34 @@ async function dessinerRepas() {
   resume.appendChild(carteChiffre(r.personnes.length, r.personnes.length > 1 ? 'personnes' : 'personne', 'c2'));
   resume.appendChild(carteChiffre(r.jours.length, r.jours.length > 1 ? 'jours' : 'jour', 'c3'));
   z.appendChild(resume);
-  // m2.81 : les repas par groupe (artistes, ateliers, bénévoles…), sur tout le festival
-  const parGroupe = {}; r.jours.forEach((j) => r.repas.forEach((x) => { const g = r.par_jour[j][x].groupes || {}; Object.keys(g).forEach((k) => { parGroupe[k] = (parGroupe[k] || 0) + g[k]; }); }));
-  const lg = el('div', 'repas-legende'); lg.appendChild(el('span', 'repas-legende-titre', 'Qui mange, sur tous les repas :'));
-  Object.keys(parGroupe).sort((a, b) => parGroupe[b] - parGroupe[a]).forEach((k) => { const p0 = el('span', 'groupe-pastille' + (k === 'Bénévole' ? ' benevole' : '')); p0.appendChild(el('strong', '', String(parGroupe[k]))); p0.appendChild(document.createTextNode(' ' + groupeRepas(k))); lg.appendChild(p0); });
-  z.appendChild(lg);
-  z.appendChild(el('p', 'meta repas-note', 'Bénévoles : comptés d’après leur planning (un repas quand un créneau couvre l’heure du repas : petit-déjeuner 7 h à 10 h, déjeuner 11 h 30 à 14 h 30, dîner 18 h 30 à 21 h 30), régime non précisé. Invités : leur pass ne comprend pas les repas, ils ne sont pas comptés.'));
-  const leg = el('div', 'repas-legende'); leg.appendChild(el('span', 'repas-legende-titre', 'Régimes, sur tous les repas :'));
-  Object.keys(parRegime).sort((a, b) => parRegime[b] - parRegime[a]).forEach((k) => leg.appendChild(pastilleRegime(k, parRegime[k])));
-  z.appendChild(leg);
+  // m2.82 (Holly) : un seul grand tableau, facile à lire : une ligne par repas, groupés par jour ; colonnes = total, qui mange, régimes
+  const groupes = [], regimes = [];
+  r.jours.forEach((j) => r.repas.forEach((x) => { const c = r.par_jour[j][x]; Object.keys(c.groupes || {}).forEach((k) => { if (groupes.indexOf(k) < 0) groupes.push(k); }); Object.keys(c.regimes).forEach((k) => { if (regimes.indexOf(k) < 0) regimes.push(k); }); }));
+  const ordreReg = (k) => { const n = normaliser(k); return /classique/.test(n) ? 0 : /vegetarien/.test(n) ? 1 : /vegan/.test(n) ? 2 : /gluten/.test(n) ? 3 : /non precise/.test(n) ? 9 : 5; };
+  groupes.sort((a, b) => (a === 'Bénévole') - (b === 'Bénévole') || a.localeCompare(b)); regimes.sort((a, b) => ordreReg(a) - ordreReg(b));
   const outils = el('div', 'outils'); const bImp = el('button', 'btn btn-doux-clair', '🖨️ Imprimer pour la cuisine'); bImp.type = 'button'; bImp.addEventListener('click', () => window.print()); outils.appendChild(bImp); z.appendChild(outils);
-  // une carte par jour
-  const grille = el('div', 'repas-jours');
-  r.jours.forEach((j, k) => {
-    const carteJ = el('section', 'repas-jour couleur-' + (k % 6));
-    let totJ = 0; r.repas.forEach((x) => { totJ += r.par_jour[j][x].total; });
-    const tete = el('div', 'repas-jour-tete'); tete.appendChild(el('h2', '', jourFr(j).replace(/^./, (c) => c.toUpperCase()))); tete.appendChild(el('span', 'repas-jour-total', totJ + ' repas'));
-    carteJ.appendChild(tete);
+  const zoneT = el('div', 'repas-table-zone carte'); const t = el('table', 'repas-tableau');
+  const tg1 = el('tr', 'repas-t-groupes'); tg1.appendChild(el('th', '', '')); tg1.appendChild(el('th', '', ''));
+  const thQ = el('th', 'grp-qui', 'Qui mange'); thQ.colSpan = groupes.length; tg1.appendChild(thQ);
+  const thR = el('th', 'grp-reg', 'Régimes'); thR.colSpan = regimes.length; tg1.appendChild(thR); t.appendChild(tg1);
+  const tg2 = el('tr', ''); tg2.appendChild(el('th', '', 'Repas')); tg2.appendChild(el('th', 'col-total', 'Total'));
+  groupes.forEach((g) => tg2.appendChild(el('th', 'col-qui', groupeRepas(g).replace(/^🙋 /, '')))); 
+  regimes.forEach((g) => { const th = el('th', 'col-reg ' + regimeClasse(g).c); th.textContent = regimeClasse(g).i + ' ' + g; tg2.appendChild(th); }); t.appendChild(tg2);
+  const totG = {}, totR = {}; let totT = 0;
+  r.jours.forEach((j) => {
+    const trJ = el('tr', 'repas-t-jour'); const tdJ = el('td', '', jourFr(j).replace(/^./, (c) => c.toUpperCase())); tdJ.colSpan = 2 + groupes.length + regimes.length; trJ.appendChild(tdJ); t.appendChild(trJ);
     r.repas.forEach((x) => {
-      const c = r.par_jour[j][x]; const ligne = el('div', 'repas-ligne' + (c.total ? '' : ' vide'));
-      ligne.appendChild(el('span', 'repas-ico', repasIcone(x)));
-      const mid = el('div', 'repas-mid'); mid.appendChild(el('span', 'repas-nom', x));
-      const gr = c.groupes || {}; if (Object.keys(gr).length) mid.appendChild(el('div', 'repas-groupes', Object.keys(gr).sort((a, b) => gr[b] - gr[a]).map((k) => gr[k] + ' ' + groupeRepas(k).toLowerCase()).join(' · ')));   // m2.81
-      const pas = el('div', 'repas-pastilles'); Object.keys(c.regimes).sort((a, b) => c.regimes[b] - c.regimes[a]).forEach((g) => pas.appendChild(pastilleRegime(g, c.regimes[g]))); mid.appendChild(pas);
-      ligne.appendChild(mid); ligne.appendChild(el('strong', 'repas-nb', String(c.total)));
-      carteJ.appendChild(ligne);
+      const c = r.par_jour[j][x], tr = el('tr', c.total ? '' : 'vide');
+      tr.appendChild(el('th', 'repas-t-nom', repasIcone(x) + ' ' + x)); tr.appendChild(el('td', 'col-total', String(c.total))); totT += c.total;
+      groupes.forEach((g) => { const n = (c.groupes || {})[g] || 0; totG[g] = (totG[g] || 0) + n; tr.appendChild(el('td', 'col-qui', n ? String(n) : '·')); });
+      regimes.forEach((g) => { const n = c.regimes[g] || 0; totR[g] = (totR[g] || 0) + n; tr.appendChild(el('td', 'col-reg', n ? String(n) : '·')); });
+      t.appendChild(tr);
     });
-    grille.appendChild(carteJ);
   });
-  z.appendChild(grille);
+  const trT = el('tr', 'repas-t-total'); trT.appendChild(el('th', '', 'Total du festival')); trT.appendChild(el('td', 'col-total', String(totT)));
+  groupes.forEach((g) => trT.appendChild(el('td', 'col-qui', String(totG[g] || 0)))); regimes.forEach((g) => trT.appendChild(el('td', 'col-reg', String(totR[g] || 0)))); t.appendChild(trT);
+  zoneT.appendChild(t); z.appendChild(zoneT);
+  z.appendChild(el('p', 'meta repas-note', 'Bénévoles : comptés d’après leur planning (un repas quand un créneau couvre l’heure du repas : petit-déjeuner 7 h à 10 h, déjeuner 11 h 30 à 14 h 30, dîner 18 h 30 à 21 h 30), régime non précisé. Invités : leur pass ne comprend pas les repas.'));
   // qui mange quand
   const bloc = el('section', 'carte repas-qui'); bloc.appendChild(el('h2', '', 'Qui mange quand'));
   const enveloppe = el('div', 'repas-table-zone'); const l = el('table', 'repas-personnes'); const h2 = el('tr', '');
