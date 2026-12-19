@@ -151,6 +151,14 @@ main { padding: 0 0 40px; min-width: 0; }
 .identifiant-cache { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); border: 0; opacity: 0; }
 /* Barre de liste compacte : recherche + bouton « Filtres · 2 » sur une ligne */
 .barre-liste { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; }
+#carte-inscrire-benevole { margin-bottom: 26px; }   /* m2.79 : l'inscription à part, la recherche et les filtres ensemble au-dessus de la liste */
+.titre-section-liste { font-size: 1.2rem; margin: 0 0 10px; }
+.filtres-rapides { display: flex; flex-wrap: wrap; gap: 10px 22px; margin: 6px 0 10px; padding: 12px 14px; background: rgba(255, 255, 255, .75); border-radius: 16px; border: 1px solid var(--ligne, #ECEAF3); }
+.rapide-groupe { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.rapide-groupe .etiquette { font-weight: 800; margin-right: 2px; }
+.puce.planning-oui { background: #DDF2F6; color: #1A6378; }
+.puce.planning-non { background: #FFF1E0; color: #8A4F00; border: 1px dashed #F0AE55; }
+.btn-planning { background: #DDF2F6; color: #1A6378; border-color: transparent; text-decoration: none; padding: 7px 14px; font-size: .9rem; }
 .barre-liste .recherche { flex: 1 1 auto; min-width: 0; }
 .btn-filtres { flex: 0 0 auto; border: 2px solid var(--ligne); background: var(--carte); border-radius: 12px; padding: 10px 16px; font: inherit; font-weight: 700; color: var(--navy); cursor: pointer; }
 .btn-filtres:hover, .btn-filtres[aria-expanded="true"] { border-color: var(--hc-b9a5e3, #b9a5e3); }
@@ -357,6 +365,9 @@ main { padding: 0 0 40px; min-width: 0; }
 .menu nav [data-vue="bplanning"] .ico-nav, .menu nav [data-vue="planning"] .ico-nav { background: var(--hc-cfeaf2, #CFEAF2); color: var(--hc-1a6378, #1A6378); }
 .menu nav [data-vue="lieux"] .ico-nav { background: var(--hc-d3efe7, #D3EFE7); color: var(--hc-1b6e56, #1B6E56); }
 .menu nav [data-vue="stats"] .ico-nav { background: var(--hc-fde3bf, #FDE3BF); color: var(--hc-8a4f00, #8A4F00); }
+/* m2.79 : couleurs des icônes Repas (orange doux) et Entraide (vert d'eau) */
+.menu nav [data-vue="repas"] .ico-nav { background: #FFE2CC; color: #9A4A10; }
+.menu nav [data-vue="entraide"] .ico-nav { background: #D8F0E4; color: #1D6B48; }
 .menu nav [data-vue="reglages"] .ico-nav { background: var(--hc-e3e5ee, #E3E5EE); color: var(--hc-3e4470, #3E4470); }
 .menu nav a .ico-nav { background: var(--hc-dcebd2, #DCEBD2); color: var(--hc-36601f, #36601F); }
 .menu nav .sous-menu button { padding: 6px 10px; font-size: .92rem; font-weight: 600; justify-content: space-between; }
@@ -403,9 +414,9 @@ main { padding: 0 0 40px; min-width: 0; }
 .message.ko { color: var(--erreur); }
 .email-pret .ligne-mail { margin: 0 0 4px; overflow-wrap: anywhere; }
 .email-pret .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
-.btn-ouvrir { background: var(--p-turq); color: var(--p-turq-t); border-color: rgba(255, 255, 255, 0.9); }
+.btn-ouvrir { background: var(--bouton, #5F6BD8); color: #FFFFFF; border-color: transparent; }   /* m2.79 : texte blanc sur la couleur des boutons (jamais foncé sur foncé) */
 .btn-ouvrir:hover { filter: brightness(0.96); }
-.liens .btn-ouvrir { color: var(--p-turq-t); padding: 7px 16px; font-size: .9rem; }
+.liens .btn-ouvrir { color: #FFFFFF; padding: 7px 16px; font-size: .9rem; }
 
 /* ---------- Fiche : grande image, infos avec icônes, gros boutons ---------- */
 .fiche-hero { display: grid; grid-template-columns: minmax(280px, 44%) minmax(0, 1fr); gap: 26px; align-items: stretch; background: var(--carte); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.85); border-radius: 22px; padding: 18px; box-shadow: 0 8px 28px rgba(var(--hcr-5a4696, 90, 70, 150), 0.10); }
@@ -973,6 +984,13 @@ li .ico-btn img { width: 24px; height: 24px; }
 .bplan-colonne.couleur-5 .bplan-colonne-tete { background: linear-gradient(180deg, #F0AE55, #F6C988); color: #3A2A10; box-shadow: 0 10px 22px rgba(240, 174, 85, .3); }
 .bplan-colonne.couleur-6 .bplan-colonne-tete { background: linear-gradient(180deg, #5BC3DE, #8ED7EA); color: #10313B; box-shadow: 0 10px 22px rgba(91, 195, 222, .3); }
 .bplan-colonne-tete h2 { margin: 0; font-size: 1.25rem; color: inherit; }
+.bplan-colonne-tete { min-height: 104px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between; }   /* m2.79 : en-têtes de même hauteur, créneaux alignés */
+.bplan-chip-nom { border: 0; background: none; padding: 0; font: inherit; font-weight: 700; color: inherit; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
+.bplan-wa { border-radius: 14px; background: #fff; box-shadow: 0 6px 16px rgba(95, 107, 216, .08); padding: 8px 12px; }
+.bplan-wa summary { cursor: pointer; display: flex; align-items: center; gap: 8px; font-weight: 700; color: #1F7A4A; min-height: 40px; }
+.ico-wa { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: #25D366; color: #fff; flex: none; }
+.bplan-wa-texte { white-space: pre-wrap; font: inherit; font-size: .88rem; background: #F0FBF4; border-radius: 10px; padding: 10px; margin: 6px 0 8px; max-height: 260px; overflow: auto; }
+.btn-wa { background: #25D366; color: #fff; border-color: transparent; width: 100%; }
 .bplan-compte { margin: 6px 0 0; font-weight: 700; font-size: 1.1rem; }
 .bplan-creneau { border-radius: 14px; padding: 10px 12px; background: #FFFFFF; box-shadow: 0 6px 16px rgba(95, 107, 216, .08); border: 1.5px solid transparent; }
 .bplan-creneau.etat-presque { border-color: #F6C988; background: #FFFAF0; }
@@ -1195,6 +1213,9 @@ fieldset.gestion-pole .ligne-case { min-height: 44px; display: inline-flex; alig
 .mer-invitation { padding: 16px 16px 16px 28px; border: 1px solid var(--ligne); border-radius: 16px; background: #FFFFFF; }
 a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none; }
 /* m2.13 : choisir la liste d'un bénévole depuis sa fiche */
+.bandeau-liste { margin: 10px 0 4px; padding: 10px 14px; border-radius: 12px; font-weight: 700; }   /* m2.79 */
+.bandeau-liste.liste-doree { background: linear-gradient(100deg, #FFF3C4, #FDE7A6); color: #6E5200; border: 1.5px solid #EBC85A; }
+.bandeau-liste.liste-noire { background: #2B2D42; color: #FFFFFF; }
 .liste-benevole { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 8px 0 0; }
 .liste-benevole .etiquette { font-weight: 700; }
 .liste-benevole [aria-pressed="true"] { background: var(--hc-3e4470, #3E4470); color: #FFFFFF; border-color: var(--hc-3e4470, #3E4470); }
@@ -1299,11 +1320,52 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
 .pole-apercu-case { display: flex; gap: 8px; align-items: flex-start; margin: 10px 0; }
 .tourne-btn { display: inline-block; width: 14px; height: 14px; margin-right: 8px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: tourne .7s linear infinite; vertical-align: -2px; }   /* m2.74 */
 /* m2.64 : repas */
+.repas-resume { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; margin: 6px 0 14px; }   /* m2.79 */
+.repas-chiffre { border-radius: 18px; padding: 16px 18px; color: #fff; box-shadow: 0 10px 22px rgba(99, 110, 220, .18); }
+.repas-chiffre strong { display: block; font-size: 2rem; line-height: 1; }
+.repas-chiffre span { font-weight: 600; }
+.repas-chiffre.c1 { background: linear-gradient(135deg, #F29A6B, #EF7C7C); }
+.repas-chiffre.c2 { background: linear-gradient(135deg, #8191EC, #636EDC); }
+.repas-chiffre.c3 { background: linear-gradient(135deg, #4FBFAE, #3BA597); }
+.repas-legende { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 12px; }
+.repas-legende-titre { font-weight: 700; margin-right: 4px; }
+.reg-pastille { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px 4px 8px; border-radius: 999px; font-weight: 700; font-size: .92rem; border: 1.5px solid transparent; }
+.reg-ico { font-size: 1.05rem; }
+.reg-classique { background: #EEF0F7; color: #3E4470; }
+.reg-vege { background: #FFF0DC; color: #8A4F00; border-color: #F6C988; }
+.reg-vegan { background: #DDF5E6; color: #1D6B48; border-color: #9FDDB8; }
+.reg-gluten { background: #FBF3C9; color: #6E5A00; border-color: #EBD77A; }
+.reg-lactose { background: #E4F1FB; color: #1A5A84; border-color: #A9D2EF; }
+.reg-culte { background: #EDE6FB; color: #5838B0; border-color: #C9B8F1; }
+.reg-autre { background: #FCE4EC; color: #9C2D57; border-color: #F2B3C9; }
+.repas-jours { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; margin: 8px 0 20px; }
+.repas-jour { background: #fff; border-radius: 18px; overflow: hidden; box-shadow: 0 8px 20px rgba(95, 107, 216, .10); }
+.repas-jour-tete { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 14px 16px; color: #fff; background: linear-gradient(135deg, #8191EC, #636EDC); }
+.repas-jour.couleur-1 .repas-jour-tete { background: linear-gradient(135deg, #EF8577, #F3A58E); }
+.repas-jour.couleur-2 .repas-jour-tete { background: linear-gradient(135deg, #4FBFAE, #7DD3C2); }
+.repas-jour.couleur-3 .repas-jour-tete { background: linear-gradient(135deg, #A48CEB, #C3B2F4); }
+.repas-jour.couleur-4 .repas-jour-tete { background: linear-gradient(135deg, #F0AE55, #F6C988); color: #3A2A10; }
+.repas-jour.couleur-5 .repas-jour-tete { background: linear-gradient(135deg, #5BC3DE, #8ED7EA); color: #10313B; }
+.repas-jour-tete h2 { margin: 0; font-size: 1.15rem; color: inherit; }
+.repas-jour-total { font-weight: 800; background: rgba(255, 255, 255, .25); padding: 3px 10px; border-radius: 999px; white-space: nowrap; }
+.repas-ligne { display: grid; grid-template-columns: 36px 1fr auto; gap: 10px; align-items: center; padding: 12px 16px; border-top: 1px solid var(--ligne, #ECEAF3); }
+.repas-ligne.vide { opacity: .55; }
+.repas-ico { font-size: 1.5rem; text-align: center; }
+.repas-nom { font-weight: 700; display: block; margin-bottom: 4px; }
+.repas-pastilles { display: flex; flex-wrap: wrap; gap: 4px; }
+.repas-pastilles .reg-pastille { font-size: .8rem; padding: 2px 8px 2px 6px; }
+.repas-nb { font-size: 1.8rem; min-width: 36px; text-align: right; }
+.repas-qui { margin-bottom: 24px; }
+.repas-table-zone { overflow-x: auto; }
+.repas-cases { white-space: nowrap; }
+.repas-case { display: inline-grid; place-items: center; width: 30px; height: 30px; margin-right: 3px; border-radius: 9px; background: #F1F2F7; filter: grayscale(1); opacity: .35; font-size: .95rem; }
+.repas-case.pris { background: #E5F6EC; filter: none; opacity: 1; box-shadow: inset 0 0 0 1.5px #9FDDB8; }
+.repas-allergie { color: #A33A24; font-weight: 700; }
 .repas-totaux, .repas-personnes { border-collapse: collapse; width: 100%; margin: 12px 0 20px; background: #fff; border-radius: 12px; overflow: hidden; }
 .repas-totaux th, .repas-totaux td, .repas-personnes th, .repas-personnes td { padding: 8px 10px; border-bottom: 1px solid var(--ligne, #e6e3ef); text-align: left; font-size: 15px; vertical-align: top; }
 .repas-totaux td strong { font-size: 20px; }
 .repas-detail { font-size: 13px; color: var(--texte-doux, #6b6b80); }
-@media print { .menu, #barre-retour, .btn, header, nav { display: none !important; } #vue-repas { display: block !important; } }
+@media print { .menu, #barre-retour, .btn, header, nav, .outils { display: none !important; } #vue-repas { display: block !important; } .repas-jour, .repas-chiffre { break-inside: avoid; box-shadow: none; } .repas-jour-tete, .repas-chiffre { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
 /* m2.67 : réglages de la fiche (langue des emails, type d'atelier) */
 .reglages-fiche { background: #FFFFFF; border-radius: 20px; padding: 6px 20px; margin: 0 0 16px; box-shadow: 0 4px 18px rgba(43, 26, 94, .06); }
 .choix-ligne { display: grid; grid-template-columns: 190px 1fr; align-items: center; gap: 8px 16px; padding: 12px 0; }
@@ -1319,7 +1381,7 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
 .choix-dans-carte { margin: 0 0 8px; padding: 10px 14px; background: #FAF8FE; border-radius: 14px; }
 @media (max-width: 640px) { .choix-ligne { grid-template-columns: 1fr; } }
 </style>
-<script src="habillage.js?v=m2.78"></script>
+<script src="habillage.js?v=m2.79"></script>
 <script>try { Habillage.depuisMemoire('portail'); } catch (e) { /* habillage facultatif */ }</script>
 <script src="questions-modele.js"></script>
 </head>
@@ -1418,13 +1480,13 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
       </button>
       <button type="button" data-vue="inviter" id="menu-inviter" hidden><span class="ico-nav" data-ico="PARTICIPANTS.png" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M16.5 14.5c2.5.2 4.3 1.9 5 4.5"/></svg></span>Inviter à nouveau
       </button>
-      <button type="button" data-vue="repas" id="menu-repas" hidden><span class="ico-nav" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3v8M4 3v5a3 3 0 0 0 6 0V3M7 11v10M17 3c-2 0-3 2-3 5s1 4 3 4v9"/></svg></span>Repas
+      <button type="button" data-vue="repas" id="menu-repas" hidden><span class="ico-nav" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg></span>Repas
       </button>
-      <button type="button" data-vue="entraide" id="menu-entraide" hidden><span class="ico-nav" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17h2l2-5h10l2 5h2M7 17a2 2 0 1 0 0 .1M17 17a2 2 0 1 0 0 .1"/></svg></span>Entraide
+      <button type="button" data-vue="entraide" id="menu-entraide" hidden><span class="ico-nav" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m11 17 2 2a1 1 0 1 0 3-3"/><path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4"/><path d="m21 3 1 11h-2"/><path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3"/><path d="M3 4h8"/></svg></span>Entraide
       </button>
       <button type="button" data-vue="lieux" id="menu-lieux" hidden><span class="ico-nav" data-ico="HOME.png"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/></svg></span>Lieux et infos
       </button>
-      <button type="button" data-vue="stats"><span class="ico-nav" data-ico="STATS.png" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/></svg></span>Statistiques
+      <button type="button" data-vue="stats"><span class="ico-nav" data-ico="STATS.png" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12c.552 0 1.005-.449.95-.998a10 10 0 0 0-8.953-8.951c-.55-.055-.998.398-.998.95v8a1 1 0 0 0 1 1z"/><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/></svg></span>Statistiques
       </button>
       <button type="button" data-vue="reglages"><span class="ico-nav" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="7" x2="20" y2="7"/><circle cx="9" cy="7" r="2.2" fill="#fff"/><line x1="4" y1="17" x2="20" y2="17"/><circle cx="15" cy="17" r="2.2" fill="#fff"/></svg></span>Réglages</button>
       <a id="lien-drive" href="#" target="_blank" rel="noopener noreferrer" hidden><span class="ico-nav" data-ico="FILE.png" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span>Dossiers Drive
@@ -1522,7 +1584,9 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
           <a class="btn btn-ajouter" id="btn-b-inscrire" href="index.html?pole=benevoles&amp;equipe=1" target="_blank" rel="noopener">+ Inscrire un·e bénévole</a>
           </div>
         </div>
-        <div class="barre-liste"><input class="recherche" id="recherche-b" type="search" placeholder="Chercher un nom, un email" aria-label="Chercher un bénévole"><button type="button" class="btn-filtres" id="btn-filtres-b" aria-expanded="false" aria-controls="panneau-filtres-b">Filtres<span class="nb-filtres" id="nb-filtres-b"></span></button></div>
+        <h2 class="titre-section-liste">Trouver un·e bénévole</h2>
+        <div class="barre-liste"><input class="recherche" id="recherche-b" type="search" placeholder="Chercher un nom, un email" aria-label="Chercher un bénévole"><button type="button" class="btn-filtres" id="btn-filtres-b" aria-expanded="false" aria-controls="panneau-filtres-b">Plus de filtres<span class="nb-filtres" id="nb-filtres-b"></span></button></div>
+        <div class="filtres-rapides" id="filtres-b-rapides" role="group" aria-label="Filtres rapides"></div>
         <div class="barre-sous"><p class="compte" id="compte-b"></p><div class="pastilles-filtres" id="pastilles-b"></div></div>
         <div class="panneau-filtres" id="panneau-filtres-b" hidden>
         <div class="groupe-filtres"><span class="etiquette">Équipe préférée</span><div class="filtres" id="filtres-b-equipe" role="group" aria-label="Filtrer par équipe"></div></div>
@@ -1589,8 +1653,8 @@ a.btn-ajouter { display: inline-flex; align-items: center; text-decoration: none
 
 <script>
 const CLE_DOSSIER = ':' + ((typeof location !== 'undefined' && location.pathname) || '/').replace(/[^\/]*$/, '');   // m2.31 : chaque clé du navigateur porte le dossier du Portail (plusieurs Portails sur le même site)
-const VERSION_PAGE = 'm2.78';   // version de CETTE page : comparée à celle du serveur pour repérer une page restée en mémoire
-const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxrA8B-fuNFLxkKU83vylKfuApGe05800XXqlum_I7mIRzL9VUfgC4WC9v55FTlSj12qA/exec';
+const VERSION_PAGE = 'm2.79';   // version de CETTE page : comparée à celle du serveur pour repérer une page restée en mémoire
+const SCRIPT_URL = 'https://script.google.com/macros/s/A-REMPLIR-ADRESSE-DU-SCRIPT/exec';
 const STATUTS = ['À étudier', 'Accepté', "Liste d'attente", 'Refusé'];
 const STATUTS_BENEVOLES = STATUTS.concat(['Confirmé', 'Désistement']);   // un bénévole peut aussi être confirmé, ou se désister
 // Une icône aquarelle par pôle (dossier assets/ du dépôt GitHub, noms exacts des fichiers du Drive).
@@ -1670,7 +1734,7 @@ let statsDetail = null, statsEnCours = false;
 let sectionOuverte = '';   // une seule section du menu est dépliée à la fois
 let erreurListes = { participants: false, benevoles: false };
 let pCategorie = 'Toutes', pFinal = 'Tous';
-let bEquipe = 'Toutes', bStatut = 'Tous', bContratManquant = false;
+let bEquipe = 'Toutes', bStatut = 'Tous', bContratManquant = false, bActifs = false, bPlan = '';   // m2.79 : actifs, dans le planning
 let bChoix = 'tous', bExp = '', bDate = '';   // quel choix de pôle, expérience, jour de disponibilité
 const bSel = new Set();                          // bénévoles cochés pour un email groupé
 let detailGenre = 'candidature', detailTab = '';
@@ -2238,7 +2302,9 @@ function bplanCarte(c) {
   if (c.lieu || c.notes) art.appendChild(el('p', 'bplan-lieu', [c.lieu ? 'Rendez-vous : ' + c.lieu : '', c.notes].filter(Boolean).join(' · ')));
   const gens = el('div', 'bplan-gens');
   c.benevoles.forEach((id) => {
-    const p = el('span', 'bplan-chip', bplanPrenom(id));
+    const p = el('span', 'bplan-chip');
+    const lienP = el('button', 'bplan-chip-nom', bplanPrenom(id)); lienP.type = 'button'; lienP.title = 'Ouvrir la fiche';   // m2.79 : le prénom ouvre la fiche du bénévole
+    lienP.addEventListener('click', () => ouvrirFiche('benevole', id)); p.appendChild(lienP);
     const x = el('button', 'bplan-chip-x', '✕'); x.type = 'button'; x.setAttribute('aria-label', 'Retirer ' + bplanPrenom(id) + ' du créneau');
     x.addEventListener('click', async () => {   // m2.32 : retiré tout de suite ; remis si l'enregistrement échoue
       const avant = c.benevoles.slice(); c.benevoles = c.benevoles.filter((v) => v !== id); dessinerBPlanning();
@@ -2285,7 +2351,10 @@ function dessinerBPlanning() {
   if (!D.jours.length && !D.chantier.length) { page.appendChild(el('p', 'message ko', 'Indique d’abord le premier et le dernier jour du festival (Réglages, démarrage) : les jours du planning en viennent.')); return; }
   // les jours
   const jours = el('div', 'bplan-jours'); jours.setAttribute('role', 'tablist'); jours.setAttribute('aria-label', 'Jour');
-  D.chantier.concat(D.jours).forEach((j) => {
+  // m2.79 : seuls les jours qui ont des créneaux (tous les jours tant qu'il n'y en a aucun, et le jour choisi)
+  const tousJours = D.chantier.concat(D.jours), avecCr = tousJours.filter((j) => D.creneaux.some((c) => c.jour === j));
+  if (avecCr.length && avecCr.indexOf(bplanJourChoisi) < 0 && !bplanEditeur) bplanJourChoisi = avecCr[0];
+  (avecCr.length ? tousJours.filter((j) => avecCr.indexOf(j) >= 0 || j === bplanJourChoisi) : tousJours).forEach((j) => {
     const manque = bplanManque(j), aCreneaux = D.creneaux.some((c) => c.jour === j);
     const b = el('button', 'bplan-jour' + (D.chantier.indexOf(j) >= 0 ? ' chantier' : '') + (j === bplanJourChoisi ? ' actif' : ''), (D.chantier.indexOf(j) >= 0 ? 'Chantier · ' : '') + bplanJourCourt(j) + (aCreneaux ? (manque ? ' · il manque ' + manque : ' · ✔') : ''));
     b.type = 'button'; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', j === bplanJourChoisi ? 'true' : 'false');
@@ -2308,9 +2377,16 @@ function dessinerBPlanning() {
     col.appendChild(tete);
     cr.forEach((c) => col.appendChild(bplanCarte(c)));
     const sw = el('div', '', ''); sw.setAttribute('role', 'status');
-    const cp = el('button', 'btn btn-doux-clair bplan-copier', 'Copier pour WhatsApp'); cp.type = 'button';
+    // m2.79 : le texte copié est visible (dépliable) et le bouton porte l'icône WhatsApp
+    const texteWa = bplanTexteWhatsApp(eq, bplanJourChoisi);
+    const wa = el('details', 'bplan-wa'); const sm0 = document.createElement('summary');
+    sm0.innerHTML = '<span class="ico-wa" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M12.04 2a9.9 9.9 0 0 0-8.5 14.98L2 22l5.17-1.5A9.9 9.9 0 1 0 12.04 2Zm0 18.1a8.2 8.2 0 0 1-4.18-1.15l-.3-.18-3.07.9.92-3-.2-.31a8.2 8.2 0 1 1 6.83 3.74Zm4.5-6.14c-.25-.12-1.47-.72-1.7-.8-.23-.09-.4-.13-.56.12-.17.25-.64.8-.79.97-.14.17-.29.19-.54.06a6.7 6.7 0 0 1-3.34-2.92c-.25-.43.25-.4.72-1.33.08-.17.04-.31-.02-.44-.06-.12-.56-1.35-.77-1.85-.2-.48-.4-.42-.56-.43h-.48a.92.92 0 0 0-.66.31 2.8 2.8 0 0 0-.87 2.08 4.86 4.86 0 0 0 1.02 2.58c.12.17 1.76 2.68 4.26 3.76 1.58.68 2.2.74 2.99.62.48-.07 1.47-.6 1.68-1.18.2-.58.2-1.08.14-1.18-.06-.1-.23-.17-.48-.29Z"/></svg></span> Message WhatsApp de l’équipe';
+    wa.appendChild(sm0);
+    wa.appendChild(el('pre', 'bplan-wa-texte', texteWa));
+    const cp = el('button', 'btn bplan-copier btn-wa', 'Copier ce message'); cp.type = 'button';
     cp.addEventListener('click', () => bplanCopier(bplanTexteWhatsApp(eq, bplanJourChoisi), sw));
-    col.appendChild(cp); col.appendChild(sw);
+    wa.appendChild(cp); wa.appendChild(sw);
+    col.appendChild(wa);
     grille.appendChild(col);
   });
   page.appendChild(grille);
@@ -2758,6 +2834,11 @@ function marqueBenevole(m) {
 }
 
 // m2.13 : sur la fiche d'un bénévole : aucune liste, liste dorée ★ ou liste noire ■, en un appui.
+function majBandeauListe(m) {
+  const b = $('bandeau-liste'); if (!b) return;
+  b.className = 'bandeau-liste' + (m ? ' liste-' + m : ''); b.hidden = !m;
+  b.textContent = m === 'doree' ? '★ Sur la liste dorée : une personne de confiance, à rappeler en priorité' : m === 'noire' ? '■ Sur la liste noire : ne pas la reprendre' : '';
+}
 function choixListeBenevole(d, titreFiche) {
   const b = el('div', 'liste-benevole'); b.setAttribute('role', 'group'); b.setAttribute('aria-label', 'Liste de ce bénévole');
   b.appendChild(el('span', 'etiquette', 'Liste'));
@@ -2769,7 +2850,7 @@ function choixListeBenevole(d, titreFiche) {
       if ((d.marque || '') === o[0]) return;
       // m2.32 : tout de suite à l'écran ; en cas d'échec, retour en arrière et message
       const avant = d.marque || '';
-      const montrer = (m) => { boutons.forEach((y) => y.setAttribute('aria-pressed', String(y.dataset.marque === m))); const v = titreFiche.querySelector('.marque-benevole'); if (v) v.remove(); if (m) titreFiche.appendChild(marqueBenevole(m)); };
+      const montrer = (m) => { majBandeauListe(m); boutons.forEach((y) => y.setAttribute('aria-pressed', String(y.dataset.marque === m))); const v = titreFiche.querySelector('.marque-benevole'); if (v) v.remove(); if (m) titreFiche.appendChild(marqueBenevole(m)); };
       montrer(o[0]); st.textContent = 'Enregistrement…';
       let rep = null; try { rep = await appel({ op: 'benevole_marquer', token: jeton, id: d.id, marque: o[0] }); } catch (e) { rep = null; }
       if (!rep || !rep.ok) { montrer(avant); st.textContent = 'Pas enregistré : ' + ((rep && rep.error) || 'le serveur ne répond pas') + '. Retour à l’état d’avant.'; return; }
@@ -2977,9 +3058,18 @@ document.addEventListener('visibilitychange', () => {
 
 // m2.64 / m2.72 : ENTRAIDE dans le Portail, présentée comme la liste « Inscriptions » (Holly). Filtres, une ligne par annonce, Masquer à droite.
 let entraideDonnees = null, entraideFiltre = { type: 'Covoiturage', etat: 'en-ligne', q: '' };
+// m2.79 : en-tête de page commun (rond + titre + sous-titre), comme Bénévoles et Planning
+function titrePageSvg(svg, titre, sous) {
+  const tp = el('div', 'titre-page');
+  const rd = el('div', 'rond'); rd.setAttribute('aria-hidden', 'true'); rd.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + svg + '</svg>'; tp.appendChild(rd);
+  const tt = el('div', ''); tt.appendChild(el('h1', '', titre)); if (sous) tt.appendChild(el('p', '', sous)); tp.appendChild(tt);
+  return tp;
+}
+const SVG_REPAS = '<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>', SVG_ENTRAIDE = '<path d="m11 17 2 2a1 1 0 1 0 3-3"/><path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4"/><path d="m21 3 1 11h-2"/><path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3"/><path d="M3 4h8"/>';
 async function dessinerEntraide(recharger) {
-  const z = $('vue-entraide'); z.textContent = '';
-  z.appendChild(el('h2', '', 'Entraide'));
+  const z0 = $('vue-entraide'); z0.textContent = '';
+  const z = el('div', 'page'); z0.appendChild(z);   // m2.79 : page centrée comme les autres
+  z.appendChild(titrePageSvg(SVG_ENTRAIDE, 'Entraide', 'Covoiturage et logement partagé entre festivaliers'));
   const haut = el('div', 'ent-haut'); z.appendChild(haut);
   const info = el('p', 'compte', 'Chargement…'); z.appendChild(info);
   if (!entraideDonnees || recharger !== false) {
@@ -3049,35 +3139,78 @@ async function dessinerEntraide(recharger) {
   z.appendChild(L);
 }
 // m2.64 : REPAS. Le nombre par jour et par repas (avec les régimes) et la liste des personnes, à imprimer pour la cuisine.
+// m2.79 : page Repas en couleurs : totaux, une carte par jour, régimes en pastilles avec icône, tableau « qui mange quand ».
+const REPAS_ICONES = { 'petit': '☕', 'déj': '🍽️', 'dé': '🍽️', 'dîn': '🌙', 'din': '🌙', 'goû': '🍪', 'gou': '🍪', 'bru': '🥐' };
+function repasIcone(nom) { const n = String(nom || '').toLowerCase(); const k = Object.keys(REPAS_ICONES).find((x) => n.indexOf(x) === 0); return k ? REPAS_ICONES[k] : '🍴'; }
+function regimeClasse(nom) {
+  const n = normaliser(nom || '');
+  if (/vegan|vegetalien/.test(n)) return { c: 'reg-vegan', i: '🌿' };
+  if (/vegetarien/.test(n)) return { c: 'reg-vege', i: '🥕' };
+  if (/gluten/.test(n)) return { c: 'reg-gluten', i: '🌾' };
+  if (/lactose|lait/.test(n)) return { c: 'reg-lactose', i: '🥛' };
+  if (/halal|casher|kasher|porc/.test(n)) return { c: 'reg-culte', i: '🍃' };
+  if (/classique|normal|omnivore|^$/.test(n)) return { c: 'reg-classique', i: '🍽️' };
+  return { c: 'reg-autre', i: '✳️' };
+}
+function pastilleRegime(nom, nb) {
+  const r = regimeClasse(nom); const p = el('span', 'reg-pastille ' + r.c);
+  p.appendChild(el('span', 'reg-ico', r.i)); p.appendChild(el('span', '', (nb !== undefined ? nb + ' ' : '') + String(nom || 'Classique').toLowerCase()));
+  return p;
+}
 async function dessinerRepas() {
-  const z = $('vue-repas'); z.textContent = '';
-  z.appendChild(el('h2', '', 'Repas'));
+  const z0 = $('vue-repas'); z0.textContent = '';
+  const z = el('div', 'page repas-page'); z0.appendChild(z);
+  z.appendChild(titrePageSvg(SVG_REPAS, 'Repas', 'Qui mange quoi, et quand : la liste pour la cuisine'));
   const info = el('p', 'compte', 'Chargement…'); z.appendChild(info);
   let r = null; try { r = await appel({ op: 'repas_liste', token: jeton }, 60000); } catch (e) { r = null; }
   if (vue !== 'repas') return;
   if (!r || !r.ok) { info.textContent = (r && r.error) || 'Liste illisible pour le moment. Réessaie.'; return; }
   if (!r.actif) { info.textContent = 'Les repas ne sont pas activés pour ce festival.'; return; }
-  info.textContent = r.personnes.length + ' personne' + (r.personnes.length > 1 ? 's ont' : ' a') + ' choisi ses repas (dossiers finaux reçus).';
-  const bImp = el('button', 'btn btn-doux-clair', '🖨️ Imprimer pour la cuisine'); bImp.type = 'button'; bImp.addEventListener('click', () => window.print()); z.appendChild(bImp);
-  const jourFr = (iso) => { try { return new Date(iso + 'T12:00:00Z').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }); } catch (e) { return iso; } };
-  const t = el('table', 'repas-totaux'); const h = el('tr', ''); h.appendChild(el('th', '', 'Jour'));
-  r.repas.forEach((x) => h.appendChild(el('th', '', x))); t.appendChild(h);
-  r.jours.forEach((j) => {
-    const tr = el('tr', ''); tr.appendChild(el('th', '', jourFr(j)));
-    r.repas.forEach((x) => { const c = r.par_jour[j][x]; const td = el('td', ''); td.appendChild(el('strong', '', String(c.total)));
-      const det = Object.keys(c.regimes).filter((k) => k !== 'Classique').map((k) => c.regimes[k] + ' ' + k.toLowerCase()).join(', ');
-      if (det) td.appendChild(el('div', 'repas-detail', det)); tr.appendChild(td); });
-    t.appendChild(tr);
+  info.remove();
+  const jourFr = (iso, court) => { try { return new Date(iso + 'T12:00:00Z').toLocaleDateString('fr-FR', court ? { weekday: 'short', day: 'numeric', timeZone: 'UTC' } : { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }); } catch (e) { return iso; } };
+  // les totaux
+  let total = 0; const parRegime = {};
+  r.jours.forEach((j) => r.repas.forEach((x) => { const c = r.par_jour[j][x]; total += c.total; Object.keys(c.regimes).forEach((k) => { parRegime[k] = (parRegime[k] || 0) + c.regimes[k]; }); }));
+  const resume = el('div', 'repas-resume');
+  const carteChiffre = (nb, txt, cls) => { const c = el('div', 'repas-chiffre ' + (cls || '')); c.appendChild(el('strong', '', String(nb))); c.appendChild(el('span', '', txt)); return c; };
+  resume.appendChild(carteChiffre(total, 'repas en tout', 'c1'));
+  resume.appendChild(carteChiffre(r.personnes.length, r.personnes.length > 1 ? 'personnes' : 'personne', 'c2'));
+  resume.appendChild(carteChiffre(r.jours.length, r.jours.length > 1 ? 'jours' : 'jour', 'c3'));
+  z.appendChild(resume);
+  const leg = el('div', 'repas-legende'); leg.appendChild(el('span', 'repas-legende-titre', 'Régimes, sur tous les repas :'));
+  Object.keys(parRegime).sort((a, b) => parRegime[b] - parRegime[a]).forEach((k) => leg.appendChild(pastilleRegime(k, parRegime[k])));
+  z.appendChild(leg);
+  const outils = el('div', 'outils'); const bImp = el('button', 'btn btn-doux-clair', '🖨️ Imprimer pour la cuisine'); bImp.type = 'button'; bImp.addEventListener('click', () => window.print()); outils.appendChild(bImp); z.appendChild(outils);
+  // une carte par jour
+  const grille = el('div', 'repas-jours');
+  r.jours.forEach((j, k) => {
+    const carteJ = el('section', 'repas-jour couleur-' + (k % 6));
+    let totJ = 0; r.repas.forEach((x) => { totJ += r.par_jour[j][x].total; });
+    const tete = el('div', 'repas-jour-tete'); tete.appendChild(el('h2', '', jourFr(j).replace(/^./, (c) => c.toUpperCase()))); tete.appendChild(el('span', 'repas-jour-total', totJ + ' repas'));
+    carteJ.appendChild(tete);
+    r.repas.forEach((x) => {
+      const c = r.par_jour[j][x]; const ligne = el('div', 'repas-ligne' + (c.total ? '' : ' vide'));
+      ligne.appendChild(el('span', 'repas-ico', repasIcone(x)));
+      const mid = el('div', 'repas-mid'); mid.appendChild(el('span', 'repas-nom', x));
+      const pas = el('div', 'repas-pastilles'); Object.keys(c.regimes).sort((a, b) => c.regimes[b] - c.regimes[a]).forEach((g) => pas.appendChild(pastilleRegime(g, c.regimes[g]))); mid.appendChild(pas);
+      ligne.appendChild(mid); ligne.appendChild(el('strong', 'repas-nb', String(c.total)));
+      carteJ.appendChild(ligne);
+    });
+    grille.appendChild(carteJ);
   });
-  z.appendChild(t);
-  z.appendChild(el('h3', '', 'Qui mange quand'));
-  const l = el('table', 'repas-personnes'); const h2 = el('tr', ''); ['Personne', 'Pôle', 'Régime', 'Allergies'].concat(r.jours.map((j) => jourFr(j).split(' ').slice(0, 2).join(' '))).forEach((x) => h2.appendChild(el('th', '', x))); l.appendChild(h2);
+  z.appendChild(grille);
+  // qui mange quand
+  const bloc = el('section', 'carte repas-qui'); bloc.appendChild(el('h2', '', 'Qui mange quand'));
+  const enveloppe = el('div', 'repas-table-zone'); const l = el('table', 'repas-personnes'); const h2 = el('tr', '');
+  ['Personne', 'Régime', 'Allergies'].concat(r.jours.map((j) => jourFr(j, true))).forEach((x) => h2.appendChild(el('th', '', x))); l.appendChild(h2);
   r.personnes.forEach((p) => {
-    const tr = el('tr', ''); tr.appendChild(el('td', '', p.nom + (p.projet && p.projet !== p.nom ? ' (' + p.projet + ')' : ''))); tr.appendChild(el('td', '', nomPole(p.pole))); tr.appendChild(el('td', '', p.regime)); tr.appendChild(el('td', '', p.allergies || ''));
-    r.jours.forEach((j) => tr.appendChild(el('td', '', (p.repas[j] || []).map((x) => x.slice(0, 3)).join(', '))));
+    const tr = el('tr', ''); const td0 = el('td', ''); td0.appendChild(el('strong', '', p.nom)); td0.appendChild(el('div', 'meta', [p.projet && p.projet !== p.nom ? p.projet : '', nomPole(p.pole)].filter(Boolean).join(' · '))); tr.appendChild(td0);
+    const td1 = el('td', ''); td1.appendChild(pastilleRegime(p.regime)); tr.appendChild(td1);
+    tr.appendChild(el('td', p.allergies ? 'repas-allergie' : '', p.allergies ? '⚠️ ' + p.allergies : ''));
+    r.jours.forEach((j) => { const td = el('td', 'repas-cases'); r.repas.forEach((x) => { const pris = (p.repas[j] || []).indexOf(x) >= 0; const s0 = el('span', 'repas-case' + (pris ? ' pris' : ''), repasIcone(x)); s0.title = x + (pris ? ' : oui' : ' : non'); td.appendChild(s0); }); tr.appendChild(td); });
     l.appendChild(tr);
   });
-  z.appendChild(l);
+  enveloppe.appendChild(l); bloc.appendChild(enveloppe); z.appendChild(bloc);
 }
 function naviguer(nom) {
   vue = ['candidatures', 'participants', 'benevoles', 'stats', 'reglages', 'detail', 'inviter', 'planning', 'lieux', 'repas', 'entraide', 'bplanning', 'inscriptions'].indexOf(nom) >= 0 ? nom : 'accueil';
@@ -6776,8 +6909,20 @@ function dessinerBenevoles() {
   STATUTS_BENEVOLES.forEach((s) => boutonFiltre(zs, s, parEquipe.filter((i) => statutDe(i) === s).length, bStatut === s, 'statut', () => { bStatut = s; dessinerBenevoles(); }));
   const contratManque = (i) => statutDe(i) === 'Accepté' && !i.contrat_signe;   // accepté, mais pas encore de contrat signé reçu
   boutonFiltre(zs, 'Contrat manquant', parEquipe.filter(contratManque).length, bContratManquant, 'statut', () => { bContratManquant = !bContratManquant; dessinerBenevoles(); });
+  // m2.79 : filtres rapides, toujours visibles au-dessus de la liste
+  const actif = (i) => ['Accepté', 'Confirmé'].indexOf(statutDe(i)) >= 0;
+  const zr = $('filtres-b-rapides'); zr.innerHTML = '';
+  const grp = (titre) => { const g = el('div', 'rapide-groupe'); g.appendChild(el('span', 'etiquette', titre)); const f = el('div', 'filtres'); g.appendChild(f); zr.appendChild(g); return f; };
+  const g1 = grp('Qui');
+  boutonFiltre(g1, 'Tout le monde', parEquipe.length, !bActifs, '', () => { bActifs = false; dessinerBenevoles(); });
+  boutonFiltre(g1, 'Actifs (acceptés et confirmés)', parEquipe.filter(actif).length, bActifs, 'statut', () => { bActifs = !bActifs; dessinerBenevoles(); });
+  const g2 = grp('Planning');
+  boutonFiltre(g2, 'Tous', parEquipe.length, bPlan === '', '', () => { bPlan = ''; dessinerBenevoles(); });
+  boutonFiltre(g2, '📅 Avec des créneaux', parEquipe.filter((i) => i.nb_creneaux > 0).length, bPlan === 'avec', '', () => { bPlan = bPlan === 'avec' ? '' : 'avec'; dessinerBenevoles(); });
+  boutonFiltre(g2, 'Actifs sans créneau', parEquipe.filter((i) => actif(i) && !i.nb_creneaux).length, bPlan === 'sans', '', () => { bPlan = bPlan === 'sans' ? '' : 'sans'; dessinerBenevoles(); });
   const mot = normaliser($('recherche-b').value);
-  const visibles = parEquipe.filter((i) => (bStatut === 'Tous' || statutDe(i) === bStatut) && (!bContratManquant || contratManque(i))
+  const visibles = parEquipe.filter((i) => (!bActifs || actif(i)) && (bPlan === '' || (bPlan === 'avec' ? i.nb_creneaux > 0 : actif(i) && !i.nb_creneaux))
+    && (bStatut === 'Tous' || statutDe(i) === bStatut) && (!bContratManquant || contratManque(i))
     && (bExp === '' || (bExp === 'ici' ? i.deja_ici : i.autres_festivals)) && (!bDate || (i.jours || []).indexOf(bDate) >= 0)
     && (!mot || normaliser([i.nom, i.email, i.equipes.join(' ')].join(' ')).indexOf(mot) >= 0));
   window.__visiblesB = visibles;
@@ -6801,8 +6946,11 @@ function dessinerBenevoles() {
     else c3.appendChild(puce(statutDe(i), classeSelection(statutDe(i))));
     if (statutDe(i) === 'Accepté') c3.appendChild(i.contrat_signe ? puce('Contrat reçu', 'equipe') : puce('Contrat manquant', 'sans-suivi'));
     if (i.email_a_envoyer) c3.appendChild(puce('Email à envoyer', 'a-envoyer'));
+    if (i.nb_creneaux) c3.appendChild(puce('📅 ' + i.nb_creneaux + ' créneau' + (i.nb_creneaux > 1 ? 'x' : ''), 'planning-oui'));   // m2.79
+    else if (['Accepté', 'Confirmé'].indexOf(statutDe(i)) >= 0) c3.appendChild(puce('Sans créneau', 'planning-non'));
     const c4 = document.createElement('div'); c4.className = 'liens';
     c4.appendChild(ouvrirLigne('benevole', i));
+    if (i.lien_planning && /^https:\/\//.test(i.lien_planning)) { const ap = el('a', 'btn btn-planning', '📅 Planning'); ap.href = i.lien_planning; ap.target = '_blank'; ap.rel = 'noopener'; c4.appendChild(ap); }
     const fiche = lienSur(i.fiche, 'Fiche'); if (fiche) c4.appendChild(fiche);
     const dossier = lienSur(i.dossier, 'Dossier'); if (dossier) c4.appendChild(dossier);
     ligne.appendChild(c1); ligne.appendChild(c2); ligne.appendChild(c3); ligne.appendChild(c4);
@@ -7704,7 +7852,8 @@ function dessinerDetail(d, listes, mode) {
   const titreFiche = el('h1', '', d.projet);
   if (d.marque) titreFiche.appendChild(marqueBenevole(d.marque));   // m2.26 : toutes les fiches
   entete.appendChild(titreFiche);
-  if (genre === 'benevole') entete.appendChild(choixListeBenevole(d, titreFiche));
+  // m2.79 : liste dorée / noire : un bandeau seulement quand la personne y est ; le choix est plus bas, dans sa propre carte
+  if (genre === 'benevole') { const bd = el('div', 'bandeau-liste'); bd.id = 'bandeau-liste'; entete.appendChild(bd); majBandeauListe(d.marque); }
   const puces = el('div', 'puces');
   if (genre === 'benevole') (d.equipes || []).forEach((t) => puces.appendChild(puce(equipeCourte(t), 'equipe')));
   else { puces.appendChild(puceCategorieIcone(d.pole)); if (d.formule === 'Duo') puces.appendChild(puce('Duo')); else if (d.pole === 'Atelier' && d.formule && d.formule !== 'Individuel') puces.appendChild(puce(d.formule, 'type-atelier')); if (d.origine === 'Invitée') puces.appendChild(puce('Invitée', 'invitee')); if (d.origine === 'Réinvité') puces.appendChild(puce('Réinvité', 'invitee')); }
@@ -7815,6 +7964,7 @@ function dessinerDetail(d, listes, mode) {
   if (genre === 'participant' && d.accueil_possible) cartesExtra.push(carteAccueil(d));
   if (genre === 'participant') (d.groupes || []).forEach((g) => cartesExtra.push(carteGroupe(g)));
   if (genre === 'benevole' && d.motivation) cartesExtra.push(carteMotivation(d.motivation));
+  if (genre === 'benevole') { const cl = carte('Liste dorée ou liste noire'); cl.appendChild(el('p', 'meta', 'Pour les prochaines éditions : les bénévoles de confiance (dorée) ou à ne pas reprendre (noire). Visible seulement par l’équipe.')); cl.appendChild(choixListeBenevole(d, cl.querySelector('h2') || cl)); cartesExtra.push(cl); }
   if (genre === 'benevole') { cartesExtra.push(carteInfosBenevole(d)); cartesExtra.push(cartePoleDefinitif(d)); }
   if (genre === 'benevole' && d.contrat_requis) cartesExtra.push(carteContratBenevole(d));
   if (genre !== 'benevole' && d.interventions) cartesExtra.push(carteInterventions(d, genre));
